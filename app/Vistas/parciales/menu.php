@@ -9,6 +9,7 @@ $grupos = [
         ['/panel/recepcion', 'bi-bell', 'Recepción del día', 'recepcion.operar', $contadores['llegadas_pendientes'] ?: null],
         ['/panel/disponibilidad', 'bi-calendar3-week', 'Disponibilidad', 'reservas.ver'],
         ['/panel/calendario', 'bi-calendar-month', 'Calendario', 'reservas.ver'],
+        ['/panel/limpieza', 'bi-stars', 'Limpieza', 'habitaciones.ver'],
     ],
     'Reservas' => [
         ['/panel/reservas', 'bi-journal-bookmark', 'Reservas', 'reservas.ver'],

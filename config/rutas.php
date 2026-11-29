@@ -15,6 +15,7 @@ use App\Controllers\DisponibilidadController;
 use App\Controllers\HabitacionController;
 use App\Controllers\HuespedController;
 use App\Controllers\InstaladorController;
+use App\Controllers\LimpiezaController;
 use App\Controllers\MarkovController;
 use App\Controllers\PerfilController;
 use App\Controllers\PersonalController;
@@ -152,6 +153,9 @@ return static function (Enrutador $r): void {
         $r->get('/cobros', [RecepcionController::class, 'saldos'], ['permiso:recepcion.operar']);
         $r->get('/disponibilidad', [DisponibilidadController::class, 'index'], ['permiso:reservas.ver']);
         $r->get('/calendario', [DisponibilidadController::class, 'calendario'], ['permiso:reservas.ver']);
+        $r->get('/limpieza', [LimpiezaController::class, 'index'], ['permiso:habitaciones.ver']);
+        $r->post('/limpieza/{id}/terminar', [LimpiezaController::class, 'terminar'], ['permiso:habitaciones.estado']);
+        $r->post('/limpieza/{id}/enviar', [LimpiezaController::class, 'enviar'], ['permiso:habitaciones.estado']);
         $r->get('/api/disponibilidad', [DisponibilidadController::class, 'api'], ['permiso:reservas.ver']);
         $r->get('/solicitudes', [SolicitudController::class, 'index'], ['permiso:solicitudes.gestionar']);
         $r->post('/solicitudes/{id}/descartar', [SolicitudController::class, 'descartar'], ['permiso:solicitudes.gestionar']);
