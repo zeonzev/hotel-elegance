@@ -37,6 +37,11 @@ return [
     'recepcion.operar'        => [$adm, $rec],
     'solicitudes.gestionar'   => [$adm, $rec],
 
+    // Gestión de pagos y facturas (CU-16)
+    'pagos.ver'               => [$adm, $rec, $ger],
+    'facturas.emitir'         => [$adm, $rec],
+    'facturas.anular'         => [$adm],
+
     // Política de sobreventa (Sprint 5)
     'sobreventa.ver'          => [$adm, $ger],
     'sobreventa.calcular'     => [$adm, $ger],

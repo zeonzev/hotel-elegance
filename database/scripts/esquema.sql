@@ -345,18 +345,42 @@ CREATE TABLE pago (
   CONSTRAINT chk_pago_monto CHECK (monto > 0)
 ) ENGINE=InnoDB;
 
-CREATE TABLE recibo (
-  id_recibo      INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  numero         VARCHAR(20)   NOT NULL,
-  id_reserva     INT UNSIGNED  NOT NULL,
-  total          DECIMAL(10,2) NOT NULL,
-  fecha_emision  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  id_usuario     INT UNSIGNED  NULL,
-  PRIMARY KEY (id_recibo),
-  UNIQUE KEY uq_recibo_numero (numero),
-  KEY idx_recibo_reserva (id_reserva),
-  CONSTRAINT fk_recibo_reserva FOREIGN KEY (id_reserva) REFERENCES reserva (id_reserva) ON DELETE CASCADE,
-  CONSTRAINT fk_recibo_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario) ON DELETE SET NULL
+-- Factura de la estadía (CU-16). El total no se guarda: lo calcula
+-- fn_total_factura() a partir del detalle. Una factura no se elimina ni se
+-- modifica: si tiene un error se ANULA (lo controlan los disparadores) y se
+-- emite otra.
+CREATE TABLE factura (
+  id_factura        INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  numero            VARCHAR(20)   NOT NULL,
+  id_reserva        INT UNSIGNED  NOT NULL,
+  nit_ci            VARCHAR(20)   NOT NULL COMMENT 'NIT o CI del cliente',
+  razon_social      VARCHAR(120)  NOT NULL,
+  fecha_emision     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  estado            ENUM('VIGENTE','ANULADA') NOT NULL DEFAULT 'VIGENTE',
+  motivo_anulacion  VARCHAR(255)  NULL,
+  fecha_anulacion   DATETIME      NULL,
+  id_usuario        INT UNSIGNED  NULL,
+  PRIMARY KEY (id_factura),
+  UNIQUE KEY uq_factura_numero (numero),
+  KEY idx_factura_reserva (id_reserva),
+  KEY idx_factura_fecha (fecha_emision),
+  CONSTRAINT fk_factura_reserva FOREIGN KEY (id_reserva) REFERENCES reserva (id_reserva) ON DELETE RESTRICT,
+  CONSTRAINT fk_factura_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- Conceptos facturados. Es una copia de lo cobrado en el momento de emitir:
+-- la factura es un documento y no debe cambiar si después cambia la reserva.
+CREATE TABLE detalle_factura (
+  id_detalle_factura  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_factura          INT UNSIGNED NOT NULL,
+  concepto            VARCHAR(160)  NOT NULL,
+  cantidad            SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  precio_unitario     DECIMAL(10,2) NOT NULL,
+  PRIMARY KEY (id_detalle_factura),
+  KEY idx_detalle_factura (id_factura),
+  CONSTRAINT fk_detalle_factura FOREIGN KEY (id_factura) REFERENCES factura (id_factura) ON DELETE CASCADE,
+  CONSTRAINT chk_detalle_factura_cantidad CHECK (cantidad > 0),
+  CONSTRAINT chk_detalle_factura_precio   CHECK (precio_unitario >= 0)
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -559,6 +583,15 @@ BEGIN
   RETURN v_total;
 END$$
 
+-- Total de una factura = Σ cantidad × precio unitario de su detalle
+CREATE FUNCTION fn_total_factura(p_id_factura INT UNSIGNED) RETURNS DECIMAL(12,2)
+READS SQL DATA
+BEGIN
+  DECLARE v_total DECIMAL(12,2);
+  SELECT COALESCE(SUM(cantidad * precio_unitario), 0) INTO v_total FROM detalle_factura WHERE id_factura = p_id_factura;
+  RETURN v_total;
+END$$
+
 DELIMITER ;
 
 -- =====================================================================
@@ -599,6 +632,16 @@ SELECT s.id_solicitud, s.nombres, s.apellidos, s.id_tipo_documento, s.nro_docume
   JOIN pais p ON p.id_pais = s.id_pais
   LEFT JOIN ciudad ci ON ci.id_ciudad = s.id_ciudad
   LEFT JOIN pais pc ON pc.id_pais = ci.id_pais;
+
+-- Factura con su total calculado, la reserva y el usuario que la emitió
+CREATE OR REPLACE VIEW vw_factura AS
+SELECT f.id_factura, f.numero, f.id_reserva, f.nit_ci, f.razon_social, f.fecha_emision, f.estado,
+       f.motivo_anulacion, f.fecha_anulacion, f.id_usuario,
+       fn_total_factura(f.id_factura) AS total,
+       r.codigo AS reserva, u.nombre_usuario
+  FROM factura f
+  JOIN reserva r ON r.id_reserva = f.id_reserva
+  LEFT JOIN usuario u ON u.id_usuario = f.id_usuario;
 
 -- CU-17: tasas mensuales calculadas a partir de los conteos
 CREATE OR REPLACE VIEW vw_tasa_historica AS
@@ -768,6 +811,37 @@ BEGIN
   END IF;
 END$$
 
+-- Una factura no se elimina: si tiene un error se anula
+CREATE TRIGGER trg_factura_no_eliminar
+BEFORE DELETE ON factura FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Las facturas no se eliminan: si tienen un error se anulan y se emite otra.';
+END$$
+
+-- Una factura anulada ya no se puede modificar, y de una vigente solo se puede cambiar su estado a ANULADA
+CREATE TRIGGER trg_factura_proteger
+BEFORE UPDATE ON factura FOR EACH ROW
+BEGIN
+  IF OLD.estado = 'ANULADA' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La factura está anulada y no se puede modificar.';
+  END IF;
+  IF NOT (NEW.numero <=> OLD.numero AND NEW.id_reserva <=> OLD.id_reserva AND NEW.nit_ci <=> OLD.nit_ci
+          AND NEW.razon_social <=> OLD.razon_social AND NEW.fecha_emision <=> OLD.fecha_emision) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Los datos de una factura emitida no se modifican: anúlela y emita otra.';
+  END IF;
+END$$
+
+-- Auditoría de la anulación de facturas
+CREATE TRIGGER trg_factura_anulada_bitacora
+AFTER UPDATE ON factura FOR EACH ROW
+BEGIN
+  IF OLD.estado = 'VIGENTE' AND NEW.estado = 'ANULADA' AND @importando IS NULL THEN
+    INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip)
+    VALUES (@id_usuario, 'Facturas', 'Anular factura',
+            LEFT(CONCAT('Factura ', NEW.numero, ' anulada: ', COALESCE(NEW.motivo_anulacion, ''), ' · registrado por disparador'), 255), 'BD');
+  END IF;
+END$$
+
 DELIMITER ;
 
 -- =====================================================================
@@ -839,6 +913,113 @@ BEGIN
     SET @motivo_estado = NULL;
     SELECT 1 AS cambiado;
   END IF;
+END$$
+
+-- Registra un pago validando el estado de la reserva, el saldo pendiente y la
+-- referencia que exige el método de pago. Devuelve el id del pago.
+CREATE PROCEDURE sp_registrar_pago(
+  IN p_id_reserva INT UNSIGNED, IN p_id_metodo TINYINT UNSIGNED, IN p_concepto VARCHAR(20),
+  IN p_monto DECIMAL(10,2), IN p_referencia VARCHAR(80), IN p_id_usuario INT UNSIGNED)
+BEGIN
+  DECLARE v_estado VARCHAR(20);
+  DECLARE v_saldo DECIMAL(12,2);
+  DECLARE v_metodo_activo TINYINT;
+  DECLARE v_requiere_ref TINYINT;
+  DECLARE v_mensaje VARCHAR(255);
+  SELECT estado INTO v_estado FROM reserva WHERE id_reserva = p_id_reserva FOR UPDATE;
+  IF v_estado IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La reserva no existe.';
+  END IF;
+  IF v_estado IN ('CANCELADA', 'FINALIZADA') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se registran pagos en reservas canceladas o finalizadas.';
+  END IF;
+  IF p_monto IS NULL OR p_monto <= 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El monto debe ser mayor a cero.';
+  END IF;
+  IF p_concepto NOT IN ('ANTICIPO', 'HOSPEDAJE', 'CONSUMO', 'PENALIDAD') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Concepto de pago no válido.';
+  END IF;
+  SET v_saldo = fn_monto_reserva(p_id_reserva) + fn_consumos_reserva(p_id_reserva) - fn_pagado_reserva(p_id_reserva);
+  IF p_monto > v_saldo + 0.001 THEN
+    SET v_mensaje = CONCAT('El monto supera el saldo pendiente (Bs ', FORMAT(GREATEST(v_saldo, 0), 2), ').');
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_mensaje;
+  END IF;
+  SELECT estado, requiere_referencia INTO v_metodo_activo, v_requiere_ref FROM metodo_pago WHERE id_metodo_pago = p_id_metodo;
+  IF v_metodo_activo IS NULL OR v_metodo_activo = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seleccione un método de pago válido.';
+  END IF;
+  IF v_requiere_ref = 1 AND (p_referencia IS NULL OR TRIM(p_referencia) = '') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Este método de pago requiere el número de referencia.';
+  END IF;
+  INSERT INTO pago (id_reserva, id_metodo_pago, concepto, monto, referencia, id_usuario)
+  VALUES (p_id_reserva, p_id_metodo, p_concepto, ROUND(p_monto, 2), NULLIF(TRIM(p_referencia), ''), p_id_usuario);
+  SELECT LAST_INSERT_ID() AS id_pago;
+END$$
+
+-- CU-16: emite la factura de una reserva finalizada con el hospedaje y los
+-- consumos. Solo puede haber una factura VIGENTE por reserva.
+CREATE PROCEDURE sp_emitir_factura(
+  IN p_id_reserva INT UNSIGNED, IN p_nit_ci VARCHAR(20), IN p_razon_social VARCHAR(120), IN p_id_usuario INT UNSIGNED)
+BEGIN
+  DECLARE v_estado VARCHAR(20);
+  DECLARE v_id INT UNSIGNED;
+  DECLARE v_numero VARCHAR(20);
+  SELECT estado INTO v_estado FROM reserva WHERE id_reserva = p_id_reserva FOR UPDATE;
+  IF v_estado IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La reserva no existe.';
+  END IF;
+  IF v_estado <> 'FINALIZADA' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Solo se factura una reserva finalizada (después del check-out).';
+  END IF;
+  IF EXISTS (SELECT 1 FROM factura WHERE id_reserva = p_id_reserva AND estado = 'VIGENTE') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La reserva ya tiene una factura vigente. Anúlela para emitir otra.';
+  END IF;
+  IF p_nit_ci IS NULL OR TRIM(p_nit_ci) NOT REGEXP '^[0-9A-Za-z-]{1,20}$' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ingrese el NIT o CI del cliente (solo números, letras o guion).';
+  END IF;
+  IF p_razon_social IS NULL OR CHAR_LENGTH(TRIM(p_razon_social)) < 2 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ingrese la razón social o el nombre del cliente.';
+  END IF;
+  -- Numeración correlativa a partir del último número emitido (sin saltos)
+  SELECT CONCAT('FAC-', LPAD(COALESCE(MAX(CAST(SUBSTRING(numero, 5) AS UNSIGNED)), 0) + 1, 6, '0')) INTO v_numero FROM factura;
+  INSERT INTO factura (numero, id_reserva, nit_ci, razon_social, id_usuario)
+  VALUES (v_numero, p_id_reserva, UPPER(TRIM(p_nit_ci)), TRIM(p_razon_social), p_id_usuario);
+  SET v_id = LAST_INSERT_ID();
+  -- Hospedaje: una línea por habitación
+  INSERT INTO detalle_factura (id_factura, concepto, cantidad, precio_unitario)
+  SELECT v_id,
+         CONCAT('Hospedaje ', c.nombre, ' · hab. ', COALESCE(h.numero, 's/n'), ' · ',
+                DATEDIFF(r.fecha_salida, r.fecha_ingreso), ' noche(s) del ', DATE_FORMAT(r.fecha_ingreso, '%d/%m/%Y')),
+         1, d.subtotal
+    FROM detalle_reserva d
+    JOIN reserva r ON r.id_reserva = d.id_reserva
+    JOIN categoria_habitacion c ON c.id_categoria = d.id_categoria
+    LEFT JOIN habitacion h ON h.id_habitacion = d.id_habitacion
+   WHERE d.id_reserva = p_id_reserva;
+  -- Consumos de la estadía
+  INSERT INTO detalle_factura (id_factura, concepto, cantidad, precio_unitario)
+  SELECT v_id, concepto, cantidad, precio_unitario FROM consumo WHERE id_reserva = p_id_reserva;
+  SELECT id_factura, numero, fn_total_factura(id_factura) AS total FROM factura WHERE id_factura = v_id;
+END$$
+
+-- Anula una factura vigente indicando el motivo (la bitácora la escribe un disparador)
+CREATE PROCEDURE sp_anular_factura(IN p_id_factura INT UNSIGNED, IN p_motivo VARCHAR(255), IN p_id_usuario INT UNSIGNED)
+BEGIN
+  DECLARE v_estado VARCHAR(20);
+  SELECT estado INTO v_estado FROM factura WHERE id_factura = p_id_factura FOR UPDATE;
+  IF v_estado IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La factura no existe.';
+  END IF;
+  IF v_estado = 'ANULADA' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La factura ya está anulada.';
+  END IF;
+  IF p_motivo IS NULL OR CHAR_LENGTH(TRIM(p_motivo)) < 5 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Indique el motivo de la anulación (mínimo 5 caracteres).';
+  END IF;
+  SET @id_usuario = p_id_usuario;
+  UPDATE factura SET estado = 'ANULADA', motivo_anulacion = TRIM(p_motivo), fecha_anulacion = NOW()
+   WHERE id_factura = p_id_factura;
+  SELECT id_factura, numero FROM factura WHERE id_factura = p_id_factura;
 END$$
 
 DELIMITER ;

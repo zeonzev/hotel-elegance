@@ -19,10 +19,14 @@ final class EsquemaServicio
         // Funciones
         'fn_monto_reserva'    => ['Monto del hospedaje = suma de los subtotales del detalle de la reserva.', 'Vistas vw_reserva, vw_historial_huesped y vw_reporte_cancelaciones → Reservas, Recepción, Cobros y Reportes.'],
         'fn_consumos_reserva' => ['Consumos de la estadía = Σ cantidad × precio unitario.', 'Vista vw_reserva → saldo de la reserva y check-out.'],
+        'fn_total_factura'    => ['Total de una factura = Σ cantidad × precio unitario de su detalle.', 'Vista vw_factura → Facturas, detalle de la reserva y factura impresa.'],
         'fn_pagado_reserva'   => ['Total pagado por una reserva.', 'Vista vw_historial_huesped → historial del huésped (CU-07).'],
         // Procedimientos
         'sp_calcular_tasa_mensual'     => ['CU-17: cuenta reservas, cancelaciones y no-show del mes, guarda los conteos y devuelve las tasas.', 'SobreventaServicio::calcularTasa() · botón «Recalcular tasas» en Política de sobreventa y la prueba de esta pantalla.'],
         'sp_cambiar_estado_habitacion' => ['CU-10: valida y cambia el estado de una habitación (no deja liberar una habitación con huésped alojado).', 'HabitacionServicio::cambiarEstado() · Habitaciones, check-in y check-out.'],
+        'sp_registrar_pago'            => ['Registra un pago validando el estado de la reserva, el saldo pendiente y la referencia que pide el método de pago.', 'ReservaServicio::insertarPago() · anticipo al reservar, «Registrar pago» en la reserva y cobro del check-out.'],
+        'sp_emitir_factura'            => ['CU-16: emite la factura de una reserva finalizada (una sola vigente) copiando el hospedaje y los consumos.', 'FacturaServicio::emitir() · check-out y «Emitir factura» en la reserva.'],
+        'sp_anular_factura'            => ['Anula una factura vigente con su motivo.', 'FacturaServicio::anular() · botón «Anular factura» en la reserva.'],
         // Disparadores
         'trg_detalle_reserva_antitraslape_ins' => ['Rechaza asignar una habitación que ya está reservada en esas fechas.', 'ReservaServicio::registrar(): si se cruza, PHP traduce el error HABITACION_NO_DISPONIBLE.'],
         'trg_detalle_reserva_antitraslape_upd' => ['Igual que el anterior, al cambiar la habitación de una línea.', 'ReservaServicio::asignarHabitacion() (reservas en sobreventa).'],
@@ -30,10 +34,14 @@ final class EsquemaServicio
         'trg_cancelacion_reserva'              => ['Al registrar la cancelación, cambia la reserva a CANCELADA.', 'ReservaServicio::cancelar() solo inserta la cancelación (CU-14).'],
         'trg_habitacion_historial'             => ['Escribe el historial de cada cambio de estado de una habitación.', 'Lo activa sp_cambiar_estado_habitacion → historial en el detalle de la habitación.'],
         'trg_pago_bitacora'                    => ['Deja cada pago en la bitácora de auditoría, aunque se inserte por fuera del sistema.', 'Bitácora → módulo «Pagos», IP «BD».'],
+        'trg_factura_no_eliminar'              => ['Impide borrar una factura: si tiene un error se anula.', 'Protege la tabla factura aunque se intente borrar desde phpMyAdmin.'],
+        'trg_factura_proteger'                 => ['Impide modificar los datos de una factura emitida o cualquier dato de una anulada.', 'Solo deja pasar la anulación que hace sp_anular_factura.'],
+        'trg_factura_anulada_bitacora'         => ['Deja la anulación de una factura en la bitácora.', 'Bitácora → módulo «Facturas», IP «BD».'],
         // Vistas
         'vw_huesped'            => ['Huésped con nacionalidad y ciudad en texto (une huesped, pais y ciudad).', 'Huéspedes, Reservas, Recepción, Dashboard y Reportes.'],
         'vw_reserva'            => ['Reserva con su monto y consumos calculados por funciones.', 'Todas las pantallas que muestran montos y saldos.'],
         'vw_solicitud_reserva'  => ['Solicitud del sitio web con nacionalidad y ciudad en texto.', 'Solicitudes web y Nueva reserva (datos precargados).'],
+        'vw_factura'            => ['Factura con su total calculado y la reserva.', 'Facturas, Pagos y detalle de la reserva.'],
         'vw_tasa_historica'     => ['Tasas de cancelación y no-show calculadas a partir de los conteos.', 'Política de sobreventa (CU-17, CU-18).'],
         'vw_historial_huesped'  => ['Historial de reservas y estadías de un huésped.', 'Huéspedes → detalle (CU-07).'],
         'vw_ingresos_mensuales' => ['Ingresos por mes y categoría.', 'Reporte de ingresos (CU-23).'],

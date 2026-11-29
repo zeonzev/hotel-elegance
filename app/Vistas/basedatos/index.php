@@ -122,6 +122,7 @@ $uso = fn (array $o) => ($o['descripcion'] ? '<p class="mb-1">' . e($o['descripc
         ['3FN', 'Noches y precio por noche', 'detalle_reserva guardaba noches (sale de las fechas de la reserva) y precio_noche (sale de subtotal / noches).', 'Se quitaron: se calculan en la consulta. Se conserva el subtotal porque es el precio pactado.'],
         ['3FN', 'Monto total de la reserva', 'reserva.monto_total repetía la suma de los subtotales del detalle.', 'Función fn_monto_reserva() y vista vw_reserva.'],
         ['3FN', 'Cargos extra sin detalle', 'reserva.cargos_extra era un número suelto: no se sabía qué se consumió.', 'Tabla consumo (concepto, cantidad, precio unitario) y función fn_consumos_reserva().'],
+        ['3FN', 'Total del recibo', 'recibo.total repetía el monto de la reserva.', 'Tablas factura y detalle_factura; el total lo calcula fn_total_factura(). El detalle es una copia de lo facturado porque la factura es un documento que no debe cambiar.'],
         ['3FN', 'Tasas mensuales', 'tasa_historica guardaba tasa_cancelacion y tasa_no_show, que dependen de otras columnas de la misma fila.', 'Se guardan solo los conteos; la vista vw_tasa_historica calcula las tasas.'],
     ];
     ?>

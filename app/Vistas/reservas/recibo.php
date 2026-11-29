@@ -3,9 +3,9 @@
     <?= $this->parcial('parciales/membrete') ?>
     <div class="d-flex flex-wrap justify-content-between gap-3 mb-4">
         <div>
-            <div class="sobretitulo"><?= $recibo ? 'Recibo de pago' : 'Comprobante de reserva' ?></div>
-            <h1 class="serif mb-0" style="font-size:2.2rem"><?= e($recibo['numero'] ?? $r['codigo']) ?></h1>
-            <div class="fs-sm" style="color:#5E6675">Reserva <?= e($r['codigo']) ?> · emitido el <?= e(fecha($recibo['fecha_emision'] ?? date('Y-m-d H:i:s'), 'hora')) ?></div>
+            <div class="sobretitulo">Comprobante de reserva · estado de cuenta</div>
+            <h1 class="serif mb-0" style="font-size:2.2rem"><?= e($r['codigo']) ?></h1>
+            <div class="fs-sm" style="color:#5E6675">Reserva <?= e(strtolower(estado_info($r['estado'])[0])) ?> · emitido el <?= e(fecha(date('Y-m-d H:i:s'), 'hora')) ?> · no es una factura</div>
         </div>
         <div class="text-end">
             <div class="fs-xs text-uppercase" style="letter-spacing:.12em;color:#8D93A0">Huésped</div>
@@ -39,6 +39,6 @@
     </div>
     <div class="d-flex justify-content-between align-items-end mt-5 pt-4 fs-xs" style="color:#8D93A0;border-top:1px dashed #E7E2D8">
         <span>Check-in desde las <?= e(ajuste('hora_checkin', '14:00')) ?> · check-out hasta las <?= e(ajuste('hora_checkout', '12:00')) ?><br>Documento generado por el Sistema de Administración Web de Reservas — Hotel Elegance</span>
-        <span class="text-center" style="min-width:180px"><span class="d-block" style="border-top:1px solid #8D93A0;padding-top:.3rem">Recepción<?= !empty($recibo['nombre_usuario']) ? ' · @' . e($recibo['nombre_usuario']) : '' ?></span></span>
+        <span class="text-center" style="min-width:180px"><span class="d-block" style="border-top:1px solid #8D93A0;padding-top:.3rem">Recepción</span></span>
     </div>
 </div>

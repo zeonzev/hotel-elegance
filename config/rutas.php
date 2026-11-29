@@ -10,6 +10,7 @@ use App\Controllers\BusquedaController;
 use App\Controllers\CategoriaController;
 use App\Controllers\ConfiguracionController;
 use App\Controllers\DashboardController;
+use App\Controllers\FacturaController;
 use App\Controllers\DisponibilidadController;
 use App\Controllers\HabitacionController;
 use App\Controllers\HuespedController;
@@ -132,6 +133,13 @@ return static function (Enrutador $r): void {
         $r->post('/reservas/{id}/pagos', [ReservaController::class, 'registrarPago'], ['permiso:reservas.gestionar']);
         $r->post('/reservas/{id}/asignar', [ReservaController::class, 'asignarHabitacion'], ['permiso:reservas.gestionar']);
         $r->get('/reservas/{id}/recibo', [ReservaController::class, 'recibo'], ['permiso:reservas.ver']);
+
+        // Gestión de pagos y facturas (CU-16)
+        $r->get('/pagos', [FacturaController::class, 'pagos'], ['permiso:pagos.ver']);
+        $r->get('/facturas', [FacturaController::class, 'index'], ['permiso:pagos.ver']);
+        $r->get('/facturas/{id}', [FacturaController::class, 'ver'], ['permiso:pagos.ver']);
+        $r->post('/facturas/{id}/anular', [FacturaController::class, 'anular'], ['permiso:facturas.anular']);
+        $r->post('/reservas/{id}/factura', [FacturaController::class, 'emitir'], ['permiso:facturas.emitir']);
         $r->get('/reservas/{id}/checkin', [RecepcionController::class, 'formularioCheckin'], ['permiso:recepcion.operar']);
         $r->post('/reservas/{id}/checkin', [RecepcionController::class, 'checkin'], ['permiso:recepcion.operar']);
         $r->get('/reservas/{id}/checkout', [RecepcionController::class, 'formularioCheckout'], ['permiso:recepcion.operar']);

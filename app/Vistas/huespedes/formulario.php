@@ -69,7 +69,7 @@ $volver = (string) ($_GET['volver_reserva'] ?? '');
                     </div>
                     <div class="seccion-form">
                         <h3>Contacto</h3>
-                        <p>Para confirmar la reserva y enviar el recibo.</p>
+                        <p>Para confirmar la reserva y enviar la factura.</p>
                         <div class="row g-3">
                             <div class="col-md-6"><label class="form-label" for="telefono">Teléfono / WhatsApp</label><div class="con-icono"><i class="bi bi-whatsapp"></i><input class="form-control<?= clase_error('telefono') ?>" id="telefono" name="telefono" value="<?= e($v('telefono')) ?>" maxlength="25" placeholder="+591 7xxxxxxx"></div><?= mensaje_error('telefono') ?></div>
                             <div class="col-md-6"><label class="form-label" for="correo">Correo</label><div class="con-icono"><i class="bi bi-envelope"></i><input type="email" class="form-control<?= clase_error('correo') ?>" id="correo" name="correo" value="<?= e($v('correo')) ?>" maxlength="120"></div><?= mensaje_error('correo') ?><div class="invalid-feedback">Correo no válido.</div></div>

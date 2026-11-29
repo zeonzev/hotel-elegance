@@ -74,7 +74,6 @@ final class ReservaController extends Controlador
             [(int) $id]
         );
         $cancelacion = BaseDatos::fila('SELECT c.*, u.nombre_usuario FROM cancelacion c LEFT JOIN usuario u ON u.id_usuario = c.id_usuario WHERE c.id_reserva = ?', [(int) $id]);
-        $recibo = BaseDatos::fila('SELECT * FROM recibo WHERE id_reserva = ? ORDER BY id_recibo DESC LIMIT 1', [(int) $id]);
         $evaluacion = BaseDatos::fila('SELECT * FROM evaluacion_sobreventa WHERE id_reserva = ? ORDER BY id_evaluacion DESC LIMIT 1', [(int) $id]);
         $libres = [];
         foreach ($detalle as $d) {
@@ -86,7 +85,7 @@ final class ReservaController extends Controlador
         return $this->vista('reservas/ver', [
             'titulo' => 'Reserva ' . $reserva['codigo'], 'r' => $reserva, 'detalle' => $detalle, 'pagos' => $pagos,
             'pagado' => $pagado, 'saldo' => round((float) $reserva['monto_total'] + (float) $reserva['cargos_extra'] - $pagado, 2),
-            'estadia' => $estadia, 'cancelacion' => $cancelacion, 'recibo' => $recibo, 'evaluacion' => $evaluacion,
+            'estadia' => $estadia, 'cancelacion' => $cancelacion, 'facturas' => \App\Servicios\FacturaServicio::deReserva((int) $id), 'evaluacion' => $evaluacion,
             'metodos' => ReservaRepositorio::metodosPago(), 'libres' => $libres,
         ]);
     }
@@ -143,10 +142,9 @@ final class ReservaController extends Controlador
     public function recibo(string $id): Respuesta
     {
         $reserva = ReservaServicio::obtener((int) $id);
-        $recibo = BaseDatos::fila('SELECT r.*, u.nombre_usuario FROM recibo r LEFT JOIN usuario u ON u.id_usuario = r.id_usuario WHERE r.id_reserva = ? ORDER BY r.id_recibo DESC LIMIT 1', [(int) $id]);
         $pagos = ReservaServicio::pagos((int) $id);
         return $this->vista('reservas/recibo', [
-            'titulo' => $recibo ? 'Recibo ' . $recibo['numero'] : 'Comprobante de reserva', 'r' => $reserva, 'recibo' => $recibo,
+            'titulo' => 'Comprobante ' . $reserva['codigo'], 'r' => $reserva,
             'detalle' => ReservaServicio::detalle((int) $id), 'pagos' => $pagos,
             'pagado' => array_sum(array_map(fn ($p) => (float) $p['monto'], $pagos)),
         ], 'impresion');

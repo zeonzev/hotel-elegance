@@ -21,7 +21,11 @@ if ($modificable && $r['fecha_ingreso'] <= $hoy && puede('recepcion.operar')) {
 if ($r['estado'] === 'EN_CURSO' && puede('recepcion.operar')) {
     $acciones .= '<a class="btn btn-primary" href="' . url("/panel/reservas/$id/checkout") . '"><i class="bi bi-box-arrow-right"></i> Registrar check-out</a>';
 }
-$acciones .= '<a class="btn btn-claro" href="' . url("/panel/reservas/$id/recibo") . '" target="_blank" rel="noopener"><i class="bi bi-printer"></i> ' . ($recibo ? 'Recibo' : 'Comprobante') . '</a>';
+$vigente = current(array_filter($facturas, fn ($f) => $f['estado'] === 'VIGENTE')) ?: null;
+$acciones .= '<a class="btn btn-claro" href="' . url("/panel/reservas/$id/recibo") . '" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Comprobante</a>';
+if ($vigente) {
+    $acciones .= '<a class="btn btn-claro" href="' . url('/panel/facturas/' . $vigente['id_factura']) . '" target="_blank" rel="noopener"><i class="bi bi-receipt"></i> Factura ' . e($vigente['numero']) . '</a>';
+}
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Reserva ' . $r['codigo'],
     'cu' => 'CU-11 a CU-16',
@@ -30,8 +34,8 @@ echo $this->parcial('parciales/encabezado', [
     'acciones' => $acciones,
 ]);
 ?>
-<?php if ((int) \App\Core\Sesion::flashActual('imprimir_recibo', 0) === $id && $recibo): ?>
-    <div class="aviso aviso-verde mb-4"><i class="bi bi-receipt"></i><div class="flex-grow-1"><strong>Recibo <?= e($recibo['numero']) ?> emitido por <?= e(bs($recibo['total'])) ?></strong><span class="fs-sm">La habitación quedó liberada automáticamente (CU-16).</span></div><a class="btn btn-sm btn-exito" href="<?= url("/panel/reservas/$id/recibo") ?>" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Imprimir recibo</a></div>
+<?php if ((int) \App\Core\Sesion::flashActual('imprimir_factura', 0) === $id && $vigente): ?>
+    <div class="aviso aviso-verde mb-4"><i class="bi bi-receipt"></i><div class="flex-grow-1"><strong>Factura <?= e($vigente['numero']) ?> emitida por <?= e(bs($vigente['total'])) ?></strong><span class="fs-sm">NIT/CI <?= e($vigente['nit_ci']) ?> · <?= e($vigente['razon_social']) ?>. La habitación quedó liberada automáticamente (CU-16).</span></div><a class="btn btn-sm btn-exito" href="<?= url('/panel/facturas/' . $vigente['id_factura']) ?>" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Imprimir factura</a></div>
 <?php endif; ?>
 <div class="row g-4-5">
     <div class="col-xl-8">
@@ -117,7 +121,7 @@ echo $this->parcial('parciales/encabezado', [
                     <?php endif; ?>
                     <?php if ($cancelacion): ?><li><span class="marca" style="color:var(--he-rojo)"><i class="bi bi-x-circle"></i></span><strong>Cancelada · <?= e(MOTIVOS_CANCELACION[$cancelacion['tipo_motivo']] ?? $cancelacion['tipo_motivo']) ?></strong><small><?= e($cancelacion['descripcion']) ?> · <?= e(fecha($cancelacion['fecha'], 'hora')) ?> · @<?= e($cancelacion['nombre_usuario'] ?? '—') ?></small></li><?php endif; ?>
                     <?php if ($r['estado'] === 'NO_SHOW'): ?><li><span class="marca" style="color:var(--he-violeta)"><i class="bi bi-person-x"></i></span><strong>No se presentó (no-show)</strong><small><?= e(fecha($r['fecha_modificacion'], 'hora')) ?></small></li><?php endif; ?>
-                    <?php if ($recibo): ?><li><span class="marca" style="color:var(--he-oro-600)"><i class="bi bi-receipt"></i></span><strong>Recibo <?= e($recibo['numero']) ?></strong><small><?= e(fecha($recibo['fecha_emision'], 'hora')) ?> · <?= e(bs($recibo['total'])) ?></small></li><?php endif; ?>
+                    <?php foreach (array_reverse($facturas) as $fa): ?><li><span class="marca" style="color:var(--he-oro-600)"><i class="bi bi-receipt"></i></span><strong>Factura <?= e($fa['numero']) ?><?= $fa['estado'] === 'ANULADA' ? ' (anulada)' : '' ?></strong><small><?= e(fecha($fa['fecha_emision'], 'hora')) ?> · <?= e(bs($fa['total'])) ?><?= $fa['estado'] === 'ANULADA' ? ' · ' . e($fa['motivo_anulacion']) : '' ?></small></li><?php endforeach; ?>
                 </ul>
             </div>
         </div>
@@ -135,6 +139,7 @@ echo $this->parcial('parciales/encabezado', [
                 <?php if (in_array($r['estado'], ['CANCELADA', 'NO_SHOW'], true) && $pagado > 0): ?><div class="fs-xs texto-suave">El anticipo quedó retenido según la política del hotel.</div><?php endif; ?>
             </div>
         </div>
+        <?= $this->parcial('facturas/tarjeta', ['r' => $r, 'facturas' => $facturas, 'vigente' => $vigente]) ?>
         <div class="tarjeta mb-4">
             <div class="tarjeta-encabezado"><h2>Huésped titular</h2><?php if (puede('huespedes.historial')): ?><a class="btn btn-sm btn-claro" href="<?= url('/panel/huespedes/' . $r['id_huesped']) ?>">Historial</a><?php endif; ?></div>
             <div class="tarjeta-cuerpo">

@@ -319,7 +319,7 @@ final class ReservaServicio
     }
 
     // ------------------------------------------------------------------
-    // CU-16 Registrar check-out (cobro, recibo y liberación automática)
+    // CU-16 Registrar check-out (cobro, factura y liberación automática)
     // ------------------------------------------------------------------
     public static function checkout(int $idReserva, array $d): int
     {
@@ -374,61 +374,33 @@ final class ReservaServicio
             foreach (BaseDatos::filas('SELECT id_habitacion FROM detalle_reserva WHERE id_reserva = ? AND id_habitacion IS NOT NULL', [$idReserva]) as $h) {
                 HabitacionServicio::cambiarEstado((int) $h['id_habitacion'], $destino, "Check-out de la reserva {$reserva['codigo']}", true);
             }
-            $numero = 'REC-' . str_pad((string) ((int) BaseDatos::valor('SELECT COALESCE(MAX(id_recibo), 0) FROM recibo') + 1), 6, '0', STR_PAD_LEFT);
-            $idRecibo = BaseDatos::insertar('recibo', [
-                'numero'     => $numero,
-                'id_reserva' => $idReserva,
-                'total'      => round((float) $reserva['monto_total'] + (float) $reserva['cargos_extra'] + $cargos, 2),
-                'id_usuario' => Autenticacion::id(),
-            ]);
-            BitacoraServicio::registrar('Reservas', 'Check-out', "Salida de {$reserva['huesped']} · reserva {$reserva['codigo']} · recibo $numero");
-            return $idRecibo;
+            // CU-16: factura con NIT/CI y razón social (procedimiento sp_emitir_factura)
+            $factura = FacturaServicio::emitir($idReserva, (string) ($d['nit_ci'] ?? $reserva['nro_documento']), (string) ($d['razon_social'] ?? $reserva['huesped']));
+            BitacoraServicio::registrar('Reservas', 'Check-out', "Salida de {$reserva['huesped']} · reserva {$reserva['codigo']} · factura {$factura['numero']}");
+            return (int) $factura['id_factura'];
         });
     }
 
     // ------------------------------------------------------------------
     // Pagos, asignación de habitación y no-show
     // ------------------------------------------------------------------
-    public static function registrarPago(int $idReserva, float $monto, int $idMetodo, string $concepto, ?string $referencia): void
+    public static function registrarPago(int $idReserva, float $monto, int $idMetodo, string $concepto, ?string $referencia): int
     {
-        $reserva = self::obtener($idReserva);
-        if (in_array($reserva['estado'], ['CANCELADA', 'FINALIZADA'], true)) {
-            throw ExcepcionValidacion::campo('monto', 'No se registran pagos en reservas canceladas o finalizadas.');
-        }
-        $saldo = round((float) $reserva['monto_total'] + (float) $reserva['cargos_extra'] - self::pagado($idReserva), 2);
-        if ($monto <= 0) {
-            throw ExcepcionValidacion::campo('monto', 'El monto debe ser mayor a cero.');
-        }
-        if ($monto > $saldo + 0.001) {
-            throw ExcepcionValidacion::campo('monto', 'El monto supera el saldo pendiente (' . bs($saldo) . ').');
-        }
-        if (!in_array($concepto, ['ANTICIPO', 'HOSPEDAJE', 'CONSUMO', 'PENALIDAD'], true)) {
-            $concepto = 'ANTICIPO';
-        }
-        $requiereRef = (int) BaseDatos::valor('SELECT requiere_referencia FROM metodo_pago WHERE id_metodo_pago = ?', [$idMetodo]);
-        if ($requiereRef && !$referencia) {
-            throw ExcepcionValidacion::campo('referencia', 'Este método de pago requiere el número de referencia.');
-        }
-        self::insertarPago($idReserva, $monto, $idMetodo, $concepto, $referencia);
-        // La bitácora del pago la escribe el disparador trg_pago_bitacora
+        self::obtener($idReserva);
+        // Las validaciones (estado, saldo, referencia) las hace sp_registrar_pago;
+        // la bitácora del pago la escribe el disparador trg_pago_bitacora.
+        return self::insertarPago($idReserva, $monto, $idMetodo, $concepto, $referencia);
     }
 
-    private static function insertarPago(int $idReserva, float $monto, int $idMetodo, string $concepto, ?string $referencia, ?float $tope = null): void
+    private static function insertarPago(int $idReserva, float $monto, int $idMetodo, string $concepto, ?string $referencia, ?float $tope = null): int
     {
         if ($tope !== null && $monto > $tope) {
             throw ExcepcionValidacion::campo('anticipo', 'El anticipo no puede superar el monto total (' . bs($tope) . ').');
         }
-        if (!BaseDatos::valor('SELECT 1 FROM metodo_pago WHERE id_metodo_pago = ?', [$idMetodo])) {
-            throw ExcepcionValidacion::campo('id_metodo_pago', 'Seleccione un método de pago válido.');
-        }
-        BaseDatos::insertar('pago', [
-            'id_reserva'     => $idReserva,
-            'id_metodo_pago' => $idMetodo,
-            'concepto'       => $concepto,
-            'monto'          => round($monto, 2),
-            'referencia'     => $referencia ? mb_substr(trim($referencia), 0, 80) : null,
-            'id_usuario'     => Autenticacion::id(),
-        ]);
+        $fila = BaseDatos::llamar('sp_registrar_pago', [
+            $idReserva, $idMetodo, $concepto, round($monto, 2), $referencia ? mb_substr(trim($referencia), 0, 80) : null, Autenticacion::id(),
+        ], $tope !== null ? 'anticipo' : 'monto');
+        return (int) ($fila[0]['id_pago'] ?? 0);
     }
 
     public static function asignarHabitacion(int $idReserva, int $idDetalle, int $idHabitacion): void

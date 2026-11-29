@@ -100,12 +100,12 @@ final class RecepcionController extends Controlador
 
     public function checkout(string $id): Respuesta
     {
-        $d = $this->validar(['cargos_extra' => 'opcional|numero|minimo:0', 'concepto_extra' => 'opcional|max:120', 'referencia' => 'opcional|max:80', 'observaciones' => 'opcional|max:255']);
+        $d = $this->validar(['cargos_extra' => 'opcional|numero|minimo:0', 'concepto_extra' => 'opcional|max:120', 'referencia' => 'opcional|max:80', 'observaciones' => 'opcional|max:255', 'nit_ci' => 'requerido|max:20', 'razon_social' => 'requerido|max:120'], ['nit_ci' => 'NIT o CI', 'razon_social' => 'razón social']);
         ReservaServicio::checkout((int) $id, $d + [
             'id_metodo_pago' => $this->entero('id_metodo_pago'),
             'enviar_limpieza' => (bool) $this->solicitud->entrada('enviar_limpieza'),
         ]);
-        \App\Core\Sesion::flash('imprimir_recibo', (int) $id);
-        return $this->redirigir('/panel/reservas/' . $id, 'Check-out registrado, saldo cobrado y recibo emitido. La habitación quedó liberada.');
+        \App\Core\Sesion::flash('imprimir_factura', (int) $id);
+        return $this->redirigir('/panel/reservas/' . $id, 'Check-out registrado, saldo cobrado y factura emitida. La habitación quedó liberada.');
     }
 }

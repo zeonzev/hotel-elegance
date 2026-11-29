@@ -2,7 +2,7 @@
 /** @var \App\Core\Vista $this */
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Configuración del hotel',
-    'descripcion' => 'Datos que aparecen en recibos, reportes impresos y en el sitio público.',
+    'descripcion' => 'Datos que aparecen en las facturas, los reportes impresos y el sitio público.',
     'migas' => [['Administración', null], ['Configuración', null]],
 ]);
 $v = fn ($c) => e(anterior($c, $valores[$c]['valor'] ?? ''));
@@ -19,7 +19,7 @@ $campo = function (string $clave, string $etiqueta, string $tipo = 'text', strin
                     <div class="seccion-form"><h3>Identidad</h3><p>Nombre comercial y datos legales.</p>
                         <div class="row g-3"><?= $campo('hotel_nombre', 'Nombre comercial') ?><?= $campo('hotel_razon_social', 'Razón social') ?><?= $campo('hotel_nit', 'NIT', 'text', 'col-md-4') ?></div>
                     </div>
-                    <div class="seccion-form"><h3>Ubicación y contacto</h3><p>Se muestran en el pie del sitio público y en los recibos.</p>
+                    <div class="seccion-form"><h3>Ubicación y contacto</h3><p>Se muestran en el pie del sitio público y en las facturas.</p>
                         <div class="row g-3"><?= $campo('hotel_direccion', 'Dirección', 'text', 'col-md-8') ?><?= $campo('hotel_ciudad', 'Ciudad', 'text', 'col-md-4') ?><?= $campo('hotel_telefono', 'Teléfono', 'text', 'col-md-4') ?><?= $campo('hotel_whatsapp', 'WhatsApp', 'text', 'col-md-4') ?><?= $campo('hotel_correo', 'Correo de reservas', 'email', 'col-md-4') ?></div>
                     </div>
                     <div class="seccion-form"><h3>Operación</h3><p>Horarios y política de anticipo.</p>

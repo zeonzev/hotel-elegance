@@ -422,12 +422,14 @@ $filasD = [];
 $filasE = [];
 $filasC = [];
 $filasP = [];
-$filasRec = [];
+$filasFac = [];
+$filasDetFac = [];
 $filasHist = [];
 $filasConsumo = [];
 $ocupadasHoy = [];
 $idR = 0;
-$numRecibo = 0;
+$numFactura = 0;
+$empresas = [['1023456028', 'Andes Consultores S.R.L.'], ['4012987016', 'Altiplano Logística S.A.'], ['3021876019', 'Inti Tours S.R.L.'], ['1987654021', 'Illimani Ingeniería S.A.']];
 
 foreach ($todas as $r) {
     $idR++;
@@ -478,13 +480,17 @@ foreach ($todas as $r) {
         !empty($r['sobreventa']) ? '1' : '0', q($obs), dt($r['registro'], hora(8, 21)),
         $estado === 'CANCELADA' ? dt($r['fecha_cancelacion'], hora(8, 21)) : 'NULL'];
     $filasD[] = [(string) $idR, (string) $cat, $r['hab'] === null ? 'NULL' : (string) $r['hab'], number_format($total, 2, '.', '')];
+    $consumosReserva = [];
     if ($extra > 0) {
         // Consumos de la estadía: uno o dos conceptos que suman el cargo extra
         $conceptos = ['Minibar', 'Lavandería', 'Restaurante', 'Room service', 'Traslado al aeropuerto', 'Tour por la ciudad'];
         $primero = $extra > 40 && prob(0.5) ? round($extra / 2 / 5) * 5 : $extra;
-        $filasConsumo[] = [(string) $idR, q(al($conceptos)), '1', number_format($primero, 2, '.', ''), dt($r['sal'] - 1, hora(19, 22)), $usuario];
+        $consumosReserva[] = [al($conceptos), $primero];
         if ($extra - $primero > 0) {
-            $filasConsumo[] = [(string) $idR, q(al($conceptos)), '1', number_format($extra - $primero, 2, '.', ''), dt($r['sal'] - 1, hora(19, 22)), $usuario];
+            $consumosReserva[] = [al($conceptos), $extra - $primero];
+        }
+        foreach ($consumosReserva as [$concepto, $monto]) {
+            $filasConsumo[] = [(string) $idR, q($concepto), '1', number_format($monto, 2, '.', ''), dt($r['sal'] - 1, hora(19, 22)), $usuario];
         }
     }
 
@@ -504,7 +510,7 @@ foreach ($todas as $r) {
         }
     }
 
-    // Pagos y recibos
+    // Pagos y facturas
     $metodo = (int) elegir($metodos);
     $ref = fn (int $m) => $m === 1 ? 'NULL' : q(['', '', 'QR-', 'POS-', 'TRF-'][$m] . strtoupper(substr(md5((string) mt_rand()), 0, 10)));
     $anticipo = 0.0;
@@ -525,8 +531,21 @@ foreach ($todas as $r) {
         if ($extra > 0) {
             $filasP[] = [(string) $idR, (string) $m2, "'CONSUMO'", number_format($extra, 2, '.', ''), $ref($m2), dt($r['sal'], hora(8, 11)), (string) al($recepcionistas)];
         }
-        $numRecibo++;
-        $filasRec[] = [q('REC-' . str_pad((string) $numRecibo, 6, '0', STR_PAD_LEFT)), (string) $idR, number_format($total + $extra, 2, '.', ''), dt($r['sal'], hora(8, 11)), (string) al($recepcionistas)];
+        // Factura (CU-16): NIT/CI y razón social del huésped o de su empresa
+        $hu = $huespedes[$r['huesped']];
+        [$nit, $razon] = $obs === 'Requiere factura a nombre de empresa.' ? al($empresas) : [$hu['doc'], mb_strtoupper($hu['apellidos'] . ' ' . $hu['nombres'])];
+        $hospedaje = 'Hospedaje ' . $categorias[$cat][0] . ' · hab. ' . ($r['hab'] === null ? 's/n' : $habitaciones[$r['hab']]['numero']) . ' · ' . $noches . ' noche(s) del ' . $referencia->modify(($r['ing'] >= 0 ? '+' : '') . $r['ing'] . ' days')->format('d/m/Y');
+        $emisor = (string) al($recepcionistas);
+        $anulada = prob(0.006);
+        foreach ($anulada ? ['ANULADA', 'VIGENTE'] : ['VIGENTE'] as $estadoFac) {
+            $numFactura++;
+            $filasFac[] = [(string) $numFactura, q('FAC-' . str_pad((string) $numFactura, 6, '0', STR_PAD_LEFT)), (string) $idR, q($estadoFac === 'ANULADA' ? '0' : $nit), q($razon), dt($r['sal'], hora(8, 11)), q($estadoFac),
+                $estadoFac === 'ANULADA' ? q('NIT/CI incorrecto: se emitió otra factura con el documento del cliente.') : 'NULL', $estadoFac === 'ANULADA' ? dt($r['sal'], '11:30') : 'NULL', $emisor];
+            $filasDetFac[] = [(string) $numFactura, q($hospedaje), '1', number_format($total, 2, '.', '')];
+            foreach ($consumosReserva as [$concepto, $monto]) {
+                $filasDetFac[] = [(string) $numFactura, q($concepto), '1', number_format($monto, 2, '.', '')];
+            }
+        }
     }
 }
 
@@ -558,7 +577,8 @@ insertar($salida, 'estadia', ['id_reserva', 'fecha_checkin', 'fecha_checkout', '
 // Las cancelaciones se insertan con el disparador desactivado lógicamente: las reservas ya están en estado CANCELADA.
 insertar($salida, 'cancelacion', ['id_reserva', 'tipo_motivo', 'descripcion', 'id_usuario', 'fecha'], $filasC);
 insertar($salida, 'pago', ['id_reserva', 'id_metodo_pago', 'concepto', 'monto', 'referencia', 'fecha', 'id_usuario'], $filasP);
-insertar($salida, 'recibo', ['numero', 'id_reserva', 'total', 'fecha_emision', 'id_usuario'], $filasRec);
+insertar($salida, 'factura', ['id_factura', 'numero', 'id_reserva', 'nit_ci', 'razon_social', 'fecha_emision', 'estado', 'motivo_anulacion', 'fecha_anulacion', 'id_usuario'], $filasFac);
+insertar($salida, 'detalle_factura', ['id_factura', 'concepto', 'cantidad', 'precio_unitario'], $filasDetFac);
 usort($filasHist, fn ($a, $b) => strcmp($a[5], $b[5]));
 insertar($salida, 'historial_estado_habitacion', ['id_habitacion', 'estado_anterior', 'estado_nuevo', 'motivo', 'id_usuario', 'fecha'], $filasHist);
 
@@ -647,7 +667,7 @@ file_put_contents($raiz . '/database/hotel_elegance.sql', $cabecera . $esquema .
 
 $conteo = array_count_values(array_map(fn ($f) => trim($f[8], "'"), $filasR));
 ksort($conteo);
-fwrite(STDOUT, sprintf("Archivo generado: database/hotel_elegance.sql\nHuéspedes: %d · Reservas: %d · Pagos: %d · Recibos: %d\n", count($huespedes), count($filasR), count($filasP), count($filasRec)));
+fwrite(STDOUT, sprintf("Archivo generado: database/hotel_elegance.sql\nHuéspedes: %d · Reservas: %d · Pagos: %d · Facturas: %d\n", count($huespedes), count($filasR), count($filasP), count($filasFac)));
 foreach ($conteo as $estado => $n) {
     fwrite(STDOUT, "  $estado: $n\n");
 }

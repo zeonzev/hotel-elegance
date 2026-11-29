@@ -23,6 +23,7 @@ use App\Servicios\CadenaMarkov;
 use App\Servicios\CuentaServicio;
 use App\Servicios\DemandaServicio;
 use App\Servicios\DisponibilidadServicio;
+use App\Servicios\FacturaServicio;
 use App\Servicios\HabitacionServicio;
 use App\Servicios\MarkovServicio;
 use App\Servicios\ModeloDecision;
@@ -368,7 +369,8 @@ prueba('1FN: las comodidades se guardan una por fila y no se duplican', function
     afirmar(ComodidadRepositorio::deCategoria(1) === ['Wi-Fi de alta velocidad', 'Vista a la ciudad']);
     afirmar((int) BaseDatos::valor("SELECT COUNT(*) FROM comodidad WHERE nombre = 'Wi-Fi de alta velocidad'") === 1);
 });
-prueba('Montos derivados: la vista vw_reserva suma el detalle y los consumos con las funciones', function () use ($idHuesped) {
+$idFinalizada = 0;
+prueba('Montos derivados: la vista vw_reserva suma el detalle y los consumos con las funciones', function () use ($idHuesped, &$idFinalizada) {
     $hoy = date('Y-m-d');
     $manana = date('Y-m-d', strtotime('+1 day'));
     $libre = DisponibilidadServicio::habitacionesDisponibles($hoy, $manana)[0] ?? null;
@@ -383,6 +385,48 @@ prueba('Montos derivados: la vista vw_reserva suma el detalle y los consumos con
     cerca((float) $r['cargos_extra'], 45.0, 0.01);
     afirmar(BaseDatos::valor('SELECT concepto FROM consumo WHERE id_reserva = ?', [$id]) === 'Minibar');
     cerca(ReservaServicio::pagado($id), $subtotal + 45, 0.01);
+    $idFinalizada = $id;
+});
+
+// --- Pagos y facturas ---
+prueba('CU-16: el check-out emite la factura con el hospedaje y los consumos', function () use (&$idFinalizada) {
+    $facturas = FacturaServicio::deReserva($idFinalizada);
+    afirmar(count($facturas) === 1 && $facturas[0]['estado'] === 'VIGENTE');
+    $f = FacturaServicio::obtener((int) $facturas[0]['id_factura']);
+    $r = ReservaServicio::obtener($idFinalizada);
+    cerca((float) $f['total'], (float) $r['monto_total'] + (float) $r['cargos_extra'], 0.01);
+    afirmar(in_array('Minibar', array_column($f['detalle'], 'concepto'), true));
+    afirmar($f['nit_ci'] === $r['nro_documento']);
+});
+prueba('sp_emitir_factura no permite dos facturas vigentes; se anula y se emite otra', function () use (&$idFinalizada) {
+    $e = lanza(fn () => FacturaServicio::emitir($idFinalizada, '1023456028', 'Empresa de Prueba S.R.L.'));
+    afirmar(str_contains($e->getMessage(), 'ya tiene una factura vigente'));
+    $vigente = FacturaServicio::deReserva($idFinalizada)[0];
+    lanza(fn () => FacturaServicio::anular((int) $vigente['id_factura'], 'x'));
+    FacturaServicio::anular((int) $vigente['id_factura'], 'NIT incorrecto (prueba)');
+    lanza(fn () => FacturaServicio::anular((int) $vigente['id_factura'], 'Otra vez'));
+    $nueva = FacturaServicio::emitir($idFinalizada, '1023456028', 'Empresa de Prueba S.R.L.');
+    afirmar(str_starts_with($nueva['numero'], 'FAC-'));
+    afirmar((int) BaseDatos::valor("SELECT COUNT(*) FROM factura WHERE id_reserva = ? AND estado = 'VIGENTE'", [$idFinalizada]) === 1);
+    lanza(fn () => FacturaServicio::emitir((int) BaseDatos::valor("SELECT id_reserva FROM reserva WHERE estado = 'CONFIRMADA' LIMIT 1"), '123', 'Cliente'));
+});
+prueba('Disparadores: una factura no se puede borrar ni modificar después de emitida', function () use (&$idFinalizada) {
+    $id = (int) BaseDatos::valor("SELECT id_factura FROM factura WHERE id_reserva = ? AND estado = 'VIGENTE'", [$idFinalizada]);
+    $e = lanza(fn () => BaseDatos::consulta('DELETE FROM factura WHERE id_factura = ?', [$id]), PDOException::class);
+    afirmar(str_contains($e->getMessage(), 'no se eliminan'));
+    lanza(fn () => BaseDatos::consulta("UPDATE factura SET nit_ci = '999' WHERE id_factura = ?", [$id]), PDOException::class);
+    $anulada = (int) BaseDatos::valor("SELECT id_factura FROM factura WHERE estado = 'ANULADA' LIMIT 1");
+    lanza(fn () => BaseDatos::consulta("UPDATE factura SET estado = 'VIGENTE' WHERE id_factura = ?", [$anulada]), PDOException::class);
+});
+prueba('sp_registrar_pago rechaza pagos mayores al saldo o en reservas canceladas', function () {
+    $r = BaseDatos::fila("SELECT * FROM vw_reserva WHERE estado = 'CONFIRMADA' AND fecha_ingreso > CURDATE() LIMIT 1");
+    $saldo = (float) $r['monto_total'] + (float) $r['cargos_extra'] - ReservaServicio::pagado((int) $r['id_reserva']);
+    $e = lanza(fn () => ReservaServicio::registrarPago((int) $r['id_reserva'], $saldo + 100, 1, 'ANTICIPO', null));
+    afirmar(str_contains($e->getMessage(), 'supera el saldo'));
+    lanza(fn () => ReservaServicio::registrarPago((int) $r['id_reserva'], 50, 2, 'ANTICIPO', null)); // QR sin referencia
+    afirmar(ReservaServicio::registrarPago((int) $r['id_reserva'], 50, 2, 'ANTICIPO', 'QR-PRUEBA') > 0);
+    $cancelada = (int) BaseDatos::valor("SELECT id_reserva FROM reserva WHERE estado = 'CANCELADA' LIMIT 1");
+    lanza(fn () => ReservaServicio::registrarPago($cancelada, 10, 1, 'ANTICIPO', null));
 });
 
 // --- Procedimientos almacenados y disparadores ---

@@ -6,7 +6,7 @@ $anticipada = hoy() < $r['fecha_salida'];
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Check-out · ' . $r['codigo'],
     'cu' => 'CU-16 «include» CU-10',
-    'descripcion' => 'Registre consumos adicionales, cobre el saldo y emita el recibo. La habitación se libera automáticamente.',
+    'descripcion' => 'Registre consumos adicionales, cobre el saldo y emita la factura con NIT/CI. La habitación se libera automáticamente.',
     'migas' => [['Recepción', '/panel/recepcion'], [$r['codigo'], '/panel/reservas/' . $id], ['Check-out', null]],
 ]);
 ?>
@@ -35,6 +35,8 @@ echo $this->parcial('parciales/encabezado', [
                 <div class="tarjeta-cuerpo row g-3">
                     <div class="col-md-6"><label class="form-label" for="id_metodo_pago">Método de pago del saldo</label><select class="form-select<?= clase_error('id_metodo_pago') ?>" id="id_metodo_pago" name="id_metodo_pago"><?php foreach ($metodos as $m): ?><option value="<?= $m['id_metodo_pago'] ?>"<?= seleccionado(anterior('id_metodo_pago', 1), $m['id_metodo_pago']) ?>><?= e($m['nombre']) ?></option><?php endforeach; ?></select><?= mensaje_error('id_metodo_pago') ?></div>
                     <div class="col-md-6"><label class="form-label" for="referencia">Referencia (QR, POS, transferencia)</label><input class="form-control<?= clase_error('referencia') ?>" id="referencia" name="referencia" maxlength="80" value="<?= e(anterior('referencia')) ?>"><?= mensaje_error('referencia') ?></div>
+                    <div class="col-md-5"><label class="form-label" for="nit_ci">NIT o CI para la factura *</label><input class="form-control<?= clase_error('nit_ci') ?>" id="nit_ci" name="nit_ci" maxlength="20" required value="<?= e(anterior('nit_ci', $r['nro_documento'])) ?>"><?= mensaje_error('nit_ci') ?></div>
+                    <div class="col-md-7"><label class="form-label" for="razon_social">Razón social *</label><input class="form-control<?= clase_error('razon_social') ?>" id="razon_social" name="razon_social" maxlength="120" required value="<?= e(anterior('razon_social', $r['huesped'])) ?>"><?= mensaje_error('razon_social') ?></div>
                     <div class="col-12"><label class="form-label" for="observaciones">Observaciones de salida</label><input class="form-control" id="observaciones" name="observaciones" maxlength="255" value="<?= e(anterior('observaciones')) ?>"></div>
                     <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="enviar_limpieza" name="enviar_limpieza" value="1"><label class="form-check-label" for="enviar_limpieza">Enviar la habitación a <strong>limpieza</strong> en lugar de dejarla disponible</label></div></div>
                 </div>
@@ -48,7 +50,7 @@ echo $this->parcial('parciales/encabezado', [
                     <div class="d-flex justify-content-between"><span class="texto-suave">Cargos adicionales</span><span class="text-white tabular" id="v-cargos">Bs 0,00</span></div>
                     <hr style="border-color: rgba(255,255,255,.12)">
                     <div class="d-flex justify-content-between align-items-baseline"><span class="texto-suave">A cobrar ahora</span><span class="serif fw-semibold" style="font-size:2.4rem;color:var(--he-oro-300)" id="v-total"><?= e(bs($saldoHospedaje)) ?></span></div>
-                    <button class="btn btn-oro btn-lg w-100 mt-4" type="submit"><i class="bi bi-receipt"></i> Cobrar, emitir recibo y liberar</button>
+                    <button class="btn btn-oro btn-lg w-100 mt-4" type="submit"><i class="bi bi-receipt"></i> Cobrar, emitir factura y liberar</button>
                     <a class="btn btn-fantasma w-100 mt-2 text-white" href="<?= url('/panel/reservas/' . $id) ?>">Volver</a>
                 </div>
             </div>
