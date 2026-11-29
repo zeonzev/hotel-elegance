@@ -20,6 +20,7 @@ use App\Controllers\ListaEsperaController;
 use App\Controllers\MarkovController;
 use App\Controllers\PerfilController;
 use App\Controllers\PersonalController;
+use App\Controllers\PronosticoController;
 use App\Controllers\RecepcionController;
 use App\Controllers\ReporteController;
 use App\Controllers\ReservaController;
@@ -180,6 +181,7 @@ return static function (Enrutador $r): void {
 
         // Investigación Operativa II · Cadenas de Markov del ciclo de una reserva
         $r->get('/markov', [MarkovController::class, 'index'], ['permiso:markov.ver']);
+        $r->get('/pronostico', [PronosticoController::class, 'index'], ['permiso:reportes.ver']);
 
         // Sprint 6 · Estimación de demanda y tarifas (CU-20, CU-21)
         $r->get('/tarifas', [TarifaController::class, 'index'], ['permiso:tarifas.ver']);

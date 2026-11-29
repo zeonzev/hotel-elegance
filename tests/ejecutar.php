@@ -27,6 +27,7 @@ use App\Servicios\FacturaServicio;
 use App\Servicios\HabitacionServicio;
 use App\Servicios\MarkovServicio;
 use App\Servicios\ModeloDecision;
+use App\Servicios\PronosticoServicio;
 use App\Servicios\ReservaServicio;
 use App\Servicios\RespaldoServicio;
 use App\Servicios\SobreventaServicio;
@@ -496,6 +497,15 @@ prueba('Lista de espera: una cancelación avisa a quien espera esa categoría y 
     $nueva = ReservaServicio::registrar(['fecha_ingreso' => $r['fecha_ingreso'], 'fecha_salida' => $r['fecha_salida'], 'cantidad_personas' => 1, 'id_canal' => 1, 'id_huesped' => $idHuesped, 'habitaciones' => [(int) $libre['id_habitacion']], 'id_espera' => $id]);
     $e = BaseDatos::fila('SELECT estado, id_reserva FROM lista_espera WHERE id_espera = ?', [$id]);
     afirmar($e['estado'] === 'ATENDIDA' && (int) $e['id_reserva'] === $nueva);
+});
+
+prueba('Pronóstico: en libros + pickup, siempre entre 0 y la capacidad', function () {
+    $p = PronosticoServicio::calcular(14);
+    afirmar(count($p['filas']) === 14 && $p['capacidad'] > 0);
+    foreach ($p['filas'] as $f) {
+        afirmar($f['pronostico'] === max(0, min($p['capacidad'], $f['en_libros'] + $f['pickup'])));
+        afirmar($f['en_libros'] <= $p['capacidad'] + 2);
+    }
 });
 
 // --- Sesiones (CU-04) ---
