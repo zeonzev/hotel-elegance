@@ -27,6 +27,7 @@ final class EsquemaServicio
         'trg_detalle_reserva_antitraslape_upd' => ['Igual que el anterior, al cambiar la habitación de una línea.', 'ReservaServicio::asignarHabitacion() (reservas en sobreventa).'],
         'trg_reserva_antitraslape_upd'         => ['Rechaza cambiar las fechas de una reserva si se cruzan con otra.', 'ReservaServicio::modificar() (CU-13).'],
         'trg_cancelacion_reserva'              => ['Al registrar la cancelación, cambia la reserva a CANCELADA.', 'ReservaServicio::cancelar() solo inserta la cancelación (CU-14).'],
+        'trg_cancelacion_lista_espera'         => ['Cuando se cancela una reserva, marca «Avisar» a quienes esperan esa categoría en fechas que se cruzan.', 'ReservaServicio::cancelar() → Reservas → Lista de espera.'],
         'trg_habitacion_historial'             => ['Escribe el historial de cada cambio de estado de una habitación.', 'Lo activa sp_cambiar_estado_habitacion → historial en el detalle de la habitación.'],
         'trg_pago_bitacora'                    => ['Deja cada pago en la bitácora de auditoría, aunque se inserte por fuera del sistema.', 'Bitácora → módulo «Pagos», IP «BD».'],
         'trg_factura_no_eliminar'              => ['Impide borrar una factura: si tiene un error se anula.', 'Protege la tabla factura aunque se intente borrar desde phpMyAdmin.'],

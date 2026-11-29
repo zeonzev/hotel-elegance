@@ -13,7 +13,7 @@ Caso de estudio: **Hotel Elegance** · Av. Saavedra Díaz Romero N.º 1845, Mira
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)
 ![Chart.js](https://img.shields.io/badge/Chart.js-4.4-FF6384?logo=chartdotjs&logoColor=white)
 ![Arquitectura](https://img.shields.io/badge/arquitectura-MVC%20propio-C6A15B)
-![Pruebas](https://img.shields.io/badge/pruebas-59%20aprobadas-2F7D5B)
+![Pruebas](https://img.shields.io/badge/pruebas-62%20aprobadas-2F7D5B)
 ![PHPUnit](https://img.shields.io/badge/PHPUnit-60%20aprobadas-366488)
 
 Plataforma web que centraliza huéspedes, habitaciones y reservas, **impide la doble reserva**
@@ -159,6 +159,10 @@ Tras **5 intentos fallidos** la cuenta queda **BLOQUEADA** y solo el administrad
 | **Procedencia de huéspedes** por país y ciudad: nacionales frente a extranjeros, estancia promedio e ingreso por origen | Inteligencia → Reportes → Procedencia |
 | **Pagos y facturas**: lista de pagos con totales por método, factura con NIT/CI y razón social en el check-out, impresión y anulación | Reservas → Pagos (`/panel/pagos`) y Facturas (`/panel/facturas`) |
 | **Eliminaciones** con confirmación y registro en la bitácora: huéspedes sin reservas, pagos por error, personal, cuentas sin uso, solicitudes y mensajes | Ficha del huésped, detalle de la reserva, Personal, Usuarios y Solicitudes web |
+| **Tablero de limpieza**: habitaciones por limpiar (primero las que reciben huéspedes hoy), salidas del día y habitaciones listas | Operación → Limpieza (`/panel/limpieza`) |
+| **Lista de espera**: huéspedes que esperan fechas sin disponibilidad; una cancelación los marca «Avisar» y se reserva con un clic | Reservas → Lista de espera (`/panel/lista-espera`) |
+| **Pronóstico de ocupación** de 14, 30 o 60 noches por el método de pickup (reservas en libros + lo que llegó el año anterior con la misma anticipación) | Inteligencia → Pronóstico (`/panel/pronostico`) |
+| **Respaldo de la base de datos**: descarga un `.sql` con tablas, datos, vistas, funciones, procedimientos y disparadores | Administración → Base de datos → «Descargar respaldo» |
 | **Base de datos**: procedimientos almacenados, funciones, disparadores y vistas con su código, dónde se usan, su actividad y la normalización | Administración → Base de datos (`/panel/base-datos`) |
 
 **Extras:** dashboard ejecutivo (ocupación, ADR, RevPAR, canales, alertas), sitio público conectado a la misma base (las solicitudes llegan a recepción),
@@ -234,7 +238,7 @@ encabezados de seguridad, campo trampa anti-bots en el sitio público y páginas
 
 ## Modelo de datos
 
-33 tablas normalizadas hasta la **tercera forma normal**, 8 vistas, 4 funciones, 7 procedimientos almacenados y 12 disparadores.
+34 tablas normalizadas hasta la **tercera forma normal**, 8 vistas, 4 funciones, 7 procedimientos almacenados y 13 disparadores.
 
 ```mermaid
 erDiagram
@@ -266,6 +270,8 @@ erDiagram
     CATEGORIA_HABITACION ||--o{ SUGERENCIA_TARIFA : sugiere
     RESERVA ||--o{ EVALUACION_SOBREVENTA : evalua
     CATEGORIA_HABITACION ||--o{ SOLICITUD_RESERVA : solicita
+    HUESPED ||--o{ LISTA_ESPERA : espera
+    CATEGORIA_HABITACION ||--o{ LISTA_ESPERA : pide
     USUARIO ||--o{ BITACORA : audita
 ```
 
@@ -293,7 +299,7 @@ Todos se usan desde el sistema (el backend los llama con `CALL` mediante `BaseDa
 | Procedimientos | `sp_registrar_pago`, `sp_emitir_factura`, `sp_anular_factura`, `sp_eliminar_pago`, `sp_eliminar_huesped`, `sp_cambiar_estado_habitacion`, `sp_calcular_tasa_mensual` | Pagos, check-out, facturas, eliminaciones, estado de habitaciones (CU-10) y tasas de sobreventa (CU-17) |
 | Funciones | `fn_monto_reserva`, `fn_consumos_reserva`, `fn_pagado_reserva`, `fn_total_factura` | Montos, saldos y totales en todas las pantallas |
 | Vistas | `vw_huesped`, `vw_reserva`, `vw_solicitud_reserva`, `vw_factura`, `vw_tasa_historica`, `vw_historial_huesped` (CU-07), `vw_ingresos_mensuales` (CU-23), `vw_reporte_cancelaciones` (CU-24) | Listados, reportes e historial |
-| Disparadores | 3 anti-traslape y `trg_cancelacion_reserva` (CU-14), `trg_habitacion_historial`, `trg_pago_bitacora`, `trg_pago_validar_eliminacion`, `trg_pago_eliminado_bitacora`, `trg_huesped_eliminado_bitacora`, `trg_factura_no_eliminar`, `trg_factura_proteger`, `trg_factura_anulada_bitacora` | Doble reserva, historial de habitaciones, auditoría en la bitácora y protección de facturas |
+| Disparadores | 3 anti-traslape, `trg_cancelacion_reserva` (CU-14), `trg_cancelacion_lista_espera`, `trg_habitacion_historial`, `trg_pago_bitacora`, `trg_pago_validar_eliminacion`, `trg_pago_eliminado_bitacora`, `trg_huesped_eliminado_bitacora`, `trg_factura_no_eliminar`, `trg_factura_proteger`, `trg_factura_anulada_bitacora` | Doble reserva, historial de habitaciones, auditoría en la bitácora y protección de facturas |
 
 **Datos de prueba:** 24 habitaciones en 4 pisos (Simple, Doble, Matrimonial y Suite), 8 empleados, 320 huéspedes con nombres
 y procedencias realistas (Bolivia, Perú, Argentina, Chile, Europa...) y unas 2 650 reservas en los últimos 12 meses y los
@@ -403,7 +409,7 @@ reserva se calcula noche por noche. Una sugerencia puede **aplicarse** con un cl
 
 ## Pruebas
 
-**Pruebas automatizadas** (59 casos: modelo binomial, tarifa sugerida, Cadenas de Markov y criterios de decisión, validación, doble reserva, normalización, procedimientos almacenados, disparadores, pagos, facturas, eliminaciones,
+**Pruebas automatizadas** (62 casos: modelo binomial, tarifa sugerida, Cadenas de Markov y criterios de decisión, validación, doble reserva, normalización, procedimientos almacenados, disparadores, pagos, facturas, eliminaciones, lista de espera, pronóstico, respaldo,
 disparadores, cancelación, prioridad de tarifas, tasas CU-17, inicio de sesión y bloqueo, permisos por rol). Se ejecutan dentro de una
 transacción que se revierte, así que no modifican los datos:
 
