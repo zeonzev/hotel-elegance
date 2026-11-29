@@ -13,7 +13,7 @@ Caso de estudio: **Hotel Elegance** · Av. Saavedra Díaz Romero N.º 1845, Mira
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)
 ![Chart.js](https://img.shields.io/badge/Chart.js-4.4-FF6384?logo=chartdotjs&logoColor=white)
 ![Arquitectura](https://img.shields.io/badge/arquitectura-MVC%20propio-C6A15B)
-![Pruebas](https://img.shields.io/badge/pruebas-45%20aprobadas-2F7D5B)
+![Pruebas](https://img.shields.io/badge/pruebas-59%20aprobadas-2F7D5B)
 ![PHPUnit](https://img.shields.io/badge/PHPUnit-60%20aprobadas-366488)
 
 Plataforma web que centraliza huéspedes, habitaciones y reservas, **impide la doble reserva**
@@ -157,6 +157,9 @@ Tras **5 intentos fallidos** la cuenta queda **BLOQUEADA** y solo el administrad
 | **Calendario mensual** de ocupación con llegadas, salidas y aviso de sobreventa por día | Operación → Calendario (`/panel/calendario`) |
 | **Cobros pendientes**: saldo de cada reserva, alojados con saldo y llegadas sin anticipo, con exportación CSV | Reservas → Cobros pendientes (`/panel/cobros`) |
 | **Procedencia de huéspedes** por país y ciudad: nacionales frente a extranjeros, estancia promedio e ingreso por origen | Inteligencia → Reportes → Procedencia |
+| **Pagos y facturas**: lista de pagos con totales por método, factura con NIT/CI y razón social en el check-out, impresión y anulación | Reservas → Pagos (`/panel/pagos`) y Facturas (`/panel/facturas`) |
+| **Eliminaciones** con confirmación y registro en la bitácora: huéspedes sin reservas, pagos por error, personal, cuentas sin uso, solicitudes y mensajes | Ficha del huésped, detalle de la reserva, Personal, Usuarios y Solicitudes web |
+| **Base de datos**: procedimientos almacenados, funciones, disparadores y vistas con su código, dónde se usan, su actividad y la normalización | Administración → Base de datos (`/panel/base-datos`) |
 
 **Extras:** dashboard ejecutivo (ocupación, ADR, RevPAR, canales, alertas), sitio público conectado a la misma base (las solicitudes llegan a recepción),
 instalador web, búsqueda global (Ctrl + K), bitácora de auditoría, notificaciones, modo claro/oscuro y diseño responsive.
@@ -174,7 +177,7 @@ instalador web, búsqueda global (Ctrl + K), bitácora de auditoría, notificaci
 | <img src="docs/capturas/recepcion.png" width="440"> | <img src="docs/capturas/habitaciones.png" width="440"> |
 | **Política de sobreventa (CU-17 / 18 / 19)** | **Tarifa referencial sugerida (CU-21)** |
 | <img src="docs/capturas/sobreventa.png" width="440"> | <img src="docs/capturas/tarifa-sugerida.png" width="440"> |
-| **Reporte de ingresos (CU-23)** | **Recibo imprimible (CU-16)** |
+| **Reporte de ingresos (CU-23)** | **Comprobante de reserva (estado de cuenta)** |
 | <img src="docs/capturas/reporte-ingresos.png" width="440"> | <img src="docs/capturas/recibo.png" width="440"> |
 | **Usuarios, roles y permisos (CU-02 / CU-03)** | **Modo oscuro** |
 | <img src="docs/capturas/usuarios.png" width="440"> | <img src="docs/capturas/dashboard-oscuro.png" width="440"> |
@@ -231,7 +234,7 @@ encabezados de seguridad, campo trampa anti-bots en el sitio público y páginas
 
 ## Modelo de datos
 
-27 tablas (partiendo del modelo de 21 tablas del equipo, alineado con los nombres del informe), 3 vistas y 4 disparadores.
+33 tablas normalizadas hasta la **tercera forma normal**, 8 vistas, 4 funciones, 7 procedimientos almacenados y 12 disparadores.
 
 ```mermaid
 erDiagram
@@ -239,18 +242,25 @@ erDiagram
     EMPLEADO ||--o| USUARIO : "tiene cuenta"
     CARGO ||--o{ EMPLEADO : ocupa
     TIPO_DOCUMENTO ||--o{ HUESPED : identifica
+    PAIS ||--o{ CIUDAD : tiene
+    PAIS ||--o{ HUESPED : nacionalidad
+    CIUDAD ||--o{ HUESPED : procedencia
     HUESPED ||--o{ RESERVA : realiza
     CANAL_RESERVA ||--o{ RESERVA : origina
     RESERVA ||--|{ DETALLE_RESERVA : contiene
     CATEGORIA_HABITACION ||--o{ HABITACION : agrupa
+    CATEGORIA_HABITACION ||--o{ CATEGORIA_COMODIDAD : ofrece
+    COMODIDAD ||--o{ CATEGORIA_COMODIDAD : "está en"
     CATEGORIA_HABITACION ||--o{ DETALLE_RESERVA : tarifa
     HABITACION ||--o{ DETALLE_RESERVA : "se asigna"
     HABITACION ||--o{ HISTORIAL_ESTADO_HABITACION : registra
     RESERVA ||--o| ESTADIA : "check-in/out"
     RESERVA ||--o| CANCELACION : motivo
+    RESERVA ||--o{ CONSUMO : registra
     RESERVA ||--o{ PAGO : cobra
     METODO_PAGO ||--o{ PAGO : usa
-    RESERVA ||--o{ RECIBO : emite
+    RESERVA ||--o{ FACTURA : factura
+    FACTURA ||--|{ DETALLE_FACTURA : contiene
     TEMPORADA ||--|{ TARIFA_TEMPORADA : define
     CATEGORIA_HABITACION ||--o{ TARIFA_TEMPORADA : precio
     CATEGORIA_HABITACION ||--o{ SUGERENCIA_TARIFA : sugiere
@@ -260,8 +270,30 @@ erDiagram
 ```
 
 Otras tablas: `tasa_historica`, `configuracion_sobreventa`, `mensaje_contacto`, `configuracion`.
-Vistas: `vw_historial_huesped` (CU-07), `vw_ingresos_mensuales` (CU-23), `vw_reporte_cancelaciones` (CU-24).
-Disparadores: tres anti-traslape y `trg_cancelacion_reserva` (CU-14: al registrar la cancelación, la reserva pasa a CANCELADA).
+
+### Normalización
+
+| Forma | Problema que tenía el modelo | Cómo quedó |
+|---|---|---|
+| 1FN | `categoria_habitacion.comodidades` guardaba una lista «Wi-Fi\|Minibar\|…» en un solo campo | Tablas `comodidad` y `categoria_comodidad` (muchos a muchos) |
+| 3FN | La nacionalidad y la ciudad del huésped eran texto repetido («Lima, Perú»): el país dependía de la ciudad | Tablas `pais` y `ciudad`; el huésped guarda `id_pais` e `id_ciudad` |
+| 3FN | `detalle_reserva` guardaba `noches` y `precio_noche`, que salen de las fechas y del subtotal | Se calculan en la consulta; se conserva el subtotal pactado |
+| 3FN | `reserva.monto_total` repetía la suma del detalle y `cargos_extra` era un número sin detalle | Función `fn_monto_reserva()`, tabla `consumo` y función `fn_consumos_reserva()` |
+| 3FN | `tasa_historica` guardaba las tasas, que dependen de los conteos de la misma fila | Vista `vw_tasa_historica` |
+| 3FN | `recibo.total` repetía el monto de la reserva | Tablas `factura` y `detalle_factura`; el total lo calcula `fn_total_factura()` |
+
+La pantalla **Administración → Base de datos** muestra esta tabla y todos los objetos leídos en vivo desde `information_schema`.
+
+### Procedimientos, funciones, vistas y disparadores
+
+Todos se usan desde el sistema (el backend los llama con `CALL` mediante `BaseDatos::llamar()`); los errores de negocio que lanzan con `SIGNAL SQLSTATE '45000'` se muestran al usuario.
+
+| Tipo | Objetos | Dónde se usan |
+|---|---|---|
+| Procedimientos | `sp_registrar_pago`, `sp_emitir_factura`, `sp_anular_factura`, `sp_eliminar_pago`, `sp_eliminar_huesped`, `sp_cambiar_estado_habitacion`, `sp_calcular_tasa_mensual` | Pagos, check-out, facturas, eliminaciones, estado de habitaciones (CU-10) y tasas de sobreventa (CU-17) |
+| Funciones | `fn_monto_reserva`, `fn_consumos_reserva`, `fn_pagado_reserva`, `fn_total_factura` | Montos, saldos y totales en todas las pantallas |
+| Vistas | `vw_huesped`, `vw_reserva`, `vw_solicitud_reserva`, `vw_factura`, `vw_tasa_historica`, `vw_historial_huesped` (CU-07), `vw_ingresos_mensuales` (CU-23), `vw_reporte_cancelaciones` (CU-24) | Listados, reportes e historial |
+| Disparadores | 3 anti-traslape y `trg_cancelacion_reserva` (CU-14), `trg_habitacion_historial`, `trg_pago_bitacora`, `trg_pago_validar_eliminacion`, `trg_pago_eliminado_bitacora`, `trg_huesped_eliminado_bitacora`, `trg_factura_no_eliminar`, `trg_factura_proteger`, `trg_factura_anulada_bitacora` | Doble reserva, historial de habitaciones, auditoría en la bitácora y protección de facturas |
 
 **Datos de prueba:** 24 habitaciones en 4 pisos (Simple, Doble, Matrimonial y Suite), 8 empleados, 320 huéspedes con nombres
 y procedencias realistas (Bolivia, Perú, Argentina, Chile, Europa...) y unas 2 650 reservas en los últimos 12 meses y los
@@ -371,7 +403,7 @@ reserva se calcula noche por noche. Una sugerencia puede **aplicarse** con un cl
 
 ## Pruebas
 
-**Pruebas automatizadas** (45 casos: modelo binomial, tarifa sugerida, Cadenas de Markov y criterios de decisión, validación, doble reserva,
+**Pruebas automatizadas** (59 casos: modelo binomial, tarifa sugerida, Cadenas de Markov y criterios de decisión, validación, doble reserva, normalización, procedimientos almacenados, disparadores, pagos, facturas, eliminaciones,
 disparadores, cancelación, prioridad de tarifas, tasas CU-17, inicio de sesión y bloqueo, permisos por rol). Se ejecutan dentro de una
 transacción que se revierte, así que no modifican los datos:
 
@@ -385,7 +417,7 @@ C:\xampp\php\php.exe tests\ejecutar.php
 C:\xampp\php\php.exe tests\humo.php
 ```
 
-Además se verificó con un navegador real (Edge sin interfaz): flujo completo de nueva reserva → check-in → check-out → recibo,
+Además se verificó con un navegador real (Edge sin interfaz): flujo completo de nueva reserva → check-in → check-out → factura,
 cero errores de JavaScript, enlaces internos sin roturas y sin desbordes en pantallas de celular.
 
 ### Pruebas unitarias con PHPUnit
