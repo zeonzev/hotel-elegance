@@ -14,7 +14,7 @@ Caso de estudio: **Hotel Elegance** · Av. Saavedra Díaz Romero N.º 1845, Mira
 ![Chart.js](https://img.shields.io/badge/Chart.js-4.4-FF6384?logo=chartdotjs&logoColor=white)
 ![Arquitectura](https://img.shields.io/badge/arquitectura-MVC%20propio-C6A15B)
 ![Pruebas](https://img.shields.io/badge/pruebas-45%20aprobadas-2F7D5B)
-![PHPUnit](https://img.shields.io/badge/PHPUnit-38%20aprobadas-366488)
+![PHPUnit](https://img.shields.io/badge/PHPUnit-60%20aprobadas-366488)
 
 Plataforma web que centraliza huéspedes, habitaciones y reservas, **impide la doble reserva**
 y aplica **Teoría de Decisiones** y **Cadenas de Markov** para apoyar la política de sobreventa del hotel.
@@ -400,6 +400,10 @@ Los archivos están en la carpeta `tests/Unitarias/`:
 - **SobreventaTest.php:** contiene 6 pruebas que verifican los cálculos del valor esperado y las probabilidades utilizadas en el módulo de sobreventa.
 - **PagosReservaTest.php:** contiene 4 pruebas que comprueban el cálculo del total pagado por una reserva mediante consultas a la base de datos utilizando PDO.
 - **CadenaMarkovTest.php:** 5 pruebas de la matriz de transición, la matriz fundamental y las probabilidades de absorción.
+- **TarifaSugeridaTest.php:** 6 pruebas del factor de tarifa sugerida por demanda, `f = 1 + α · (ocupación − meta)`, y sus límites.
+- **HabitacionesDisponiblesTest.php:** 4 pruebas con PDO de la consulta de habitaciones disponibles (CU-12).
+- **ValidadorTest.php:** 8 pruebas de la política de contraseñas seguras y de la validación de correos.
+- **HuespedDocumentoTest.php:** 4 pruebas con PDO de la búsqueda de huéspedes por documento de identidad.
 
 #### 2. Ejecución de las pruebas
 
@@ -453,13 +457,17 @@ Este comando ejecuta todas las pruebas configuradas en el proyecto y muestra sus
 | SobreventaTest.php | 6 | 8 | Aprobado |
 | PagosReservaTest.php | 4 | 4 | Aprobado |
 | CadenaMarkovTest.php | 5 | 17 | Aprobado |
-| **Total** | **38** | **55** | **Aprobado** |
+| TarifaSugeridaTest.php | 6 | 7 | Aprobado |
+| HabitacionesDisponiblesTest.php | 4 | 5 | Aprobado |
+| ValidadorTest.php | 8 | 8 | Aprobado |
+| HuespedDocumentoTest.php | 4 | 6 | Aprobado |
+| **Total** | **60** | **81** | **Aprobado** |
 
 Todas las pruebas se ejecutaron correctamente, sin presentar errores, utilizando PHPUnit 11.
 
 #### 4. Conclusión
 
-Con estas pruebas logramos comprobar que los cálculos de sobreventa, las Cadenas de Markov y las operaciones de pagos evaluadas funcionan correctamente. Además, aprendimos a utilizar PHPUnit para verificar automáticamente los resultados del sistema y detectar posibles errores durante el desarrollo.
+Con estas pruebas logramos comprobar que los cálculos de sobreventa, las Cadenas de Markov, la tarifa sugerida, la disponibilidad, las validaciones y las operaciones de pagos evaluadas funcionan correctamente. Además, aprendimos a utilizar PHPUnit para verificar automáticamente los resultados del sistema y detectar posibles errores durante el desarrollo.
 
 Los archivos de pruebas también fueron subidos al repositorio de GitHub para que los demás integrantes puedan ejecutarlos y verificar su funcionamiento.
 
