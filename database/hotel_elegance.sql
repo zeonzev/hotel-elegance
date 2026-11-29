@@ -818,6 +818,36 @@ BEGIN
   END IF;
 END$$
 
+-- Eliminación de pagos: no se borra un pago de una reserva ya finalizada
+-- (ya fue cobrada y facturada en el check-out)
+CREATE TRIGGER trg_pago_validar_eliminacion
+BEFORE DELETE ON pago FOR EACH ROW
+BEGIN
+  IF (SELECT estado FROM reserva WHERE id_reserva = OLD.id_reserva) = 'FINALIZADA' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se elimina un pago de una reserva finalizada: ya fue cobrada y facturada.';
+  END IF;
+END$$
+
+-- Auditoría: todo pago eliminado queda en la bitácora con su monto
+CREATE TRIGGER trg_pago_eliminado_bitacora
+AFTER DELETE ON pago FOR EACH ROW
+BEGIN
+  INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip)
+  SELECT @id_usuario, 'Pagos', 'Eliminar pago',
+         CONCAT('Bs ', FORMAT(OLD.monto, 2), ' (', LOWER(OLD.concepto), ') de la reserva ', r.codigo, ' · registrado por disparador'),
+         'BD'
+    FROM reserva r WHERE r.id_reserva = OLD.id_reserva;
+END$$
+
+-- Auditoría: huésped eliminado
+CREATE TRIGGER trg_huesped_eliminado_bitacora
+AFTER DELETE ON huesped FOR EACH ROW
+BEGIN
+  INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip)
+  VALUES (@id_usuario, 'Huéspedes', 'Eliminar huésped',
+          LEFT(CONCAT(OLD.nombres, ' ', OLD.apellidos, ' (doc. ', OLD.nro_documento, ') · registrado por disparador'), 255), 'BD');
+END$$
+
 -- Una factura no se elimina: si tiene un error se anula
 CREATE TRIGGER trg_factura_no_eliminar
 BEFORE DELETE ON factura FOR EACH ROW
@@ -1009,6 +1039,41 @@ BEGIN
   SELECT id_factura, numero, fn_total_factura(id_factura) AS total FROM factura WHERE id_factura = v_id;
 END$$
 
+-- Elimina un huésped solo si no tiene reservas (su historial debe conservarse).
+-- La bitácora la escribe el disparador trg_huesped_eliminado_bitacora.
+CREATE PROCEDURE sp_eliminar_huesped(IN p_id_huesped INT UNSIGNED, IN p_id_usuario INT UNSIGNED)
+BEGIN
+  DECLARE v_existe INT DEFAULT 0;
+  DECLARE v_reservas INT DEFAULT 0;
+  DECLARE v_mensaje VARCHAR(255);
+  SELECT COUNT(*) INTO v_existe FROM huesped WHERE id_huesped = p_id_huesped;
+  IF v_existe = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El huésped no existe.';
+  END IF;
+  SELECT COUNT(*) INTO v_reservas FROM reserva WHERE id_huesped = p_id_huesped;
+  IF v_reservas > 0 THEN
+    SET v_mensaje = CONCAT('El huésped tiene ', v_reservas, ' reserva(s) en su historial y no puede eliminarse. Solo se eliminan huéspedes registrados por error, sin reservas.');
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_mensaje;
+  END IF;
+  SET @id_usuario = p_id_usuario;
+  DELETE FROM huesped WHERE id_huesped = p_id_huesped;
+  SELECT ROW_COUNT() AS eliminados;
+END$$
+
+-- Elimina un pago registrado por error (el disparador trg_pago_validar_eliminacion
+-- impide hacerlo en reservas finalizadas y trg_pago_eliminado_bitacora lo audita)
+CREATE PROCEDURE sp_eliminar_pago(IN p_id_pago INT UNSIGNED, IN p_id_usuario INT UNSIGNED)
+BEGIN
+  DECLARE v_reserva INT UNSIGNED;
+  SELECT id_reserva INTO v_reserva FROM pago WHERE id_pago = p_id_pago;
+  IF v_reserva IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El pago no existe.';
+  END IF;
+  SET @id_usuario = p_id_usuario;
+  DELETE FROM pago WHERE id_pago = p_id_pago;
+  SELECT v_reserva AS id_reserva;
+END$$
+
 -- Anula una factura vigente indicando el motivo (la bitácora la escribe un disparador)
 CREATE PROCEDURE sp_anular_factura(IN p_id_factura INT UNSIGNED, IN p_motivo VARCHAR(255), IN p_id_usuario INT UNSIGNED)
 BEGIN
@@ -1113,10 +1178,10 @@ INSERT INTO empleado (id_empleado, ci, nombres, apellidos, id_cargo, telefono, c
  (8, '5412987', 'Gabriela', 'Rocha Salinas', 3, '+591 72284511', 'gabriela.rocha@hotelelegance.bo', 'Av. 6 de Agosto N.º 2210', CURDATE() + INTERVAL -1300 DAY, 'ACTIVO');
 
 INSERT INTO usuario (id_usuario, id_empleado, id_rol, nombre_usuario, contrasena_hash, estado, cambiar_contrasena, ultimo_acceso, creado_en) VALUES
- (1, 2, 1, 'admin', '$2y$10$jCcHgLwyt6n2v2afv1eOFe2fQ55Sce6jBELdUOaG/CudPNVG2pGFW', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:10:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (2, 3, 2, 'recepcion', '$2y$10$iYUGSLLsj9FpCh.SW8fn4OJxMcXdRUt936NsJlCttPk6Np1vMYrS2', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (3, 1, 3, 'gerente', '$2y$10$G0G4DAMqXMECIDXp9zPDVeLa7Ca6VNkaKQT9GdEqMH3Eb5HHv.G6u', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (4, 4, 2, 'rcondori', '$2y$10$0WIZNHQk2yIxSeVy7ojr/uEizwLoIUPYI4tcppEX0qWjjk1PbfvXu', 'ACTIVO', 1, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00'));
+ (1, 2, 1, 'admin', '$2y$10$3gqYmUH66AfF3WV.EnqDS.fZFEaFh7P/lJxJNphzK36i6M19mbbEi', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:10:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (2, 3, 2, 'recepcion', '$2y$10$V1q3dj3SdnveIFxMaUzRdO/CqPKV4z.bcgK8g6pGcWFlLwLIIp5pq', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (3, 1, 3, 'gerente', '$2y$10$NB2VYFEAOcrtg.it9rUkTe80TUOamVCggpBosaOAmTG/w.Y2XFGgO', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (4, 4, 2, 'rcondori', '$2y$10$j706Td1Cqdzael8otFhhneMYYXTAAttp7DeikzSok0H4KLXK.YO1W', 'ACTIVO', 1, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00'));
 
 INSERT INTO categoria_habitacion (id_categoria, nombre, descripcion, capacidad, tarifa_base, camas, superficie_m2, imagen, estado) VALUES
  (1, 'Simple', 'Refugio sereno para el viajero de negocios: cama amplia, escritorio de trabajo y vista a la ciudad de La Paz.', 1, 320.00, '1 cama de 1½ plazas', 18, 'simple-1.jpg', 1),

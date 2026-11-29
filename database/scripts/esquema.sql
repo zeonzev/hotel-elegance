@@ -811,6 +811,36 @@ BEGIN
   END IF;
 END$$
 
+-- Eliminación de pagos: no se borra un pago de una reserva ya finalizada
+-- (ya fue cobrada y facturada en el check-out)
+CREATE TRIGGER trg_pago_validar_eliminacion
+BEFORE DELETE ON pago FOR EACH ROW
+BEGIN
+  IF (SELECT estado FROM reserva WHERE id_reserva = OLD.id_reserva) = 'FINALIZADA' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se elimina un pago de una reserva finalizada: ya fue cobrada y facturada.';
+  END IF;
+END$$
+
+-- Auditoría: todo pago eliminado queda en la bitácora con su monto
+CREATE TRIGGER trg_pago_eliminado_bitacora
+AFTER DELETE ON pago FOR EACH ROW
+BEGIN
+  INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip)
+  SELECT @id_usuario, 'Pagos', 'Eliminar pago',
+         CONCAT('Bs ', FORMAT(OLD.monto, 2), ' (', LOWER(OLD.concepto), ') de la reserva ', r.codigo, ' · registrado por disparador'),
+         'BD'
+    FROM reserva r WHERE r.id_reserva = OLD.id_reserva;
+END$$
+
+-- Auditoría: huésped eliminado
+CREATE TRIGGER trg_huesped_eliminado_bitacora
+AFTER DELETE ON huesped FOR EACH ROW
+BEGIN
+  INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip)
+  VALUES (@id_usuario, 'Huéspedes', 'Eliminar huésped',
+          LEFT(CONCAT(OLD.nombres, ' ', OLD.apellidos, ' (doc. ', OLD.nro_documento, ') · registrado por disparador'), 255), 'BD');
+END$$
+
 -- Una factura no se elimina: si tiene un error se anula
 CREATE TRIGGER trg_factura_no_eliminar
 BEFORE DELETE ON factura FOR EACH ROW
@@ -1000,6 +1030,41 @@ BEGIN
   INSERT INTO detalle_factura (id_factura, concepto, cantidad, precio_unitario)
   SELECT v_id, concepto, cantidad, precio_unitario FROM consumo WHERE id_reserva = p_id_reserva;
   SELECT id_factura, numero, fn_total_factura(id_factura) AS total FROM factura WHERE id_factura = v_id;
+END$$
+
+-- Elimina un huésped solo si no tiene reservas (su historial debe conservarse).
+-- La bitácora la escribe el disparador trg_huesped_eliminado_bitacora.
+CREATE PROCEDURE sp_eliminar_huesped(IN p_id_huesped INT UNSIGNED, IN p_id_usuario INT UNSIGNED)
+BEGIN
+  DECLARE v_existe INT DEFAULT 0;
+  DECLARE v_reservas INT DEFAULT 0;
+  DECLARE v_mensaje VARCHAR(255);
+  SELECT COUNT(*) INTO v_existe FROM huesped WHERE id_huesped = p_id_huesped;
+  IF v_existe = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El huésped no existe.';
+  END IF;
+  SELECT COUNT(*) INTO v_reservas FROM reserva WHERE id_huesped = p_id_huesped;
+  IF v_reservas > 0 THEN
+    SET v_mensaje = CONCAT('El huésped tiene ', v_reservas, ' reserva(s) en su historial y no puede eliminarse. Solo se eliminan huéspedes registrados por error, sin reservas.');
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_mensaje;
+  END IF;
+  SET @id_usuario = p_id_usuario;
+  DELETE FROM huesped WHERE id_huesped = p_id_huesped;
+  SELECT ROW_COUNT() AS eliminados;
+END$$
+
+-- Elimina un pago registrado por error (el disparador trg_pago_validar_eliminacion
+-- impide hacerlo en reservas finalizadas y trg_pago_eliminado_bitacora lo audita)
+CREATE PROCEDURE sp_eliminar_pago(IN p_id_pago INT UNSIGNED, IN p_id_usuario INT UNSIGNED)
+BEGIN
+  DECLARE v_reserva INT UNSIGNED;
+  SELECT id_reserva INTO v_reserva FROM pago WHERE id_pago = p_id_pago;
+  IF v_reserva IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El pago no existe.';
+  END IF;
+  SET @id_usuario = p_id_usuario;
+  DELETE FROM pago WHERE id_pago = p_id_pago;
+  SELECT v_reserva AS id_reserva;
 END$$
 
 -- Anula una factura vigente indicando el motivo (la bitácora la escribe un disparador)

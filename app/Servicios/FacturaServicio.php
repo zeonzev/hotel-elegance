@@ -36,6 +36,13 @@ final class FacturaServicio
         return BaseDatos::llamar('sp_anular_factura', [$idFactura, mb_substr(trim($motivo), 0, 255), Autenticacion::id()], 'motivo')[0];
     }
 
+    /** Elimina un pago registrado por error. No se permite en reservas finalizadas (disparador). */
+    public static function eliminarPago(int $idPago): int
+    {
+        // Si el disparador trg_pago_validar_eliminacion lo rechaza, llamar() muestra su mensaje
+        return (int) BaseDatos::llamar('sp_eliminar_pago', [$idPago, Autenticacion::id()], 'monto')[0]['id_reserva'];
+    }
+
     public static function obtener(int $idFactura): array
     {
         $f = BaseDatos::fila('SELECT * FROM vw_factura WHERE id_factura = ?', [$idFactura]) ?? throw new ExcepcionHttp(404, 'La factura no existe.');

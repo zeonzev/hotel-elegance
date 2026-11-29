@@ -65,6 +65,13 @@ final class FacturaController extends Controlador
         return $this->volver("Factura {$f['numero']} anulada. Puede emitir una nueva desde la reserva.", 'aviso');
     }
 
+    /** Elimina un pago registrado por error (sp_eliminar_pago; los disparadores lo validan y auditan). */
+    public function eliminarPago(string $id): Respuesta
+    {
+        FacturaServicio::eliminarPago((int) $id);
+        return $this->volver('Pago eliminado. Quedó registrado en la bitácora.', 'aviso');
+    }
+
     /** Filtros de la petición con el mes actual como rango por defecto. */
     private function filtros(array $campos): array
     {

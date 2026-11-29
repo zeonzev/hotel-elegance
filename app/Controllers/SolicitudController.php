@@ -50,4 +50,23 @@ final class SolicitudController extends Controlador
         BaseDatos::actualizar('mensaje_contacto', ['leido' => 1], 'id_mensaje = :id', ['id' => (int) $id]);
         return $this->volver('Mensaje marcado como leído.', 'info');
     }
+
+    /** Elimina una solicitud ya descartada (las nuevas se descartan primero; las atendidas quedan ligadas a su reserva). */
+    public function eliminar(string $id): Respuesta
+    {
+        $borradas = BaseDatos::consulta("DELETE FROM solicitud_reserva WHERE id_solicitud = ? AND estado = 'DESCARTADA'", [(int) $id])->rowCount();
+        if (!$borradas) {
+            return $this->volver('Solo se eliminan solicitudes descartadas.', 'error');
+        }
+        $this->bitacora('Reservas', 'Eliminar solicitud web', 'Solicitud #' . $id);
+        return $this->volver('Solicitud eliminada.');
+    }
+
+    public function eliminarMensaje(string $id): Respuesta
+    {
+        $m = BaseDatos::fila('SELECT nombre, asunto FROM mensaje_contacto WHERE id_mensaje = ?', [(int) $id]) ?? throw new \App\Core\ExcepcionHttp(404);
+        BaseDatos::consulta('DELETE FROM mensaje_contacto WHERE id_mensaje = ?', [(int) $id]);
+        $this->bitacora('Reservas', 'Eliminar mensaje', "{$m['asunto']} · {$m['nombre']}");
+        return $this->volver('Mensaje eliminado.');
+    }
 }

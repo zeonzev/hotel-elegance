@@ -56,6 +56,7 @@ echo $this->parcial('parciales/encabezado', [
                                 <?= csrf_campo() ?>
                                 <button class="btn btn-accion <?= $e['estado'] === 'ACTIVO' ? 'btn-peligro-suave' : 'btn-claro' ?>" type="submit" data-bs-toggle="tooltip" title="<?= $e['estado'] === 'ACTIVO' ? 'Dar de baja' : 'Reactivar' ?>"><i class="bi <?= $e['estado'] === 'ACTIVO' ? 'bi-person-dash' : 'bi-person-check' ?>"></i></button>
                             </form>
+                            <form class="d-inline" method="post" action="<?= url('/panel/personal/' . $e['id_empleado'] . '/eliminar') ?>" data-confirmar="¿Eliminar a <?= e($e['nombres'] . ' ' . $e['apellidos']) ?>?" data-confirmar-texto="Solo para registros hechos por error. Si tiene cuenta de usuario, el sistema pedirá darlo de baja." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-accion btn-peligro-suave" type="submit" data-bs-toggle="tooltip" title="Eliminar"><i class="bi bi-trash3"></i></button></form>
                         </td>
                     </tr>
                 <?php endforeach; ?>

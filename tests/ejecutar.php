@@ -452,6 +452,32 @@ prueba('trg_pago_bitacora: un pago insertado por fuera del sistema queda en la b
     afirmar((int) BaseDatos::valor("SELECT COUNT(*) FROM bitacora WHERE modulo = 'Pagos' AND ip = 'BD'") === $antes + 1);
 });
 
+// --- Eliminaciones ---
+prueba('sp_eliminar_huesped borra un huésped sin reservas y el disparador lo deja en la bitácora', function () {
+    $id = HuespedRepositorio::crear(HuespedRepositorio::validar([
+        'id_tipo_documento' => 1, 'nro_documento' => '99200001', 'nombres' => 'Registro', 'apellidos' => 'Por Error',
+        'nacionalidad' => 'Boliviana', 'ciudad_procedencia' => 'La Paz',
+    ]));
+    BaseDatos::llamar('sp_eliminar_huesped', [$id, null]);
+    afirmar(HuespedRepositorio::buscar($id) === null);
+    afirmar((bool) BaseDatos::valor("SELECT 1 FROM bitacora WHERE accion = 'Eliminar huésped' AND descripcion LIKE '%99200001%'"));
+});
+prueba('sp_eliminar_huesped no borra un huésped que tiene reservas', function () use ($idHuesped) {
+    $e = lanza(fn () => BaseDatos::llamar('sp_eliminar_huesped', [$idHuesped, null]));
+    afirmar(str_contains($e->getMessage(), 'reserva(s)'));
+    afirmar(HuespedRepositorio::buscar($idHuesped) !== null);
+});
+prueba('Eliminar pago: se permite en una reserva activa y el disparador lo bloquea si está finalizada', function () {
+    $idActiva = (int) BaseDatos::valor("SELECT p.id_pago FROM pago p JOIN reserva r ON r.id_reserva = p.id_reserva WHERE r.estado = 'CONFIRMADA' LIMIT 1");
+    FacturaServicio::eliminarPago($idActiva);
+    afirmar(!BaseDatos::valor('SELECT 1 FROM pago WHERE id_pago = ?', [$idActiva]));
+    afirmar((bool) BaseDatos::valor("SELECT 1 FROM bitacora WHERE accion = 'Eliminar pago' AND ip = 'BD'"));
+    $idFinalizada = (int) BaseDatos::valor("SELECT p.id_pago FROM pago p JOIN reserva r ON r.id_reserva = p.id_reserva WHERE r.estado = 'FINALIZADA' LIMIT 1");
+    $e = lanza(fn () => FacturaServicio::eliminarPago($idFinalizada));
+    afirmar(str_contains($e->getMessage(), 'finalizada'));
+    lanza(fn () => BaseDatos::consulta('DELETE FROM pago WHERE id_pago = ?', [$idFinalizada]), PDOException::class);
+});
+
 // --- Sesiones (CU-04) ---
 prueba('Inicio de sesión correcto con usuario y contraseña', function () {
     $u = CuentaServicio::iniciarSesion('admin', 'Admin123*', '127.0.0.1');

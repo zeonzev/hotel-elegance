@@ -75,6 +75,7 @@ return static function (Enrutador $r): void {
             $r->get('/personal/{id}/editar', [PersonalController::class, 'editar']);
             $r->post('/personal/{id}', [PersonalController::class, 'actualizar']);
             $r->post('/personal/{id}/estado', [PersonalController::class, 'cambiarEstado']);
+            $r->post('/personal/{id}/eliminar', [PersonalController::class, 'eliminar']);
         });
         $r->grupo(['middleware' => ['permiso:usuarios.gestionar']], static function (Enrutador $r): void {
             $r->get('/usuarios', [UsuarioController::class, 'index']);
@@ -83,6 +84,7 @@ return static function (Enrutador $r): void {
             $r->post('/usuarios/{id}/desbloquear', [UsuarioController::class, 'desbloquear']);
             $r->post('/usuarios/{id}/restablecer', [UsuarioController::class, 'restablecer']);
             $r->post('/usuarios/{id}/estado', [UsuarioController::class, 'cambiarEstado']);
+            $r->post('/usuarios/{id}/eliminar', [UsuarioController::class, 'eliminar']);
         });
         $r->get('/bitacora', [BitacoraController::class, 'index'], ['permiso:bitacora.ver']);
         // Procedimientos almacenados, funciones, disparadores y vistas de MySQL
@@ -98,6 +100,7 @@ return static function (Enrutador $r): void {
         $r->get('/huespedes/{id}', [HuespedController::class, 'ver'], ['permiso:huespedes.historial']);
         $r->get('/huespedes/{id}/editar', [HuespedController::class, 'editar'], ['permiso:huespedes.gestionar']);
         $r->post('/huespedes/{id}', [HuespedController::class, 'actualizar'], ['permiso:huespedes.gestionar']);
+        $r->post('/huespedes/{id}/eliminar', [HuespedController::class, 'eliminar'], ['permiso:huespedes.gestionar']);
         $r->get('/api/huespedes', [HuespedController::class, 'buscar'], ['permiso:huespedes.ver']);
         $r->post('/api/huespedes', [HuespedController::class, 'guardarRapido'], ['permiso:huespedes.gestionar']);
 
@@ -139,6 +142,7 @@ return static function (Enrutador $r): void {
         $r->get('/facturas', [FacturaController::class, 'index'], ['permiso:pagos.ver']);
         $r->get('/facturas/{id}', [FacturaController::class, 'ver'], ['permiso:pagos.ver']);
         $r->post('/facturas/{id}/anular', [FacturaController::class, 'anular'], ['permiso:facturas.anular']);
+        $r->post('/pagos/{id}/eliminar', [FacturaController::class, 'eliminarPago'], ['permiso:pagos.eliminar']);
         $r->post('/reservas/{id}/factura', [FacturaController::class, 'emitir'], ['permiso:facturas.emitir']);
         $r->get('/reservas/{id}/checkin', [RecepcionController::class, 'formularioCheckin'], ['permiso:recepcion.operar']);
         $r->post('/reservas/{id}/checkin', [RecepcionController::class, 'checkin'], ['permiso:recepcion.operar']);
@@ -152,6 +156,8 @@ return static function (Enrutador $r): void {
         $r->get('/solicitudes', [SolicitudController::class, 'index'], ['permiso:solicitudes.gestionar']);
         $r->post('/solicitudes/{id}/descartar', [SolicitudController::class, 'descartar'], ['permiso:solicitudes.gestionar']);
         $r->post('/mensajes/{id}/leido', [SolicitudController::class, 'marcarLeido'], ['permiso:solicitudes.gestionar']);
+        $r->post('/solicitudes/{id}/eliminar', [SolicitudController::class, 'eliminar'], ['permiso:solicitudes.gestionar']);
+        $r->post('/mensajes/{id}/eliminar', [SolicitudController::class, 'eliminarMensaje'], ['permiso:solicitudes.gestionar']);
 
         // Sprint 5 · Política de sobreventa (CU-17, CU-18, CU-19)
         $r->get('/sobreventa', [SobreventaController::class, 'index'], ['permiso:sobreventa.ver']);

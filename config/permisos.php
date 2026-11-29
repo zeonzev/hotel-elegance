@@ -41,6 +41,7 @@ return [
     'pagos.ver'               => [$adm, $rec, $ger],
     'facturas.emitir'         => [$adm, $rec],
     'facturas.anular'         => [$adm],
+    'pagos.eliminar'          => [$adm],
 
     // Política de sobreventa (Sprint 5)
     'sobreventa.ver'          => [$adm, $ger],

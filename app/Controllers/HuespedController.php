@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Autenticacion;
+use App\Core\BaseDatos;
 use App\Core\ExcepcionHttp;
 use App\Core\ExcepcionValidacion;
 use App\Core\Respuesta;
@@ -89,6 +91,14 @@ final class HuespedController extends Controlador
     }
 
     /** API para el asistente de reservas: búsqueda por documento o nombre. */
+    /** Elimina un huésped registrado por error (procedimiento sp_eliminar_huesped: solo sin reservas). */
+    public function eliminar(string $id): Respuesta
+    {
+        $huesped = HuespedRepositorio::buscar((int) $id) ?? throw new ExcepcionHttp(404);
+        BaseDatos::llamar('sp_eliminar_huesped', [(int) $id, Autenticacion::id()]);
+        return $this->redirigir('/panel/huespedes', "Huésped {$huesped['nombres']} {$huesped['apellidos']} eliminado.");
+    }
+
     public function buscar(): Respuesta
     {
         $q = (string) $this->solicitud->consulta('q', '');

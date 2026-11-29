@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Autenticacion;
 use App\Core\BaseDatos;
 use App\Core\Respuesta;
 use App\Core\Sesion;
@@ -68,5 +69,23 @@ final class UsuarioController extends Controlador
         $actual = (string) BaseDatos::valor('SELECT estado FROM usuario WHERE id_usuario = ?', [(int) $id]);
         CuentaServicio::cambiarEstado((int) $id, $actual === 'INACTIVO' ? 'ACTIVO' : 'INACTIVO');
         return $this->volver($actual === 'INACTIVO' ? 'Cuenta habilitada.' : 'Cuenta deshabilitada.');
+    }
+
+    /**
+     * Elimina una cuenta creada por error. Una cuenta que ya ingresó al sistema
+     * no se elimina (su historial queda en reservas y bitácora): se deshabilita.
+     */
+    public function eliminar(string $id): Respuesta
+    {
+        $u = BaseDatos::fila('SELECT * FROM usuario WHERE id_usuario = ?', [(int) $id]) ?? throw new \App\Core\ExcepcionHttp(404);
+        if ((int) $id === Autenticacion::id()) {
+            return $this->volver('No puede eliminar su propia cuenta.', 'error');
+        }
+        if ($u['ultimo_acceso'] !== null) {
+            return $this->volver("La cuenta @{$u['nombre_usuario']} ya ingresó al sistema y tiene historial: deshabilítela en lugar de eliminarla.", 'error');
+        }
+        BaseDatos::consulta('DELETE FROM usuario WHERE id_usuario = ?', [(int) $id]);
+        $this->bitacora('Sesiones', 'Eliminar cuenta', '@' . $u['nombre_usuario']);
+        return $this->volver("Cuenta @{$u['nombre_usuario']} eliminada.");
     }
 }

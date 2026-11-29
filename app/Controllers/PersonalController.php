@@ -72,6 +72,18 @@ final class PersonalController extends Controlador
         return $this->volver($nuevo === 'ACTIVO' ? 'Empleado reactivado.' : 'Empleado dado de baja; su cuenta quedó deshabilitada.');
     }
 
+    /** Elimina a un empleado registrado por error. Si tiene cuenta de usuario se debe dar de baja. */
+    public function eliminar(string $id): Respuesta
+    {
+        $empleado = EmpleadoRepositorio::buscar((int) $id) ?? throw new ExcepcionHttp(404);
+        if (BaseDatos::valor('SELECT 1 FROM usuario WHERE id_empleado = ?', [(int) $id])) {
+            return $this->volver("{$empleado['nombres']} {$empleado['apellidos']} tiene una cuenta de usuario: elimine primero la cuenta o dé de baja al empleado para conservar su historial.", 'error');
+        }
+        BaseDatos::consulta('DELETE FROM empleado WHERE id_empleado = ?', [(int) $id]);
+        $this->bitacora('Sesiones', 'Eliminar empleado', "{$empleado['nombres']} {$empleado['apellidos']} (CI {$empleado['ci']})");
+        return $this->redirigir('/panel/personal', 'Empleado eliminado.');
+    }
+
     /** CU-01 pasos 3-4: campos obligatorios y CI / correo no repetidos (flujos 4a y 4b). */
     private function datosValidados(int $excluir): array
     {

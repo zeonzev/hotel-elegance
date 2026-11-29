@@ -101,9 +101,9 @@ echo $this->parcial('parciales/encabezado', [
             </div>
             <?php if ($pagos): ?>
                 <div class="tabla-contenedor"><table class="tabla tabla-compacta">
-                    <thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th>Referencia</th><th class="text-end">Monto</th></tr></thead>
+                    <thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th>Referencia</th><th class="text-end">Monto</th><?php if ($borrarPagos = puede('pagos.eliminar') && $r['estado'] !== 'FINALIZADA'): ?><th></th><?php endif; ?></tr></thead>
                     <tbody><?php foreach ($pagos as $p): ?>
-                        <tr><td class="tabular"><?= e(fecha($p['fecha'], 'hora')) ?></td><td><?= e(ucfirst(strtolower($p['concepto']))) ?></td><td><?= e($p['metodo']) ?></td><td class="font-monospace fs-xs"><?= e($p['referencia'] ?? '—') ?></td><td class="text-end tabular fw-semibold"><?= e(bs($p['monto'])) ?></td></tr>
+                        <tr><td class="tabular"><?= e(fecha($p['fecha'], 'hora')) ?></td><td><?= e(ucfirst(strtolower($p['concepto']))) ?></td><td><?= e($p['metodo']) ?></td><td class="font-monospace fs-xs"><?= e($p['referencia'] ?? '—') ?></td><td class="text-end tabular fw-semibold"><?= e(bs($p['monto'])) ?></td><?php if ($borrarPagos): ?><td class="text-end"><form class="d-inline" method="post" action="<?= url('/panel/pagos/' . $p['id_pago'] . '/eliminar') ?>" data-confirmar="¿Eliminar este pago de <?= e(bs($p['monto'])) ?>?" data-confirmar-texto="Úselo solo si el pago se registró por error. Quedará constancia en la bitácora." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-accion btn-peligro-suave" type="submit" data-bs-toggle="tooltip" title="Eliminar"><i class="bi bi-trash3"></i></button></form></td><?php endif; ?></tr>
                     <?php endforeach; ?></tbody>
                 </table></div>
             <?php else: ?><div class="tarjeta-cuerpo texto-suave fs-sm">Todavía no se registraron pagos.</div><?php endif; ?>

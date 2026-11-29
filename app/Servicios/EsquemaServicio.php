@@ -27,6 +27,8 @@ final class EsquemaServicio
         'sp_registrar_pago'            => ['Registra un pago validando el estado de la reserva, el saldo pendiente y la referencia que pide el método de pago.', 'ReservaServicio::insertarPago() · anticipo al reservar, «Registrar pago» en la reserva y cobro del check-out.'],
         'sp_emitir_factura'            => ['CU-16: emite la factura de una reserva finalizada (una sola vigente) copiando el hospedaje y los consumos.', 'FacturaServicio::emitir() · check-out y «Emitir factura» en la reserva.'],
         'sp_anular_factura'            => ['Anula una factura vigente con su motivo.', 'FacturaServicio::anular() · botón «Anular factura» en la reserva.'],
+        'sp_eliminar_huesped'          => ['Elimina un huésped registrado por error, solo si no tiene reservas.', 'HuespedController::eliminar() · botón «Eliminar» en la ficha del huésped.'],
+        'sp_eliminar_pago'             => ['Elimina un pago registrado por error.', 'FacturaServicio::eliminarPago() · papelera en la lista de pagos de la reserva.'],
         // Disparadores
         'trg_detalle_reserva_antitraslape_ins' => ['Rechaza asignar una habitación que ya está reservada en esas fechas.', 'ReservaServicio::registrar(): si se cruza, PHP traduce el error HABITACION_NO_DISPONIBLE.'],
         'trg_detalle_reserva_antitraslape_upd' => ['Igual que el anterior, al cambiar la habitación de una línea.', 'ReservaServicio::asignarHabitacion() (reservas en sobreventa).'],
@@ -37,6 +39,9 @@ final class EsquemaServicio
         'trg_factura_no_eliminar'              => ['Impide borrar una factura: si tiene un error se anula.', 'Protege la tabla factura aunque se intente borrar desde phpMyAdmin.'],
         'trg_factura_proteger'                 => ['Impide modificar los datos de una factura emitida o cualquier dato de una anulada.', 'Solo deja pasar la anulación que hace sp_anular_factura.'],
         'trg_factura_anulada_bitacora'         => ['Deja la anulación de una factura en la bitácora.', 'Bitácora → módulo «Facturas», IP «BD».'],
+        'trg_pago_validar_eliminacion'         => ['Impide eliminar un pago de una reserva finalizada (ya cobrada y facturada).', 'Se activa con sp_eliminar_pago o con un DELETE desde phpMyAdmin.'],
+        'trg_pago_eliminado_bitacora'          => ['Deja en la bitácora cada pago eliminado con su monto.', 'Bitácora → módulo «Pagos», acción «Eliminar pago».'],
+        'trg_huesped_eliminado_bitacora'       => ['Deja en la bitácora cada huésped eliminado.', 'Bitácora → módulo «Huéspedes», acción «Eliminar huésped».'],
         // Vistas
         'vw_huesped'            => ['Huésped con nacionalidad y ciudad en texto (une huesped, pais y ciudad).', 'Huéspedes, Reservas, Recepción, Dashboard y Reportes.'],
         'vw_reserva'            => ['Reserva con su monto y consumos calculados por funciones.', 'Todas las pantallas que muestran montos y saldos.'],
