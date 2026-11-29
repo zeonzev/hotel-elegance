@@ -106,7 +106,7 @@ final class MarkovServicio
         $sql = "SELECT r.id_reserva, r.estado, DATE(r.fecha_registro) AS registro, r.fecha_ingreso, r.fecha_salida,
                        DATE(e.fecha_checkin) AS checkin, DATE(e.fecha_checkout) AS checkout,
                        CASE WHEN r.estado = 'CANCELADA' THEN DATE(COALESCE(c.fecha, r.fecha_modificacion, r.fecha_ingreso)) END AS cancelacion
-                  FROM reserva r
+                  FROM vw_reserva r
                   LEFT JOIN estadia e ON e.id_reserva = r.id_reserva
                   LEFT JOIN cancelacion c ON c.id_reserva = r.id_reserva
                  WHERE DATE(r.fecha_registro) <= :hasta AND r.fecha_salida >= :desde";

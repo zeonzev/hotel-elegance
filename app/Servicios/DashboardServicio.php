@@ -53,7 +53,7 @@ final class DashboardServicio
         $canales = BaseDatos::filas(
             "SELECT c.nombre, COUNT(r.id_reserva) AS total
                FROM canal_reserva c
-               LEFT JOIN reserva r ON r.id_canal = c.id_canal AND r.fecha_registro >= CURDATE() - INTERVAL 90 DAY
+               LEFT JOIN vw_reserva r ON r.id_canal = c.id_canal AND r.fecha_registro >= CURDATE() - INTERVAL 90 DAY
               GROUP BY c.id_canal, c.nombre ORDER BY total DESC"
         );
 
@@ -75,7 +75,7 @@ final class DashboardServicio
             "SELECT r.id_reserva, r.codigo, r.estado, r.cantidad_personas, r.fecha_salida, r.es_sobreventa,
                     CONCAT(h.nombres, ' ', h.apellidos) AS huesped, h.nacionalidad, h.ciudad_procedencia,
                     (SELECT GROUP_CONCAT(COALESCE(x.numero, 'Por asignar') SEPARATOR ', ') FROM detalle_reserva d LEFT JOIN habitacion x ON x.id_habitacion = d.id_habitacion WHERE d.id_reserva = r.id_reserva) AS habitaciones
-               FROM reserva r JOIN huesped h ON h.id_huesped = r.id_huesped
+               FROM vw_reserva r JOIN vw_huesped h ON h.id_huesped = r.id_huesped
               WHERE r.fecha_ingreso = CURDATE() AND r.estado IN ('PENDIENTE', 'CONFIRMADA', 'EN_CURSO')
               ORDER BY r.estado = 'EN_CURSO', h.apellidos LIMIT 8"
         );
@@ -84,7 +84,7 @@ final class DashboardServicio
                     CONCAT(h.nombres, ' ', h.apellidos) AS huesped,
                     (SELECT COALESCE(SUM(p.monto), 0) FROM pago p WHERE p.id_reserva = r.id_reserva) AS pagado,
                     (SELECT GROUP_CONCAT(x.numero SEPARATOR ', ') FROM detalle_reserva d JOIN habitacion x ON x.id_habitacion = d.id_habitacion WHERE d.id_reserva = r.id_reserva) AS habitaciones
-               FROM reserva r JOIN huesped h ON h.id_huesped = r.id_huesped
+               FROM vw_reserva r JOIN vw_huesped h ON h.id_huesped = r.id_huesped
               WHERE r.fecha_salida = CURDATE() AND r.estado IN ('EN_CURSO', 'FINALIZADA')
               ORDER BY r.estado = 'FINALIZADA', h.apellidos LIMIT 8"
         );
@@ -107,8 +107,8 @@ final class DashboardServicio
     public static function rendimiento(string $desde, string $hasta, int $capacidad): array
     {
         $filas = BaseDatos::filas(
-            "SELECT r.fecha_ingreso, r.fecha_salida, d.subtotal, d.noches
-               FROM reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva
+            "SELECT r.fecha_ingreso, r.fecha_salida, d.subtotal, DATEDIFF(r.fecha_salida, r.fecha_ingreso) AS noches
+               FROM vw_reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva
               WHERE r.estado IN ('EN_CURSO', 'FINALIZADA') AND r.fecha_ingreso <= :h AND r.fecha_salida > :d",
             ['d' => $desde, 'h' => $hasta]
         );

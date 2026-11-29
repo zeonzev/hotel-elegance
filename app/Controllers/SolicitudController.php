@@ -19,10 +19,10 @@ final class SolicitudController extends Controlador
         $estado = (string) $this->solicitud->consulta('estado', 'NUEVA');
         $solicitudes = BaseDatos::filas(
             "SELECT s.*, c.nombre AS categoria, td.sigla, r.codigo
-               FROM solicitud_reserva s
+               FROM vw_solicitud_reserva s
                JOIN categoria_habitacion c ON c.id_categoria = s.id_categoria
                JOIN tipo_documento td ON td.id_tipo_documento = s.id_tipo_documento
-               LEFT JOIN reserva r ON r.id_reserva = s.id_reserva
+               LEFT JOIN vw_reserva r ON r.id_reserva = s.id_reserva
               WHERE (:estado = '' OR s.estado = :estado2)
               ORDER BY s.fecha DESC LIMIT 100",
             ['estado' => $estado, 'estado2' => $estado]

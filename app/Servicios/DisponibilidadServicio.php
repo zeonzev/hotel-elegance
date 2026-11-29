@@ -58,7 +58,7 @@ final class DisponibilidadServicio
               WHERE h.estado <> 'MANTENIMIENTO' $filtro
                 AND NOT EXISTS (
                     SELECT 1 FROM detalle_reserva d
-                      JOIN reserva r ON r.id_reserva = d.id_reserva
+                      JOIN vw_reserva r ON r.id_reserva = d.id_reserva
                      WHERE d.id_habitacion = h.id_habitacion
                        AND r.id_reserva <> :excluir
                        AND r.estado IN ('PENDIENTE', 'CONFIRMADA', 'EN_CURSO')
@@ -81,7 +81,7 @@ final class DisponibilidadServicio
     {
         $cruces = (int) BaseDatos::valor(
             "SELECT COUNT(*) FROM detalle_reserva d
-               JOIN reserva r ON r.id_reserva = d.id_reserva
+               JOIN vw_reserva r ON r.id_reserva = d.id_reserva
               WHERE d.id_habitacion = :hab AND r.id_reserva <> :excluir
                 AND r.estado IN ('PENDIENTE', 'CONFIRMADA', 'EN_CURSO')
                 AND r.fecha_ingreso < :salida AND r.fecha_salida > :ingreso",
@@ -119,7 +119,7 @@ final class DisponibilidadServicio
         }
         $filas = BaseDatos::filas(
             "SELECT r.fecha_ingreso, r.fecha_salida
-               FROM reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva
+               FROM vw_reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva
               WHERE r.estado IN ('PENDIENTE', 'CONFIRMADA', 'EN_CURSO', 'FINALIZADA')
                 AND r.fecha_ingreso <= :hasta AND r.fecha_salida > :desde $filtro",
             $p
@@ -167,9 +167,9 @@ final class DisponibilidadServicio
         $reservas = BaseDatos::filas(
             "SELECT r.id_reserva, r.codigo, r.estado, r.fecha_ingreso, r.fecha_salida, r.es_sobreventa,
                     d.id_habitacion, d.id_categoria, CONCAT(hu.nombres, ' ', hu.apellidos) AS huesped
-               FROM reserva r
+               FROM vw_reserva r
                JOIN detalle_reserva d ON d.id_reserva = r.id_reserva
-               JOIN huesped hu ON hu.id_huesped = r.id_huesped
+               JOIN vw_huesped hu ON hu.id_huesped = r.id_huesped
               WHERE r.estado IN ('PENDIENTE', 'CONFIRMADA', 'EN_CURSO', 'FINALIZADA')
                 AND r.fecha_ingreso < :hasta AND r.fecha_salida > :desde
               ORDER BY r.fecha_ingreso",

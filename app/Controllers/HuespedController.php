@@ -21,10 +21,10 @@ final class HuespedController extends Controlador
         $filtros = $this->solicitud->solo(['q', 'nacionalidad', 'origen', 'orden']);
         [$huespedes, $paginador] = HuespedRepositorio::listar($filtros, $this->entero('pagina', 1));
         $resumen = \App\Core\BaseDatos::fila(
-            "SELECT COUNT(*) AS total, COALESCE(SUM(nacionalidad = 'Boliviana'), 0) AS nacionales,
+            "SELECT COUNT(*) AS total, COALESCE(SUM(id_pais = 1), 0) AS nacionales,
                     (SELECT COUNT(DISTINCT id_huesped) FROM reserva WHERE estado = 'EN_CURSO') AS alojados,
                     (SELECT COUNT(*) FROM (SELECT id_huesped FROM reserva WHERE estado = 'FINALIZADA' GROUP BY id_huesped HAVING COUNT(*) > 1) x) AS recurrentes
-               FROM huesped"
+               FROM vw_huesped"
         );
         return $this->vista('huespedes/index', [
             'titulo' => 'Huéspedes', 'huespedes' => $huespedes, 'paginador' => $paginador, 'filtros' => $filtros,

@@ -17,6 +17,8 @@ use App\Core\Autenticacion;
 use App\Core\BaseDatos;
 use App\Core\ExcepcionValidacion;
 use App\Core\Validador;
+use App\Repositorios\ComodidadRepositorio;
+use App\Repositorios\HuespedRepositorio;
 use App\Servicios\CadenaMarkov;
 use App\Servicios\CuentaServicio;
 use App\Servicios\DemandaServicio;
@@ -298,7 +300,7 @@ prueba('El disparador de MySQL rechaza un traslape insertado por fuera del siste
         [$idHuesped, $datos['fecha_ingreso'], $datos['fecha_salida']]
     );
     $idOtra = (int) BaseDatos::conexion()->lastInsertId();
-    $e = lanza(fn () => BaseDatos::consulta('INSERT INTO detalle_reserva (id_reserva, id_categoria, id_habitacion, precio_noche, noches, subtotal) VALUES (?, 3, ?, 500, 3, 1500)', [$idOtra, $idHab]), PDOException::class);
+    $e = lanza(fn () => BaseDatos::consulta('INSERT INTO detalle_reserva (id_reserva, id_categoria, id_habitacion, subtotal) VALUES (?, 3, ?, 1500)', [$idOtra, $idHab]), PDOException::class);
     afirmar(str_contains($e->getMessage(), 'HABITACION_NO_DISPONIBLE'));
 });
 prueba('Cancelar exige motivo y, por disparador, deja la reserva CANCELADA y la habitación libre', function () use (&$idReserva, $datos, $idHab) {
@@ -339,6 +341,47 @@ prueba('CU-18: la evaluación entrega una decisión coherente con el VE', functi
     if ($e['ve_aceptar'] <= 0) {
         afirmar($e['decision'] === 'RECHAZAR');
     }
+});
+
+// --- Normalización de la base de datos ---
+prueba('3FN: el huésped guarda claves de país y ciudad; «Lima, Perú» se separa en ciudad y país', function () {
+    $d = HuespedRepositorio::validar([
+        'id_tipo_documento' => 2, 'nro_documento' => 'PE7788123', 'nombres' => 'Rosa', 'apellidos' => 'Huamán Ríos',
+        'nacionalidad' => 'Peruana', 'ciudad_procedencia' => 'Lima, Perú',
+    ]);
+    afirmar(!isset($d['nacionalidad']) && !isset($d['ciudad_procedencia']), 'No deben quedar textos repetidos');
+    $id = HuespedRepositorio::crear($d);
+    $h = HuespedRepositorio::buscar($id);
+    afirmar($h['nacionalidad'] === 'Peruana' && $h['pais'] === 'Perú' && $h['ciudad_procedencia'] === 'Lima, Perú');
+    afirmar((int) BaseDatos::valor("SELECT COUNT(*) FROM ciudad WHERE nombre = 'Lima'") === 1, 'La ciudad no debe duplicarse');
+});
+prueba('3FN: una ciudad nueva se registra una sola vez en el catálogo', function () {
+    $base = ['id_tipo_documento' => 1, 'nombres' => 'Juan', 'apellidos' => 'Prueba Mamani', 'nacionalidad' => 'Boliviana', 'ciudad_procedencia' => 'Achacachi'];
+    $a = HuespedRepositorio::validar(['nro_documento' => '99100001'] + $base);
+    $b = HuespedRepositorio::validar(['nro_documento' => '99100002'] + $base);
+    afirmar($a['id_ciudad'] === $b['id_ciudad'] && $a['id_pais'] === 1);
+    lanza(fn () => HuespedRepositorio::validar(['nro_documento' => '99100003', 'nacionalidad' => 'Marciana'] + $base));
+});
+prueba('1FN: las comodidades se guardan una por fila y no se duplican', function () {
+    ComodidadRepositorio::guardar(1, ['Wi-Fi de alta velocidad', 'Vista a la ciudad', 'Vista a la ciudad', '']);
+    afirmar(ComodidadRepositorio::deCategoria(1) === ['Wi-Fi de alta velocidad', 'Vista a la ciudad']);
+    afirmar((int) BaseDatos::valor("SELECT COUNT(*) FROM comodidad WHERE nombre = 'Wi-Fi de alta velocidad'") === 1);
+});
+prueba('Montos derivados: la vista vw_reserva suma el detalle y los consumos con las funciones', function () use ($idHuesped) {
+    $hoy = date('Y-m-d');
+    $manana = date('Y-m-d', strtotime('+1 day'));
+    $libre = DisponibilidadServicio::habitacionesDisponibles($hoy, $manana)[0] ?? null;
+    afirmar($libre !== null, 'Se necesita una habitación libre hoy');
+    $id = ReservaServicio::registrar(['fecha_ingreso' => $hoy, 'fecha_salida' => $manana, 'cantidad_personas' => 1, 'id_canal' => 1, 'id_huesped' => $idHuesped, 'habitaciones' => [(int) $libre['id_habitacion']]]);
+    ReservaServicio::checkin($id);
+    ReservaServicio::checkout($id, ['cargos_extra' => 45, 'concepto_extra' => 'Minibar', 'id_metodo_pago' => 1]);
+    $r = ReservaServicio::obtener($id);
+    $subtotal = (float) BaseDatos::valor('SELECT SUM(subtotal) FROM detalle_reserva WHERE id_reserva = ?', [$id]);
+    afirmar($r['estado'] === 'FINALIZADA');
+    cerca((float) $r['monto_total'], $subtotal, 0.01);
+    cerca((float) $r['cargos_extra'], 45.0, 0.01);
+    afirmar(BaseDatos::valor('SELECT concepto FROM consumo WHERE id_reserva = ?', [$id]) === 'Minibar');
+    cerca(ReservaServicio::pagado($id), $subtotal + 45, 0.01);
 });
 
 // --- Sesiones (CU-04) ---

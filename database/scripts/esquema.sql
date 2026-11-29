@@ -96,14 +96,35 @@ CREATE TABLE tipo_documento (
   UNIQUE KEY uq_tipo_documento_sigla (sigla)
 ) ENGINE=InnoDB;
 
+-- Normalización (3FN): el país y la ciudad dejan de ser texto repetido en cada
+-- huésped. La ciudad pertenece a un país, así que «ciudad → país» vive en su
+-- propia tabla y el huésped solo guarda las claves.
+CREATE TABLE pais (
+  id_pais     SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre      VARCHAR(60) NOT NULL,
+  gentilicio  VARCHAR(60) NOT NULL COMMENT 'Nacionalidad: Boliviana, Peruana...',
+  PRIMARY KEY (id_pais),
+  UNIQUE KEY uq_pais_nombre (nombre),
+  UNIQUE KEY uq_pais_gentilicio (gentilicio)
+) ENGINE=InnoDB;
+
+CREATE TABLE ciudad (
+  id_ciudad  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_pais    SMALLINT UNSIGNED NOT NULL,
+  nombre     VARCHAR(80) NOT NULL,
+  PRIMARY KEY (id_ciudad),
+  UNIQUE KEY uq_ciudad_pais_nombre (id_pais, nombre),
+  CONSTRAINT fk_ciudad_pais FOREIGN KEY (id_pais) REFERENCES pais (id_pais)
+) ENGINE=InnoDB;
+
 CREATE TABLE huesped (
   id_huesped          INT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_tipo_documento   TINYINT UNSIGNED NOT NULL,
   nro_documento       VARCHAR(30)  NOT NULL,
   nombres             VARCHAR(80)  NOT NULL,
   apellidos           VARCHAR(80)  NOT NULL,
-  nacionalidad        VARCHAR(60)  NOT NULL DEFAULT 'Boliviana',
-  ciudad_procedencia  VARCHAR(80)  NULL,
+  id_pais             SMALLINT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Nacionalidad (1 = Bolivia)',
+  id_ciudad           INT UNSIGNED NULL COMMENT 'Ciudad de procedencia',
   telefono            VARCHAR(25)  NULL,
   correo              VARCHAR(120) NULL,
   fecha_nacimiento    DATE         NULL,
@@ -113,7 +134,11 @@ CREATE TABLE huesped (
   PRIMARY KEY (id_huesped),
   UNIQUE KEY uq_huesped_documento (id_tipo_documento, nro_documento),
   KEY idx_huesped_nombre (apellidos, nombres),
-  CONSTRAINT fk_huesped_tipo_documento FOREIGN KEY (id_tipo_documento) REFERENCES tipo_documento (id_tipo_documento)
+  KEY idx_huesped_pais (id_pais),
+  KEY idx_huesped_ciudad (id_ciudad),
+  CONSTRAINT fk_huesped_tipo_documento FOREIGN KEY (id_tipo_documento) REFERENCES tipo_documento (id_tipo_documento),
+  CONSTRAINT fk_huesped_pais   FOREIGN KEY (id_pais)   REFERENCES pais (id_pais),
+  CONSTRAINT fk_huesped_ciudad FOREIGN KEY (id_ciudad) REFERENCES ciudad (id_ciudad)
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -127,13 +152,32 @@ CREATE TABLE categoria_habitacion (
   tarifa_base    DECIMAL(10,2) NOT NULL,
   camas          VARCHAR(80)   NULL,
   superficie_m2  SMALLINT UNSIGNED NULL,
-  comodidades    TEXT          NULL COMMENT 'Lista separada por |',
   imagen         VARCHAR(120)  NULL,
   estado         TINYINT(1)    NOT NULL DEFAULT 1,
   PRIMARY KEY (id_categoria),
   UNIQUE KEY uq_categoria_nombre (nombre),
   CONSTRAINT chk_categoria_capacidad CHECK (capacidad > 0),
   CONSTRAINT chk_categoria_tarifa    CHECK (tarifa_base > 0)
+) ENGINE=InnoDB;
+
+-- Normalización (1FN): antes las comodidades eran una lista «a|b|c» en un solo
+-- campo (valor no atómico). Ahora cada comodidad es una fila y la relación
+-- muchos a muchos con la categoría va en categoria_comodidad.
+CREATE TABLE comodidad (
+  id_comodidad  SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nombre        VARCHAR(80) NOT NULL,
+  PRIMARY KEY (id_comodidad),
+  UNIQUE KEY uq_comodidad_nombre (nombre)
+) ENGINE=InnoDB;
+
+CREATE TABLE categoria_comodidad (
+  id_categoria  SMALLINT UNSIGNED NOT NULL,
+  id_comodidad  SMALLINT UNSIGNED NOT NULL,
+  orden         TINYINT UNSIGNED  NOT NULL DEFAULT 1,
+  PRIMARY KEY (id_categoria, id_comodidad),
+  KEY idx_categoria_comodidad_comodidad (id_comodidad),
+  CONSTRAINT fk_catcom_categoria FOREIGN KEY (id_categoria) REFERENCES categoria_habitacion (id_categoria) ON DELETE CASCADE,
+  CONSTRAINT fk_catcom_comodidad FOREIGN KEY (id_comodidad) REFERENCES comodidad (id_comodidad) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE habitacion (
@@ -189,8 +233,8 @@ CREATE TABLE reserva (
   fecha_salida        DATE         NOT NULL,
   cantidad_personas   TINYINT UNSIGNED NOT NULL DEFAULT 1,
   estado              ENUM('PENDIENTE','CONFIRMADA','EN_CURSO','FINALIZADA','CANCELADA','NO_SHOW') NOT NULL DEFAULT 'CONFIRMADA',
-  monto_total         DECIMAL(10,2) NOT NULL DEFAULT 0,
-  cargos_extra        DECIMAL(10,2) NOT NULL DEFAULT 0,
+  -- El monto total y los cargos extra ya no se guardan aquí (eran datos derivados):
+  -- se calculan con fn_monto_reserva() y fn_consumos_reserva() en la vista vw_reserva.
   es_sobreventa       TINYINT(1)   NOT NULL DEFAULT 0,
   observaciones       TEXT         NULL,
   fecha_registro      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -211,8 +255,10 @@ CREATE TABLE detalle_reserva (
   id_reserva     INT UNSIGNED NOT NULL,
   id_categoria   SMALLINT UNSIGNED NOT NULL,
   id_habitacion  INT UNSIGNED NULL COMMENT 'NULL = reserva en sobreventa sin habitación asignada',
-  precio_noche   DECIMAL(10,2) NOT NULL COMMENT 'Precio promedio por noche aplicado',
-  noches         SMALLINT UNSIGNED NOT NULL,
+  -- Las noches salen de las fechas de la reserva y el precio por noche de
+  -- subtotal / noches: guardarlos aquí era una dependencia transitiva (3FN).
+  -- El subtotal sí se guarda: es el precio pactado, que no cambia si después
+  -- se modifican las tarifas.
   subtotal       DECIMAL(10,2) NOT NULL,
   PRIMARY KEY (id_detalle),
   UNIQUE KEY uq_detalle_reserva_habitacion (id_reserva, id_habitacion),
@@ -252,6 +298,24 @@ CREATE TABLE cancelacion (
   KEY idx_cancelacion_tipo (tipo_motivo),
   CONSTRAINT fk_cancelacion_reserva FOREIGN KEY (id_reserva) REFERENCES reserva (id_reserva) ON DELETE CASCADE,
   CONSTRAINT fk_cancelacion_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- Consumos de la estadía (minibar, lavandería, restaurante...). Antes eran un
+-- solo número «cargos_extra» en la reserva, sin detalle de qué se consumió.
+CREATE TABLE consumo (
+  id_consumo       INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_reserva       INT UNSIGNED NOT NULL,
+  concepto         VARCHAR(120)  NOT NULL,
+  cantidad         SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  precio_unitario  DECIMAL(10,2) NOT NULL,
+  fecha            DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  id_usuario       INT UNSIGNED  NULL,
+  PRIMARY KEY (id_consumo),
+  KEY idx_consumo_reserva (id_reserva),
+  CONSTRAINT fk_consumo_reserva FOREIGN KEY (id_reserva) REFERENCES reserva (id_reserva) ON DELETE CASCADE,
+  CONSTRAINT fk_consumo_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario) ON DELETE SET NULL,
+  CONSTRAINT chk_consumo_cantidad CHECK (cantidad > 0),
+  CONSTRAINT chk_consumo_precio   CHECK (precio_unitario > 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE metodo_pago (
@@ -306,8 +370,8 @@ CREATE TABLE tasa_historica (
   total_reservas    INT UNSIGNED NOT NULL,
   cancelaciones     INT UNSIGNED NOT NULL,
   no_show           INT UNSIGNED NOT NULL,
-  tasa_cancelacion  DECIMAL(6,4) NOT NULL,
-  tasa_no_show      DECIMAL(6,4) NOT NULL,
+  -- Las tasas (cancelaciones / total y no_show / total) dependían de otras
+  -- columnas de la misma fila (3FN): se calculan en la vista vw_tasa_historica.
   fecha_calculo     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id_tasa),
   UNIQUE KEY uq_tasa_periodo (anio, mes)
@@ -413,8 +477,8 @@ CREATE TABLE solicitud_reserva (
   apellidos          VARCHAR(80)  NOT NULL,
   id_tipo_documento  TINYINT UNSIGNED NOT NULL DEFAULT 1,
   nro_documento      VARCHAR(30)  NOT NULL,
-  nacionalidad       VARCHAR(60)  NULL,
-  ciudad_procedencia VARCHAR(80)  NULL,
+  id_pais            SMALLINT UNSIGNED NOT NULL COMMENT 'Nacionalidad',
+  id_ciudad          INT UNSIGNED NULL COMMENT 'Ciudad de procedencia',
   correo             VARCHAR(120) NOT NULL,
   telefono           VARCHAR(25)  NOT NULL,
   id_categoria       SMALLINT UNSIGNED NOT NULL,
@@ -431,7 +495,9 @@ CREATE TABLE solicitud_reserva (
   KEY idx_solicitud_estado (estado),
   CONSTRAINT fk_solicitud_categoria FOREIGN KEY (id_categoria) REFERENCES categoria_habitacion (id_categoria),
   CONSTRAINT fk_solicitud_reserva   FOREIGN KEY (id_reserva)   REFERENCES reserva (id_reserva) ON DELETE SET NULL,
-  CONSTRAINT fk_solicitud_tipo_doc  FOREIGN KEY (id_tipo_documento) REFERENCES tipo_documento (id_tipo_documento)
+  CONSTRAINT fk_solicitud_tipo_doc  FOREIGN KEY (id_tipo_documento) REFERENCES tipo_documento (id_tipo_documento),
+  CONSTRAINT fk_solicitud_pais      FOREIGN KEY (id_pais)   REFERENCES pais (id_pais),
+  CONSTRAINT fk_solicitud_ciudad    FOREIGN KEY (id_ciudad) REFERENCES ciudad (id_ciudad)
 ) ENGINE=InnoDB;
 
 CREATE TABLE mensaje_contacto (
@@ -461,12 +527,92 @@ CREATE TABLE bitacora (
 ) ENGINE=InnoDB;
 
 -- =====================================================================
---  VISTAS (CU-07, CU-23, CU-24)
+--  FUNCIONES ALMACENADAS
+--  Calculan los datos derivados que, por normalización, ya no se guardan.
 -- =====================================================================
+DELIMITER $$
+
+-- Monto del hospedaje de una reserva = suma de los subtotales de su detalle
+CREATE FUNCTION fn_monto_reserva(p_id_reserva INT UNSIGNED) RETURNS DECIMAL(12,2)
+READS SQL DATA
+BEGIN
+  DECLARE v_total DECIMAL(12,2);
+  SELECT COALESCE(SUM(subtotal), 0) INTO v_total FROM detalle_reserva WHERE id_reserva = p_id_reserva;
+  RETURN v_total;
+END$$
+
+-- Consumos de la estadía = Σ cantidad × precio unitario
+CREATE FUNCTION fn_consumos_reserva(p_id_reserva INT UNSIGNED) RETURNS DECIMAL(12,2)
+READS SQL DATA
+BEGIN
+  DECLARE v_total DECIMAL(12,2);
+  SELECT COALESCE(SUM(cantidad * precio_unitario), 0) INTO v_total FROM consumo WHERE id_reserva = p_id_reserva;
+  RETURN v_total;
+END$$
+
+-- Total pagado de una reserva
+CREATE FUNCTION fn_pagado_reserva(p_id_reserva INT UNSIGNED) RETURNS DECIMAL(12,2)
+READS SQL DATA
+BEGIN
+  DECLARE v_total DECIMAL(12,2);
+  SELECT COALESCE(SUM(monto), 0) INTO v_total FROM pago WHERE id_reserva = p_id_reserva;
+  RETURN v_total;
+END$$
+
+DELIMITER ;
+
+-- =====================================================================
+--  VISTAS
+-- =====================================================================
+-- Huésped con su nacionalidad y ciudad de procedencia en texto
+CREATE OR REPLACE VIEW vw_huesped AS
+SELECT h.id_huesped, h.id_tipo_documento, h.nro_documento, h.nombres, h.apellidos,
+       h.id_pais, h.id_ciudad,
+       p.gentilicio AS nacionalidad, p.nombre AS pais,
+       CASE WHEN ci.id_ciudad IS NULL THEN NULL
+            WHEN ci.id_pais = 1 THEN ci.nombre
+            ELSE CONCAT(ci.nombre, ', ', pc.nombre) END AS ciudad_procedencia,
+       h.telefono, h.correo, h.fecha_nacimiento, h.observaciones, h.creado_en, h.actualizado_en
+  FROM huesped h
+  JOIN pais p ON p.id_pais = h.id_pais
+  LEFT JOIN ciudad ci ON ci.id_ciudad = h.id_ciudad
+  LEFT JOIN pais pc ON pc.id_pais = ci.id_pais;
+
+-- Reserva con sus montos calculados (hospedaje y consumos)
+CREATE OR REPLACE VIEW vw_reserva AS
+SELECT r.id_reserva, r.codigo, r.id_huesped, r.id_canal, r.id_usuario, r.fecha_ingreso, r.fecha_salida,
+       r.cantidad_personas, r.estado, r.es_sobreventa, r.observaciones, r.fecha_registro, r.fecha_modificacion,
+       fn_monto_reserva(r.id_reserva)    AS monto_total,
+       fn_consumos_reserva(r.id_reserva) AS cargos_extra
+  FROM reserva r;
+
+-- Solicitud del sitio web con nacionalidad y ciudad en texto
+CREATE OR REPLACE VIEW vw_solicitud_reserva AS
+SELECT s.id_solicitud, s.nombres, s.apellidos, s.id_tipo_documento, s.nro_documento, s.id_pais, s.id_ciudad,
+       p.gentilicio AS nacionalidad,
+       CASE WHEN ci.id_ciudad IS NULL THEN NULL
+            WHEN ci.id_pais = 1 THEN ci.nombre
+            ELSE CONCAT(ci.nombre, ', ', pc.nombre) END AS ciudad_procedencia,
+       s.correo, s.telefono, s.id_categoria, s.fecha_ingreso, s.fecha_salida, s.cantidad_personas,
+       s.mensaje, s.monto_estimado, s.estado, s.id_reserva, s.ip, s.fecha
+  FROM solicitud_reserva s
+  JOIN pais p ON p.id_pais = s.id_pais
+  LEFT JOIN ciudad ci ON ci.id_ciudad = s.id_ciudad
+  LEFT JOIN pais pc ON pc.id_pais = ci.id_pais;
+
+-- CU-17: tasas mensuales calculadas a partir de los conteos
+CREATE OR REPLACE VIEW vw_tasa_historica AS
+SELECT t.id_tasa, t.anio, t.mes, t.total_reservas, t.cancelaciones, t.no_show,
+       ROUND(t.cancelaciones / NULLIF(t.total_reservas, 0), 4) AS tasa_cancelacion,
+       ROUND(t.no_show / NULLIF(t.total_reservas, 0), 4)       AS tasa_no_show,
+       t.fecha_calculo
+  FROM tasa_historica t;
+
+-- CU-07, CU-23, CU-24
 CREATE OR REPLACE VIEW vw_historial_huesped AS
 SELECT r.id_reserva, r.id_huesped, r.codigo, r.fecha_ingreso, r.fecha_salida,
        DATEDIFF(r.fecha_salida, r.fecha_ingreso) AS noches,
-       r.estado, r.monto_total, r.cargos_extra, r.es_sobreventa,
+       r.estado, fn_monto_reserva(r.id_reserva) AS monto_total, fn_consumos_reserva(r.id_reserva) AS cargos_extra, r.es_sobreventa,
        c.nombre AS canal,
        e.fecha_checkin, e.fecha_checkout,
        (SELECT GROUP_CONCAT(COALESCE(h.numero, 'Sin asignar') ORDER BY h.numero SEPARATOR ', ')
@@ -475,7 +621,7 @@ SELECT r.id_reserva, r.id_huesped, r.codigo, r.fecha_ingreso, r.fecha_salida,
        (SELECT GROUP_CONCAT(DISTINCT ch.nombre SEPARATOR ', ')
           FROM detalle_reserva d JOIN categoria_habitacion ch ON ch.id_categoria = d.id_categoria
          WHERE d.id_reserva = r.id_reserva) AS categorias,
-       (SELECT COALESCE(SUM(p.monto), 0) FROM pago p WHERE p.id_reserva = r.id_reserva) AS pagado
+       fn_pagado_reserva(r.id_reserva) AS pagado
   FROM reserva r
   JOIN canal_reserva c ON c.id_canal = r.id_canal
   LEFT JOIN estadia e ON e.id_reserva = r.id_reserva;
@@ -484,7 +630,7 @@ CREATE OR REPLACE VIEW vw_ingresos_mensuales AS
 SELECT YEAR(r.fecha_ingreso) AS anio, MONTH(r.fecha_ingreso) AS mes,
        ch.id_categoria, ch.nombre AS categoria,
        COUNT(DISTINCT r.id_reserva) AS reservas,
-       SUM(d.noches) AS noches,
+       SUM(DATEDIFF(r.fecha_salida, r.fecha_ingreso)) AS noches,
        SUM(d.subtotal) AS ingreso
   FROM reserva r
   JOIN detalle_reserva d ON d.id_reserva = r.id_reserva
@@ -494,14 +640,15 @@ SELECT YEAR(r.fecha_ingreso) AS anio, MONTH(r.fecha_ingreso) AS mes,
 
 CREATE OR REPLACE VIEW vw_reporte_cancelaciones AS
 SELECT ca.id_cancelacion, ca.tipo_motivo, ca.descripcion, ca.fecha AS fecha_cancelacion,
-       r.id_reserva, r.codigo, r.fecha_ingreso, r.fecha_salida, r.monto_total,
+       r.id_reserva, r.codigo, r.fecha_ingreso, r.fecha_salida, fn_monto_reserva(r.id_reserva) AS monto_total,
        DATEDIFF(r.fecha_ingreso, DATE(ca.fecha)) AS dias_anticipacion,
-       CONCAT(h.nombres, ' ', h.apellidos) AS huesped, h.nacionalidad,
+       CONCAT(h.nombres, ' ', h.apellidos) AS huesped, pa.gentilicio AS nacionalidad,
        cr.nombre AS canal,
        u.nombre_usuario AS usuario
   FROM cancelacion ca
   JOIN reserva r ON r.id_reserva = ca.id_reserva
   JOIN huesped h ON h.id_huesped = r.id_huesped
+  JOIN pais pa ON pa.id_pais = h.id_pais
   JOIN canal_reserva cr ON cr.id_canal = r.id_canal
   LEFT JOIN usuario u ON u.id_usuario = ca.id_usuario;
 
@@ -611,6 +758,16 @@ INSERT INTO cargo (id_cargo, nombre) VALUES
 
 INSERT INTO tipo_documento (id_tipo_documento, nombre, sigla) VALUES
  (1, 'Cédula de Identidad', 'CI'), (2, 'Pasaporte', 'PAS'), (3, 'DNI extranjero', 'DNI');
+
+-- Bolivia debe ser el país 1 (las vistas lo usan para mostrar «ciudad» sin el país)
+INSERT INTO pais (id_pais, nombre, gentilicio) VALUES
+ (1, 'Bolivia', 'Boliviana'), (2, 'Perú', 'Peruana'), (3, 'Argentina', 'Argentina'), (4, 'Chile', 'Chilena'),
+ (5, 'Brasil', 'Brasileña'), (6, 'España', 'Española'), (7, 'Francia', 'Francesa'), (8, 'Alemania', 'Alemana'),
+ (9, 'Estados Unidos', 'Estadounidense'), (10, 'Colombia', 'Colombiana'), (11, 'México', 'Mexicana'),
+ (12, 'Ecuador', 'Ecuatoriana'), (13, 'Paraguay', 'Paraguaya'), (14, 'Uruguay', 'Uruguaya'), (15, 'Venezuela', 'Venezolana'),
+ (16, 'Italia', 'Italiana'), (17, 'Reino Unido', 'Británica'), (18, 'Países Bajos', 'Neerlandesa'), (19, 'Suiza', 'Suiza'),
+ (20, 'Canadá', 'Canadiense'), (21, 'China', 'China'), (22, 'Japón', 'Japonesa'), (23, 'Corea del Sur', 'Surcoreana'),
+ (24, 'Israel', 'Israelí'), (25, 'Australia', 'Australiana');
 
 INSERT INTO canal_reserva (id_canal, nombre, icono) VALUES
  (1, 'Presencial', 'bi-person-badge'), (2, 'Teléfono', 'bi-telephone'), (3, 'WhatsApp', 'bi-whatsapp'),

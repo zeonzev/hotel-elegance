@@ -35,9 +35,9 @@ final class HabitacionController extends Controlador
         $habitaciones = BaseDatos::filas(
             "SELECT h.*, c.nombre AS categoria, c.capacidad, c.tarifa_base,
                     (SELECT CONCAT(hu.nombres, ' ', hu.apellidos, '|', r.fecha_salida, '|', r.id_reserva)
-                       FROM reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva JOIN huesped hu ON hu.id_huesped = r.id_huesped
+                       FROM vw_reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva JOIN vw_huesped hu ON hu.id_huesped = r.id_huesped
                       WHERE d.id_habitacion = h.id_habitacion AND r.estado = 'EN_CURSO' LIMIT 1) AS ocupante,
-                    (SELECT MIN(r.fecha_ingreso) FROM reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva
+                    (SELECT MIN(r.fecha_ingreso) FROM vw_reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva
                       WHERE d.id_habitacion = h.id_habitacion AND r.estado IN ('PENDIENTE', 'CONFIRMADA') AND r.fecha_ingreso >= CURDATE()) AS proxima_llegada
                FROM habitacion h JOIN categoria_habitacion c ON c.id_categoria = h.id_categoria
               WHERE " . implode(' AND ', $donde) . ' ORDER BY h.piso DESC, h.numero',
@@ -85,13 +85,13 @@ final class HabitacionController extends Controlador
         );
         $reservas = BaseDatos::filas(
             "SELECT r.id_reserva, r.codigo, r.fecha_ingreso, r.fecha_salida, r.estado, CONCAT(h.nombres, ' ', h.apellidos) AS huesped
-               FROM reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva JOIN huesped h ON h.id_huesped = r.id_huesped
+               FROM vw_reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva JOIN vw_huesped h ON h.id_huesped = r.id_huesped
               WHERE d.id_habitacion = ? AND r.estado IN ('PENDIENTE', 'CONFIRMADA', 'EN_CURSO') ORDER BY r.fecha_ingreso LIMIT 8",
             [(int) $id]
         );
         $estadisticas = BaseDatos::fila(
-            "SELECT COUNT(*) AS estadias, COALESCE(SUM(d.noches), 0) AS noches, COALESCE(SUM(d.subtotal), 0) AS ingresos
-               FROM detalle_reserva d JOIN reserva r ON r.id_reserva = d.id_reserva
+            "SELECT COUNT(*) AS estadias, COALESCE(SUM(DATEDIFF(r.fecha_salida, r.fecha_ingreso)), 0) AS noches, COALESCE(SUM(d.subtotal), 0) AS ingresos
+               FROM detalle_reserva d JOIN vw_reserva r ON r.id_reserva = d.id_reserva
               WHERE d.id_habitacion = ? AND r.estado = 'FINALIZADA' AND r.fecha_salida >= CURDATE() - INTERVAL 12 MONTH",
             [(int) $id]
         );

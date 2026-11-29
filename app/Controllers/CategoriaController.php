@@ -8,6 +8,7 @@ use App\Core\BaseDatos;
 use App\Core\ExcepcionHttp;
 use App\Core\ExcepcionValidacion;
 use App\Core\Respuesta;
+use App\Repositorios\ComodidadRepositorio;
 use App\Servicios\TarifaServicio;
 
 /**
@@ -36,7 +37,11 @@ final class CategoriaController extends Controlador
     public function guardar(): Respuesta
     {
         $d = $this->datos(0);
-        BaseDatos::insertar('categoria_habitacion', $d);
+        $comodidades = $this->comodidades();
+        BaseDatos::transaccion(function () use ($d, $comodidades) {
+            $id = BaseDatos::insertar('categoria_habitacion', $d);
+            ComodidadRepositorio::guardar($id, $comodidades);
+        });
         $this->bitacora('Habitaciones', 'Crear categoría', $d['nombre']);
         return $this->redirigir('/panel/categorias', "Categoría {$d['nombre']} creada.");
     }
@@ -44,6 +49,7 @@ final class CategoriaController extends Controlador
     public function editar(string $id): Respuesta
     {
         $c = BaseDatos::fila('SELECT * FROM categoria_habitacion WHERE id_categoria = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        $c['comodidades'] = implode("\n", ComodidadRepositorio::deCategoria((int) $id));
         return $this->vista('categorias/formulario', ['titulo' => 'Editar categoría', 'categoria' => $c, 'imagenes' => $this->imagenes()]);
     }
 
@@ -51,7 +57,11 @@ final class CategoriaController extends Controlador
     {
         BaseDatos::fila('SELECT 1 FROM categoria_habitacion WHERE id_categoria = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
         $d = $this->datos((int) $id);
-        BaseDatos::actualizar('categoria_habitacion', $d, 'id_categoria = :id', ['id' => (int) $id]);
+        $comodidades = $this->comodidades();
+        BaseDatos::transaccion(function () use ($d, $id, $comodidades) {
+            BaseDatos::actualizar('categoria_habitacion', $d, 'id_categoria = :id', ['id' => (int) $id]);
+            ComodidadRepositorio::guardar((int) $id, $comodidades);
+        });
         TarifaServicio::reiniciarCache();
         $this->bitacora('Habitaciones', 'Modificar categoría', $d['nombre']);
         return $this->redirigir('/panel/categorias', 'Categoría actualizada.');
@@ -97,13 +107,18 @@ final class CategoriaController extends Controlador
         if ($d['imagen'] && !in_array($d['imagen'], $this->imagenes(), true)) {
             $d['imagen'] = null;
         }
-        $comodidades = array_filter(array_map('trim', preg_split('/[\r\n|]+/', (string) $d['comodidades'])));
         return [
             'nombre' => $d['nombre'], 'descripcion' => $d['descripcion'], 'capacidad' => (int) $d['capacidad'],
             'tarifa_base' => round((float) $d['tarifa_base'], 2), 'camas' => $d['camas'],
             'superficie_m2' => $d['superficie_m2'] ? (int) $d['superficie_m2'] : null,
-            'comodidades' => implode('|', $comodidades) ?: null, 'imagen' => $d['imagen'] ?? 'detalle-1.jpg',
+            'imagen' => $d['imagen'] ?? 'detalle-1.jpg',
             'estado' => $this->solicitud->entrada('estado') ? 1 : 0,
         ];
+    }
+
+    /** Comodidades escritas una por línea en el formulario. */
+    private function comodidades(): array
+    {
+        return array_filter(array_map('trim', preg_split('/[\r\n|]+/', (string) $this->solicitud->entrada('comodidades'))));
     }
 }

@@ -40,7 +40,7 @@ final class ReservaController extends Controlador
         }
         $solicitud = null;
         if ($idSol = $this->entero('solicitud')) {
-            $solicitud = BaseDatos::fila("SELECT * FROM solicitud_reserva WHERE id_solicitud = ? AND estado = 'NUEVA'", [$idSol]);
+            $solicitud = BaseDatos::fila("SELECT * FROM vw_solicitud_reserva WHERE id_solicitud = ? AND estado = 'NUEVA'", [$idSol]);
             if ($solicitud && !$huesped) {
                 $huesped = HuespedRepositorio::porDocumento((int) $solicitud['id_tipo_documento'], $solicitud['nro_documento']);
             }

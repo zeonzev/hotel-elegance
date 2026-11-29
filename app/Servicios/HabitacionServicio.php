@@ -50,9 +50,9 @@ final class HabitacionServicio
     {
         return BaseDatos::fila(
             "SELECT r.id_reserva, r.codigo, r.fecha_salida, CONCAT(h.nombres, ' ', h.apellidos) AS huesped
-               FROM reserva r
+               FROM vw_reserva r
                JOIN detalle_reserva d ON d.id_reserva = r.id_reserva
-               JOIN huesped h ON h.id_huesped = r.id_huesped
+               JOIN vw_huesped h ON h.id_huesped = r.id_huesped
               WHERE d.id_habitacion = ? AND r.estado = 'EN_CURSO' LIMIT 1",
             [$idHabitacion]
         );
@@ -61,7 +61,7 @@ final class HabitacionServicio
     public static function reservasFuturas(int $idHabitacion): int
     {
         return (int) BaseDatos::valor(
-            "SELECT COUNT(*) FROM detalle_reserva d JOIN reserva r ON r.id_reserva = d.id_reserva
+            "SELECT COUNT(*) FROM detalle_reserva d JOIN vw_reserva r ON r.id_reserva = d.id_reserva
               WHERE d.id_habitacion = ? AND r.estado IN ('PENDIENTE', 'CONFIRMADA') AND r.fecha_salida > CURDATE()",
             [$idHabitacion]
         );

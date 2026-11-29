@@ -53,8 +53,8 @@ final class ReporteServicio
     {
         $estimados = BaseDatos::filas(
             "SELECT DATE_FORMAT(r.fecha_ingreso, '%Y-%m') AS mes, c.nombre AS categoria, COUNT(DISTINCT r.id_reserva) AS reservas,
-                    SUM(d.noches) AS noches, SUM(d.subtotal) AS ingreso
-               FROM reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva JOIN categoria_habitacion c ON c.id_categoria = d.id_categoria
+                    SUM(DATEDIFF(r.fecha_salida, r.fecha_ingreso)) AS noches, SUM(d.subtotal) AS ingreso
+               FROM vw_reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva JOIN categoria_habitacion c ON c.id_categoria = d.id_categoria
               WHERE r.estado NOT IN ('CANCELADA', 'NO_SHOW') AND r.fecha_ingreso BETWEEN :d AND :h
               GROUP BY DATE_FORMAT(r.fecha_ingreso, '%Y-%m'), c.id_categoria, c.nombre ORDER BY mes, c.tarifa_base",
             ['d' => $desde, 'h' => $hasta]
@@ -83,7 +83,7 @@ final class ReporteServicio
             ['d' => $desde, 'h' => $hasta]
         );
         $canales = BaseDatos::filas(
-            "SELECT c.nombre, COUNT(*) AS reservas, SUM(r.monto_total) AS total FROM reserva r JOIN canal_reserva c ON c.id_canal = r.id_canal
+            "SELECT c.nombre, COUNT(*) AS reservas, SUM(r.monto_total) AS total FROM vw_reserva r JOIN canal_reserva c ON c.id_canal = r.id_canal
               WHERE r.estado NOT IN ('CANCELADA', 'NO_SHOW') AND r.fecha_ingreso BETWEEN :d AND :h GROUP BY c.id_canal, c.nombre ORDER BY total DESC",
             ['d' => $desde, 'h' => $hasta]
         );
@@ -148,16 +148,16 @@ final class ReporteServicio
     public static function procedencia(string $desde, string $hasta): array
     {
         $filas = BaseDatos::filas(
-            "SELECT h.nacionalidad, h.ciudad_procedencia, COUNT(*) AS estadias, COUNT(DISTINCT h.id_huesped) AS huespedes,
+            "SELECT h.pais, h.ciudad_procedencia, COUNT(*) AS estadias, COUNT(DISTINCT h.id_huesped) AS huespedes,
                     SUM(r.cantidad_personas) AS personas, SUM(DATEDIFF(r.fecha_salida, r.fecha_ingreso)) AS noches,
                     SUM(r.monto_total + r.cargos_extra) AS ingreso
-               FROM reserva r JOIN huesped h ON h.id_huesped = r.id_huesped
+               FROM vw_reserva r JOIN vw_huesped h ON h.id_huesped = r.id_huesped
               WHERE r.estado IN ('EN_CURSO', 'FINALIZADA') AND r.fecha_ingreso BETWEEN :d AND :h
-              GROUP BY h.nacionalidad, h.ciudad_procedencia",
+              GROUP BY h.pais, h.ciudad_procedencia",
             ['d' => $desde, 'h' => $hasta]
         );
         $huespedes = (int) BaseDatos::valor(
-            "SELECT COUNT(DISTINCT r.id_huesped) FROM reserva r
+            "SELECT COUNT(DISTINCT r.id_huesped) FROM vw_reserva r
               WHERE r.estado IN ('EN_CURSO', 'FINALIZADA') AND r.fecha_ingreso BETWEEN :d AND :h",
             ['d' => $desde, 'h' => $hasta]
         );
@@ -166,7 +166,7 @@ final class ReporteServicio
         $ciudades = [];
         $origen = ['nacional' => ['estadias' => 0, 'noches' => 0, 'ingreso' => 0.0], 'extranjero' => ['estadias' => 0, 'noches' => 0, 'ingreso' => 0.0]];
         foreach ($filas as $f) {
-            $pais = self::pais((string) $f['nacionalidad']);
+            $pais = (string) $f['pais'];
             $tipo = $pais === 'Bolivia' ? 'nacional' : 'extranjero';
             $paises[$pais] ??= ['estadias' => 0, 'noches' => 0, 'ingreso' => 0.0];
             $paises[$pais]['estadias'] += (int) $f['estadias'];
@@ -200,16 +200,6 @@ final class ReporteServicio
         ];
     }
 
-    /** País a partir de la nacionalidad registrada («Peruana» → «Perú»). */
-    public static function pais(string $nacionalidad): string
-    {
-        return [
-            'Boliviana' => 'Bolivia', 'Peruana' => 'Perú', 'Argentina' => 'Argentina', 'Chilena' => 'Chile',
-            'Brasileña' => 'Brasil', 'Colombiana' => 'Colombia', 'Mexicana' => 'México', 'Española' => 'España',
-            'Francesa' => 'Francia', 'Alemana' => 'Alemania', 'Estadounidense' => 'Estados Unidos',
-            'Italiana' => 'Italia', 'Británica' => 'Reino Unido',
-        ][$nacionalidad] ?? ($nacionalidad !== '' ? $nacionalidad : 'Sin dato');
-    }
 
     /** Rangos rápidos para los filtros. */
     public static function rangos(): array

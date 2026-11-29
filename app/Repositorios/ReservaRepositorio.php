@@ -50,7 +50,7 @@ final class ReservaRepositorio
     public static function listar(array $f, int $pagina, int $porPagina = 15): array
     {
         [$where, $p] = self::filtros($f);
-        $total = (int) BaseDatos::valor("SELECT COUNT(*) FROM reserva r JOIN huesped h ON h.id_huesped = r.id_huesped WHERE $where", $p);
+        $total = (int) BaseDatos::valor("SELECT COUNT(*) FROM vw_reserva r JOIN vw_huesped h ON h.id_huesped = r.id_huesped WHERE $where", $p);
         $paginador = new Paginador($total, $pagina, $porPagina);
         $orden = ($f['periodo'] ?? '') === 'proximas' ? 'r.fecha_ingreso ASC' : 'r.fecha_registro DESC';
         $filas = BaseDatos::filas(
@@ -58,8 +58,8 @@ final class ReservaRepositorio
                     DATEDIFF(r.fecha_salida, r.fecha_ingreso) AS noches,
                     (SELECT GROUP_CONCAT(COALESCE(x.numero, 'Por asignar') ORDER BY x.numero SEPARATOR ', ') FROM detalle_reserva d LEFT JOIN habitacion x ON x.id_habitacion = d.id_habitacion WHERE d.id_reserva = r.id_reserva) AS habitaciones,
                     (SELECT COALESCE(SUM(pg.monto), 0) FROM pago pg WHERE pg.id_reserva = r.id_reserva) AS pagado
-               FROM reserva r
-               JOIN huesped h ON h.id_huesped = r.id_huesped
+               FROM vw_reserva r
+               JOIN vw_huesped h ON h.id_huesped = r.id_huesped
                JOIN canal_reserva c ON c.id_canal = r.id_canal
               WHERE $where ORDER BY $orden
               LIMIT {$paginador->porPagina} OFFSET {$paginador->desplazamiento}",
@@ -73,7 +73,7 @@ final class ReservaRepositorio
         unset($f['estado']);
         [$where, $p] = self::filtros($f);
         $conteo = ['' => 0];
-        foreach (BaseDatos::filas("SELECT r.estado, COUNT(*) n FROM reserva r JOIN huesped h ON h.id_huesped = r.id_huesped WHERE $where GROUP BY r.estado", $p) as $fila) {
+        foreach (BaseDatos::filas("SELECT r.estado, COUNT(*) n FROM vw_reserva r JOIN vw_huesped h ON h.id_huesped = r.id_huesped WHERE $where GROUP BY r.estado", $p) as $fila) {
             $conteo[$fila['estado']] = (int) $fila['n'];
             $conteo[''] += (int) $fila['n'];
         }
@@ -86,7 +86,7 @@ final class ReservaRepositorio
         return BaseDatos::filas(
             "SELECT r.codigo, CONCAT(h.nombres, ' ', h.apellidos) AS huesped, h.nro_documento, c.nombre AS canal, r.fecha_ingreso, r.fecha_salida,
                     DATEDIFF(r.fecha_salida, r.fecha_ingreso) AS noches, r.cantidad_personas, r.estado, r.monto_total + 0 AS monto_total, r.fecha_registro
-               FROM reserva r JOIN huesped h ON h.id_huesped = r.id_huesped JOIN canal_reserva c ON c.id_canal = r.id_canal
+               FROM vw_reserva r JOIN vw_huesped h ON h.id_huesped = r.id_huesped JOIN canal_reserva c ON c.id_canal = r.id_canal
               WHERE $where ORDER BY r.fecha_ingreso DESC LIMIT 10000",
             $p
         );
@@ -110,8 +110,8 @@ final class ReservaRepositorio
                     (SELECT COALESCE(SUM(p.monto), 0) FROM pago p WHERE p.id_reserva = r.id_reserva) AS pagado,
                     (SELECT GROUP_CONCAT(COALESCE(x.numero, 'Por asignar') ORDER BY x.numero SEPARATOR ', ')
                        FROM detalle_reserva d LEFT JOIN habitacion x ON x.id_habitacion = d.id_habitacion WHERE d.id_reserva = r.id_reserva) AS habitaciones
-               FROM reserva r
-               JOIN huesped h ON h.id_huesped = r.id_huesped
+               FROM vw_reserva r
+               JOIN vw_huesped h ON h.id_huesped = r.id_huesped
                JOIN canal_reserva c ON c.id_canal = r.id_canal
               WHERE r.estado IN ('PENDIENTE', 'CONFIRMADA', 'EN_CURSO') $filtro
               ORDER BY r.estado = 'EN_CURSO' DESC, r.fecha_ingreso, r.id_reserva"

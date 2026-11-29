@@ -40,9 +40,9 @@ final class HuespedRepositorio
             $p['nac'] = $f['nacionalidad'];
         }
         if (($f['origen'] ?? '') === 'nacional') {
-            $donde[] = "h.nacionalidad = 'Boliviana'";
+            $donde[] = 'h.id_pais = ' . UbicacionRepositorio::BOLIVIA;
         } elseif (($f['origen'] ?? '') === 'extranjero') {
-            $donde[] = "h.nacionalidad <> 'Boliviana'";
+            $donde[] = 'h.id_pais <> ' . UbicacionRepositorio::BOLIVIA;
         }
         $orden = match ($f['orden'] ?? '') {
             'estadias' => 'estadias DESC, h.apellidos',
@@ -51,15 +51,15 @@ final class HuespedRepositorio
             default => 'h.apellidos, h.nombres',
         };
         $where = implode(' AND ', $donde);
-        $total = (int) BaseDatos::valor("SELECT COUNT(*) FROM huesped h WHERE $where", $p);
+        $total = (int) BaseDatos::valor("SELECT COUNT(*) FROM vw_huesped h WHERE $where", $p);
         $paginador = new Paginador($total, $pagina, 15);
         $filas = BaseDatos::filas(
             "SELECT h.*, td.sigla,
-                    (SELECT COUNT(*) FROM reserva r WHERE r.id_huesped = h.id_huesped AND r.estado = 'FINALIZADA') AS estadias,
-                    (SELECT MAX(r.fecha_ingreso) FROM reserva r WHERE r.id_huesped = h.id_huesped AND r.estado IN ('FINALIZADA', 'EN_CURSO')) AS ultima_visita,
-                    (SELECT COALESCE(SUM(r.monto_total + r.cargos_extra), 0) FROM reserva r WHERE r.id_huesped = h.id_huesped AND r.estado = 'FINALIZADA') AS gasto,
-                    (SELECT COUNT(*) FROM reserva r WHERE r.id_huesped = h.id_huesped AND r.estado = 'EN_CURSO') AS alojado
-               FROM huesped h JOIN tipo_documento td ON td.id_tipo_documento = h.id_tipo_documento
+                    (SELECT COUNT(*) FROM vw_reserva r WHERE r.id_huesped = h.id_huesped AND r.estado = 'FINALIZADA') AS estadias,
+                    (SELECT MAX(r.fecha_ingreso) FROM vw_reserva r WHERE r.id_huesped = h.id_huesped AND r.estado IN ('FINALIZADA', 'EN_CURSO')) AS ultima_visita,
+                    (SELECT COALESCE(SUM(r.monto_total + r.cargos_extra), 0) FROM vw_reserva r WHERE r.id_huesped = h.id_huesped AND r.estado = 'FINALIZADA') AS gasto,
+                    (SELECT COUNT(*) FROM vw_reserva r WHERE r.id_huesped = h.id_huesped AND r.estado = 'EN_CURSO') AS alojado
+               FROM vw_huesped h JOIN tipo_documento td ON td.id_tipo_documento = h.id_tipo_documento
               WHERE $where ORDER BY $orden
               LIMIT {$paginador->porPagina} OFFSET {$paginador->desplazamiento}",
             $p
@@ -70,14 +70,14 @@ final class HuespedRepositorio
     public static function buscar(int $id): ?array
     {
         return BaseDatos::fila(
-            'SELECT h.*, td.sigla, td.nombre AS tipo_documento FROM huesped h JOIN tipo_documento td ON td.id_tipo_documento = h.id_tipo_documento WHERE h.id_huesped = ?',
+            'SELECT h.*, td.sigla, td.nombre AS tipo_documento FROM vw_huesped h JOIN tipo_documento td ON td.id_tipo_documento = h.id_tipo_documento WHERE h.id_huesped = ?',
             [$id]
         );
     }
 
     public static function porDocumento(int $tipo, string $nro): ?array
     {
-        return BaseDatos::fila('SELECT * FROM huesped WHERE id_tipo_documento = ? AND nro_documento = ?', [$tipo, strtoupper(trim($nro))]);
+        return BaseDatos::fila('SELECT * FROM vw_huesped WHERE id_tipo_documento = ? AND nro_documento = ?', [$tipo, strtoupper(trim($nro))]);
     }
 
     /** Búsqueda rápida por documento o nombre (CU-06 paso 1, asistente de reserva). */
@@ -86,8 +86,8 @@ final class HuespedRepositorio
         $like = '%' . trim($q) . '%';
         return BaseDatos::filas(
             "SELECT h.id_huesped, h.nombres, h.apellidos, h.nro_documento, h.nacionalidad, h.ciudad_procedencia, h.telefono, h.correo, td.sigla,
-                    (SELECT COUNT(*) FROM reserva r WHERE r.id_huesped = h.id_huesped AND r.estado = 'FINALIZADA') AS estadias
-               FROM huesped h JOIN tipo_documento td ON td.id_tipo_documento = h.id_tipo_documento
+                    (SELECT COUNT(*) FROM vw_reserva r WHERE r.id_huesped = h.id_huesped AND r.estado = 'FINALIZADA') AS estadias
+               FROM vw_huesped h JOIN tipo_documento td ON td.id_tipo_documento = h.id_tipo_documento
               WHERE h.nro_documento LIKE :a OR CONCAT(h.nombres, ' ', h.apellidos) LIKE :b
               ORDER BY h.nro_documento = :exacto DESC, h.apellidos LIMIT $limite",
             ['a' => $like, 'b' => $like, 'exacto' => trim($q)]
@@ -107,7 +107,7 @@ final class HuespedRepositorio
 
     public static function nacionalidades(): array
     {
-        return BaseDatos::consulta('SELECT nacionalidad FROM huesped GROUP BY nacionalidad ORDER BY COUNT(*) DESC')->fetchAll(\PDO::FETCH_COLUMN);
+        return BaseDatos::consulta('SELECT nacionalidad FROM vw_huesped GROUP BY nacionalidad ORDER BY COUNT(*) DESC')->fetchAll(\PDO::FETCH_COLUMN);
     }
 
     /**
@@ -132,7 +132,8 @@ final class HuespedRepositorio
             $e->existente = $existente;
             throw $e;
         }
-        return $d;
+        // 3FN: la nacionalidad y la ciudad se guardan como claves de pais y ciudad
+        return UbicacionRepositorio::resolver($d);
     }
 
     public static function crear(array $d): int

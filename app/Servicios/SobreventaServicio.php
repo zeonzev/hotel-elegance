@@ -66,12 +66,13 @@ final class SobreventaServicio
             'tasa_cancelacion' => round((int) $fila['cancelaciones'] / $total, 4),
             'tasa_no_show' => round((int) $fila['no_show'] / $total, 4),
         ];
+        // Solo se guardan los conteos: las tasas las calcula la vista vw_tasa_historica (3FN)
         BaseDatos::consulta(
-            'INSERT INTO tasa_historica (anio, mes, total_reservas, cancelaciones, no_show, tasa_cancelacion, tasa_no_show, fecha_calculo)
-             VALUES (:anio, :mes, :total_reservas, :cancelaciones, :no_show, :tasa_cancelacion, :tasa_no_show, NOW())
+            'INSERT INTO tasa_historica (anio, mes, total_reservas, cancelaciones, no_show, fecha_calculo)
+             VALUES (:anio, :mes, :total_reservas, :cancelaciones, :no_show, NOW())
              ON DUPLICATE KEY UPDATE total_reservas = VALUES(total_reservas), cancelaciones = VALUES(cancelaciones),
-                 no_show = VALUES(no_show), tasa_cancelacion = VALUES(tasa_cancelacion), tasa_no_show = VALUES(tasa_no_show), fecha_calculo = NOW()',
-            $datos
+                 no_show = VALUES(no_show), fecha_calculo = NOW()',
+            array_diff_key($datos, ['tasa_cancelacion' => 1, 'tasa_no_show' => 1])
         );
         return $datos;
     }
@@ -93,7 +94,7 @@ final class SobreventaServicio
     public static function tasas(int $meses = 12): array
     {
         return array_reverse(BaseDatos::filas(
-            'SELECT * FROM tasa_historica ORDER BY anio DESC, mes DESC LIMIT ' . max(1, $meses)
+            'SELECT * FROM vw_tasa_historica ORDER BY anio DESC, mes DESC LIMIT ' . max(1, $meses)
         ));
     }
 
@@ -135,7 +136,7 @@ final class SobreventaServicio
     public static function reservasEnNoche(string $fecha): int
     {
         return (int) BaseDatos::valor(
-            "SELECT COUNT(*) FROM reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva
+            "SELECT COUNT(*) FROM vw_reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva
               WHERE r.estado IN ('PENDIENTE', 'CONFIRMADA', 'EN_CURSO', 'FINALIZADA')
                 AND r.fecha_ingreso <= :f1 AND r.fecha_salida > :f2",
             ['f1' => $fecha, 'f2' => $fecha]
@@ -301,7 +302,7 @@ final class SobreventaServicio
             'SELECT e.*, u.nombre_usuario, r.codigo
                FROM evaluacion_sobreventa e
                LEFT JOIN usuario u ON u.id_usuario = e.id_usuario
-               LEFT JOIN reserva r ON r.id_reserva = e.id_reserva
+               LEFT JOIN vw_reserva r ON r.id_reserva = e.id_reserva
               ORDER BY e.fecha DESC LIMIT ' . max(1, $limite)
         );
     }

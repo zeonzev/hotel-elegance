@@ -56,13 +56,13 @@ $volver = (string) ($_GET['volver_reserva'] ?? '');
                             <div class="col-md-6">
                                 <label class="form-label" for="nacionalidad">Nacionalidad *</label>
                                 <input class="form-control<?= clase_error('nacionalidad') ?>" id="nacionalidad" name="nacionalidad" list="lista-nacionalidades" value="<?= e($v('nacionalidad', 'Boliviana')) ?>" required maxlength="60">
-                                <datalist id="lista-nacionalidades"><?php foreach (['Boliviana', 'Peruana', 'Argentina', 'Chilena', 'Brasileña', 'Colombiana', 'Mexicana', 'Española', 'Francesa', 'Alemana', 'Estadounidense', 'Italiana', 'Británica'] as $n): ?><option value="<?= $n ?>"><?php endforeach; ?></datalist>
+                                <datalist id="lista-nacionalidades"><?php foreach (\App\Repositorios\UbicacionRepositorio::gentilicios() as $n): ?><option value="<?= $n ?>"><?php endforeach; ?></datalist>
                                 <?= mensaje_error('nacionalidad') ?>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" for="ciudad_procedencia">Ciudad de procedencia *</label>
                                 <input class="form-control<?= clase_error('ciudad_procedencia') ?>" id="ciudad_procedencia" name="ciudad_procedencia" list="lista-ciudades" value="<?= e($v('ciudad_procedencia')) ?>" required maxlength="80" placeholder="Cochabamba, Santa Cruz, Lima…">
-                                <datalist id="lista-ciudades"><?php foreach (['Cochabamba', 'Santa Cruz de la Sierra', 'La Paz', 'El Alto', 'Oruro', 'Potosí', 'Sucre', 'Tarija', 'Trinidad', 'Cobija', 'Uyuni', 'Lima, Perú', 'Cusco, Perú', 'Buenos Aires, Argentina', 'Santiago, Chile', 'São Paulo, Brasil', 'Madrid, España'] as $c): ?><option value="<?= $c ?>"><?php endforeach; ?></datalist>
+                                <datalist id="lista-ciudades"><?php foreach (\App\Repositorios\UbicacionRepositorio::ciudades() as $c): ?><option value="<?= $c ?>"><?php endforeach; ?></datalist>
                                 <?= mensaje_error('ciudad_procedencia') ?><div class="invalid-feedback">Indique la procedencia.</div>
                             </div>
                         </div>

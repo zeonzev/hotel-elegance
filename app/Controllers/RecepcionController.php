@@ -23,7 +23,7 @@ final class RecepcionController extends Controlador
                         (SELECT GROUP_CONCAT(COALESCE(x.numero, 'Por asignar') ORDER BY x.numero SEPARATOR ', ') FROM detalle_reserva d LEFT JOIN habitacion x ON x.id_habitacion = d.id_habitacion WHERE d.id_reserva = r.id_reserva) AS habitaciones,
                         (SELECT COALESCE(SUM(p.monto), 0) FROM pago p WHERE p.id_reserva = r.id_reserva) AS pagado,
                         (SELECT COUNT(*) FROM detalle_reserva d JOIN habitacion x ON x.id_habitacion = d.id_habitacion WHERE d.id_reserva = r.id_reserva AND x.estado = 'OCUPADA') AS ocupadas
-                   FROM reserva r JOIN huesped h ON h.id_huesped = r.id_huesped JOIN tipo_documento td ON td.id_tipo_documento = h.id_tipo_documento";
+                   FROM vw_reserva r JOIN vw_huesped h ON h.id_huesped = r.id_huesped JOIN tipo_documento td ON td.id_tipo_documento = h.id_tipo_documento";
         return $this->vista('recepcion/index', [
             'titulo' => 'Recepción del día',
             'llegadas' => BaseDatos::filas("$base WHERE r.fecha_ingreso = CURDATE() AND r.estado IN ('PENDIENTE', 'CONFIRMADA', 'EN_CURSO') ORDER BY r.estado = 'EN_CURSO', h.apellidos"),

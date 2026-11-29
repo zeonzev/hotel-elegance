@@ -35,7 +35,7 @@ final class BusquedaController extends Controlador
         $like = '%' . $q . '%';
         if (Autenticacion::puede('huespedes.ver')) {
             foreach (BaseDatos::filas(
-                "SELECT id_huesped, nombres, apellidos, nro_documento, ciudad_procedencia FROM huesped
+                "SELECT id_huesped, nombres, apellidos, nro_documento, ciudad_procedencia FROM vw_huesped
                   WHERE CONCAT(nombres, ' ', apellidos) LIKE :a OR nro_documento LIKE :b OR correo LIKE :c OR telefono LIKE :d
                   ORDER BY apellidos LIMIT $limite",
                 ['a' => $like, 'b' => $like, 'c' => $like, 'd' => $like]
@@ -46,7 +46,7 @@ final class BusquedaController extends Controlador
         if (Autenticacion::puede('reservas.ver')) {
             foreach (BaseDatos::filas(
                 "SELECT r.id_reserva, r.codigo, r.estado, r.fecha_ingreso, r.fecha_salida, CONCAT(h.nombres, ' ', h.apellidos) AS huesped
-                   FROM reserva r JOIN huesped h ON h.id_huesped = r.id_huesped
+                   FROM vw_reserva r JOIN vw_huesped h ON h.id_huesped = r.id_huesped
                   WHERE r.codigo LIKE :a OR CONCAT(h.nombres, ' ', h.apellidos) LIKE :b
                   ORDER BY r.fecha_ingreso DESC LIMIT $limite",
                 ['a' => $like, 'b' => $like]

@@ -63,13 +63,13 @@ final class DisponibilidadController extends Controlador
 
         $activas = "r.estado IN ('PENDIENTE', 'CONFIRMADA', 'EN_CURSO', 'FINALIZADA')";
         $contar = fn (string $campo) => BaseDatos::consulta(
-            "SELECT r.$campo, COUNT(*) FROM reserva r WHERE $activas AND r.$campo BETWEEN ? AND ? GROUP BY r.$campo", [$inicio, $fin]
+            "SELECT r.$campo, COUNT(*) FROM vw_reserva r WHERE $activas AND r.$campo BETWEEN ? AND ? GROUP BY r.$campo", [$inicio, $fin]
         )->fetchAll(\PDO::FETCH_KEY_PAIR);
 
         $reservas = BaseDatos::filas(
             "SELECT r.id_reserva, r.codigo, r.estado, r.fecha_ingreso, r.fecha_salida, r.cantidad_personas, CONCAT(h.nombres, ' ', h.apellidos) AS huesped,
                     (SELECT GROUP_CONCAT(COALESCE(x.numero, 'Por asignar') ORDER BY x.numero SEPARATOR ', ') FROM detalle_reserva d LEFT JOIN habitacion x ON x.id_habitacion = d.id_habitacion WHERE d.id_reserva = r.id_reserva) AS habitaciones
-               FROM reserva r JOIN huesped h ON h.id_huesped = r.id_huesped
+               FROM vw_reserva r JOIN vw_huesped h ON h.id_huesped = r.id_huesped
               WHERE $activas AND r.fecha_ingreso <= ? AND r.fecha_salida >= ?
               ORDER BY r.fecha_ingreso = ? DESC, r.fecha_salida = ? DESC, h.apellidos",
             [$dia, $dia, $dia, $dia]

@@ -141,9 +141,21 @@ $categorias = [
 ];
 $filas = [];
 foreach ($categorias as $id => $c) {
-    $filas[] = [(string) $id, q($c[0]), q($c[1]), (string) $c[2], number_format($c[3], 2, '.', ''), q($c[4]), (string) $c[5], q($c[6]), q($c[7]), '1'];
+    $filas[] = [(string) $id, q($c[0]), q($c[1]), (string) $c[2], number_format($c[3], 2, '.', ''), q($c[4]), (string) $c[5], q($c[7]), '1'];
 }
-insertar($salida, 'categoria_habitacion', ['id_categoria', 'nombre', 'descripcion', 'capacidad', 'tarifa_base', 'camas', 'superficie_m2', 'comodidades', 'imagen', 'estado'], $filas);
+insertar($salida, 'categoria_habitacion', ['id_categoria', 'nombre', 'descripcion', 'capacidad', 'tarifa_base', 'camas', 'superficie_m2', 'imagen', 'estado'], $filas);
+
+// Comodidades (1FN): un registro por comodidad y la relación con cada categoría
+$comodidades = [];
+$filasCatCom = [];
+foreach ($categorias as $idC => $c) {
+    foreach (explode('|', $c[6]) as $orden => $nombre) {
+        $comodidades[$nombre] ??= count($comodidades) + 1;
+        $filasCatCom[] = [(string) $idC, (string) $comodidades[$nombre], (string) ($orden + 1)];
+    }
+}
+insertar($salida, 'comodidad', ['id_comodidad', 'nombre'], array_map(fn ($n, $id) => [(string) $id, q($n)], array_keys($comodidades), $comodidades));
+insertar($salida, 'categoria_comodidad', ['id_categoria', 'id_comodidad', 'orden'], $filasCatCom);
 
 $plano = [
     1 => ['101' => 1, '102' => 1, '103' => 1, '104' => 1, '105' => 2, '106' => 2],
@@ -235,6 +247,20 @@ $paises = [
     'Mexicana' => [2, ['Ciudad de México, México' => 2, 'Guadalajara, México' => 1], ['Alejandro', 'Emiliano', 'Diego', 'Rodrigo'], ['Fernanda', 'Ximena', 'Regina', 'Daniela'], ['Hernández', 'Ramírez', 'Cruz', 'Flores', 'Morales'], 2, '+52'],
 ];
 $dominios = ['gmail.com' => 60, 'hotmail.com' => 18, 'outlook.com' => 10, 'yahoo.com' => 7, 'icloud.com' => 5];
+
+// Normalización (3FN): nacionalidad → id_pais (catálogo de esquema.sql) y
+// ciudad → tabla ciudad. «Lima, Perú» se guarda como ciudad «Lima» del país Perú.
+$idPais = ['Boliviana' => 1, 'Peruana' => 2, 'Argentina' => 3, 'Chilena' => 4, 'Brasileña' => 5, 'Española' => 6,
+    'Francesa' => 7, 'Alemana' => 8, 'Estadounidense' => 9, 'Colombiana' => 10, 'Mexicana' => 11];
+$ciudadesId = [];
+$filasCiudad = [];
+foreach ($paises as $nac => $p) {
+    foreach (array_keys($p[1]) as $etiqueta) {
+        $ciudadesId[$etiqueta] = count($ciudadesId) + 1;
+        $filasCiudad[] = [(string) $ciudadesId[$etiqueta], (string) $idPais[$nac], q(explode(', ', $etiqueta)[0])];
+    }
+}
+insertar($salida, 'ciudad', ['id_ciudad', 'id_pais', 'nombre'], $filasCiudad);
 
 $huespedes = [];
 $documentos = [];
@@ -396,6 +422,7 @@ $filasC = [];
 $filasP = [];
 $filasRec = [];
 $filasHist = [];
+$filasConsumo = [];
 $ocupadasHoy = [];
 $idR = 0;
 $numRecibo = 0;
@@ -446,9 +473,18 @@ foreach ($todas as $r) {
         $obs = al(['Solicita habitación en piso alto.', 'Llegada estimada en vuelo nocturno.', 'Requiere factura a nombre de empresa.', 'Huésped frecuente: ofrecer upgrade si hay disponibilidad.', 'Solicita cuna para bebé.', 'Celebra aniversario de bodas.', 'Requiere traslado desde el aeropuerto de El Alto.']);
     }
     $filasR[] = [(string) $idR, q($codigo), (string) $r['huesped'], (string) $r['canal'], $usuario, d($r['ing']), d($r['sal']), (string) $personas, q($estado),
-        number_format($total, 2, '.', ''), number_format($extra, 2, '.', ''), !empty($r['sobreventa']) ? '1' : '0', q($obs), dt($r['registro'], hora(8, 21)),
+        !empty($r['sobreventa']) ? '1' : '0', q($obs), dt($r['registro'], hora(8, 21)),
         $estado === 'CANCELADA' ? dt($r['fecha_cancelacion'], hora(8, 21)) : 'NULL'];
-    $filasD[] = [(string) $idR, (string) $cat, $r['hab'] === null ? 'NULL' : (string) $r['hab'], number_format($total / $noches, 2, '.', ''), (string) $noches, number_format($total, 2, '.', '')];
+    $filasD[] = [(string) $idR, (string) $cat, $r['hab'] === null ? 'NULL' : (string) $r['hab'], number_format($total, 2, '.', '')];
+    if ($extra > 0) {
+        // Consumos de la estadía: uno o dos conceptos que suman el cargo extra
+        $conceptos = ['Minibar', 'Lavandería', 'Restaurante', 'Room service', 'Traslado al aeropuerto', 'Tour por la ciudad'];
+        $primero = $extra > 40 && prob(0.5) ? round($extra / 2 / 5) * 5 : $extra;
+        $filasConsumo[] = [(string) $idR, q(al($conceptos)), '1', number_format($primero, 2, '.', ''), dt($r['sal'] - 1, hora(19, 22)), $usuario];
+        if ($extra - $primero > 0) {
+            $filasConsumo[] = [(string) $idR, q(al($conceptos)), '1', number_format($extra - $primero, 2, '.', ''), dt($r['sal'] - 1, hora(19, 22)), $usuario];
+        }
+    }
 
     if ($estado === 'CANCELADA') {
         $tipo = elegir(array_map(fn ($m) => $m[0], $motivos));
@@ -495,9 +531,9 @@ foreach ($todas as $r) {
 $salida[] = '-- Huéspedes';
 $filas = [];
 foreach ($huespedes as $idHu => $h) {
-    $filas[] = [(string) $idHu, (string) $h['tipo'], q($h['doc']), q($h['nombres']), q($h['apellidos']), q($h['nac']), q($h['ciudad']), q($h['tel']), q($h['correo']), q($h['nacimiento']), dt(-mt_rand(380, 900), hora(8, 20))];
+    $filas[] = [(string) $idHu, (string) $h['tipo'], q($h['doc']), q($h['nombres']), q($h['apellidos']), (string) $idPais[$h['nac']], (string) $ciudadesId[$h['ciudad']], q($h['tel']), q($h['correo']), q($h['nacimiento']), dt(-mt_rand(380, 900), hora(8, 20))];
 }
-insertar($salida, 'huesped', ['id_huesped', 'id_tipo_documento', 'nro_documento', 'nombres', 'apellidos', 'nacionalidad', 'ciudad_procedencia', 'telefono', 'correo', 'fecha_nacimiento', 'creado_en'], $filas);
+insertar($salida, 'huesped', ['id_huesped', 'id_tipo_documento', 'nro_documento', 'nombres', 'apellidos', 'id_pais', 'id_ciudad', 'telefono', 'correo', 'fecha_nacimiento', 'creado_en'], $filas);
 
 $salida[] = '-- Habitaciones';
 $filas = [];
@@ -513,8 +549,9 @@ $filasHist[] = ['18', "'MANTENIMIENTO'", "'DISPONIBLE'", q('Reparación de grife
 $filasHist[] = ['18', "'DISPONIBLE'", "'MANTENIMIENTO'", q('Fuga en la grifería del baño'), '2', dt(-42, '09:10')];
 
 $salida[] = '-- Reservas, detalle, estadías, cancelaciones, pagos y recibos';
-insertar($salida, 'reserva', ['id_reserva', 'codigo', 'id_huesped', 'id_canal', 'id_usuario', 'fecha_ingreso', 'fecha_salida', 'cantidad_personas', 'estado', 'monto_total', 'cargos_extra', 'es_sobreventa', 'observaciones', 'fecha_registro', 'fecha_modificacion'], $filasR);
-insertar($salida, 'detalle_reserva', ['id_reserva', 'id_categoria', 'id_habitacion', 'precio_noche', 'noches', 'subtotal'], $filasD);
+insertar($salida, 'reserva', ['id_reserva', 'codigo', 'id_huesped', 'id_canal', 'id_usuario', 'fecha_ingreso', 'fecha_salida', 'cantidad_personas', 'estado', 'es_sobreventa', 'observaciones', 'fecha_registro', 'fecha_modificacion'], $filasR);
+insertar($salida, 'detalle_reserva', ['id_reserva', 'id_categoria', 'id_habitacion', 'subtotal'], $filasD);
+insertar($salida, 'consumo', ['id_reserva', 'concepto', 'cantidad', 'precio_unitario', 'fecha', 'id_usuario'], $filasConsumo);
 insertar($salida, 'estadia', ['id_reserva', 'fecha_checkin', 'fecha_checkout', 'id_usuario_checkin', 'id_usuario_checkout', 'observaciones'], $filasE);
 // Las cancelaciones se insertan con el disparador desactivado lógicamente: las reservas ya están en estado CANCELADA.
 insertar($salida, 'cancelacion', ['id_reserva', 'tipo_motivo', 'descripcion', 'id_usuario', 'fecha'], $filasC);
@@ -539,9 +576,9 @@ foreach ($solicitudes as $i => $s) {
     for ($n = $s[9]; $n < $s[10]; $n++) {
         $monto += precioNoche($s[8], $referencia->modify('+' . $n . ' days')->format('Y-m-d'), $tarifas, $categorias);
     }
-    $filas[] = [q($s[0]), q($s[1]), (string) $s[2], q($s[3]), q($s[4]), q($s[5]), q($s[6]), q($s[7]), (string) $s[8], d($s[9]), d($s[10]), (string) $s[11], q($s[12]), number_format($monto, 2, '.', ''), "'NUEVA'", "'190.104.12." . mt_rand(2, 250) . "'", dt(-$i, hora(7, 22))];
+    $filas[] = [q($s[0]), q($s[1]), (string) $s[2], q($s[3]), (string) $idPais[$s[4]], (string) $ciudadesId[$s[5]], q($s[6]), q($s[7]), (string) $s[8], d($s[9]), d($s[10]), (string) $s[11], q($s[12]), number_format($monto, 2, '.', ''), "'NUEVA'", "'190.104.12." . mt_rand(2, 250) . "'", dt(-$i, hora(7, 22))];
 }
-insertar($salida, 'solicitud_reserva', ['nombres', 'apellidos', 'id_tipo_documento', 'nro_documento', 'nacionalidad', 'ciudad_procedencia', 'correo', 'telefono', 'id_categoria', 'fecha_ingreso', 'fecha_salida', 'cantidad_personas', 'mensaje', 'monto_estimado', 'estado', 'ip', 'fecha'], $filas);
+insertar($salida, 'solicitud_reserva', ['nombres', 'apellidos', 'id_tipo_documento', 'nro_documento', 'id_pais', 'id_ciudad', 'correo', 'telefono', 'id_categoria', 'fecha_ingreso', 'fecha_salida', 'cantidad_personas', 'mensaje', 'monto_estimado', 'estado', 'ip', 'fecha'], $filas);
 
 $mensajes = [
     ['Rodrigo Paredes', 'rparedes@empresa.com.bo', '+591 71234567', 'Convenio corporativo', 'Buenas tardes, representamos a una empresa minera y quisiéramos un convenio de tarifas corporativas para nuestros ejecutivos que viajan a La Paz cada mes.', 0, -1],
@@ -582,10 +619,9 @@ insertar($salida, 'bitacora', ['id_usuario', 'modulo', 'accion', 'descripcion', 
 // (misma regla que App\Servicios\SobreventaServicio::calcularTasas)
 // ---------------------------------------------------------------------
 $salida[] = <<<SQL
-INSERT INTO tasa_historica (anio, mes, total_reservas, cancelaciones, no_show, tasa_cancelacion, tasa_no_show, fecha_calculo)
+INSERT INTO tasa_historica (anio, mes, total_reservas, cancelaciones, no_show, fecha_calculo)
 SELECT YEAR(fecha_ingreso), MONTH(fecha_ingreso), COUNT(*),
-       SUM(estado = 'CANCELADA'), SUM(estado = 'NO_SHOW'),
-       ROUND(SUM(estado = 'CANCELADA') / COUNT(*), 4), ROUND(SUM(estado = 'NO_SHOW') / COUNT(*), 4), NOW()
+       SUM(estado = 'CANCELADA'), SUM(estado = 'NO_SHOW'), NOW()
   FROM reserva
  WHERE fecha_ingreso >= DATE_FORMAT(CURDATE() - INTERVAL 12 MONTH, '%Y-%m-01')
    AND fecha_ingreso <  DATE_FORMAT(CURDATE(), '%Y-%m-01')

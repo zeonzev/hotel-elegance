@@ -76,13 +76,12 @@ final class ReservaServicio
                     'fecha_salida'      => $salida,
                     'cantidad_personas' => $personas,
                     'estado'            => $estado,
-                    'monto_total'       => 0,
                     'es_sobreventa'     => $categoriaSobreventa ? 1 : 0,
                     'observaciones'     => self::texto($d['observaciones'] ?? null),
                 ]);
                 $codigo = self::codigo($idReserva);
                 $total = self::insertarLineas($idReserva, $lineas);
-                BaseDatos::actualizar('reserva', ['codigo' => $codigo, 'monto_total' => $total], 'id_reserva = :id', ['id' => $idReserva]);
+                BaseDatos::actualizar('reserva', ['codigo' => $codigo], 'id_reserva = :id', ['id' => $idReserva]);
 
                 if (!empty($d['anticipo']) && (float) $d['anticipo'] > 0) {
                     self::insertarPago($idReserva, (float) $d['anticipo'], (int) ($d['id_metodo_pago'] ?? 1), 'ANTICIPO', $d['referencia'] ?? null, $total);
@@ -149,8 +148,6 @@ final class ReservaServicio
                 'id_reserva'    => $idReserva,
                 'id_categoria'  => $l['id_categoria'],
                 'id_habitacion' => $l['id_habitacion'],
-                'precio_noche'  => $cot['promedio'],
-                'noches'        => $cot['cantidad'],
                 'subtotal'      => $cot['total'],
             ]);
             $total += $cot['total'];
@@ -222,8 +219,7 @@ final class ReservaServicio
                     'es_sobreventa'      => $habitaciones ? 0 : (int) $reserva['es_sobreventa'],
                     'fecha_modificacion' => date('Y-m-d H:i:s'),
                 ], 'id_reserva = :id', ['id' => $idReserva]);
-                $total = self::insertarLineas($idReserva, $lineas);
-                BaseDatos::actualizar('reserva', ['monto_total' => $total], 'id_reserva = :id', ['id' => $idReserva]);
+                self::insertarLineas($idReserva, $lineas);
                 BitacoraServicio::registrar('Reservas', 'Modificar reserva', "Reserva {$reserva['codigo']}: " . fecha($ingreso) . ' – ' . fecha($salida));
             });
         } catch (PDOException $e) {
@@ -356,13 +352,18 @@ final class ReservaServicio
                 self::insertarPago($idReserva, $saldoHospedaje, $idMetodo, 'HOSPEDAJE', $d['referencia'] ?? null);
             }
             if ($cargos > 0) {
+                // Los cargos del check-out quedan como un consumo de la estadía
+                BaseDatos::insertar('consumo', [
+                    'id_reserva'      => $idReserva,
+                    'concepto'        => mb_substr($concepto ?: 'Consumos de la estadía', 0, 120),
+                    'cantidad'        => 1,
+                    'precio_unitario' => $cargos,
+                    'id_usuario'      => Autenticacion::id(),
+                ]);
                 self::insertarPago($idReserva, $cargos, $idMetodo, 'CONSUMO', $d['referencia'] ?? null);
             }
-            $observacionesReserva = trim(($reserva['observaciones'] ? $reserva['observaciones'] . "\n" : '') . ($cargos > 0 ? 'Cargos adicionales: ' . ($concepto ?: 'consumos') . ' (' . bs($cargos) . ').' : ''));
             BaseDatos::actualizar('reserva', [
                 'estado'             => 'FINALIZADA',
-                'cargos_extra'       => round((float) $reserva['cargos_extra'] + $cargos, 2),
-                'observaciones'      => $observacionesReserva ?: null,
                 'fecha_modificacion' => date('Y-m-d H:i:s'),
             ], 'id_reserva = :id', ['id' => $idReserva]);
             BaseDatos::consulta(
@@ -501,8 +502,8 @@ final class ReservaServicio
             "SELECT r.*, CONCAT(h.nombres, ' ', h.apellidos) AS huesped, h.nro_documento, h.telefono, h.correo,
                     h.nacionalidad, h.ciudad_procedencia, td.sigla AS tipo_documento, c.nombre AS canal, c.icono AS canal_icono,
                     u.nombre_usuario AS registrado_por
-               FROM reserva r
-               JOIN huesped h ON h.id_huesped = r.id_huesped
+               FROM vw_reserva r
+               JOIN vw_huesped h ON h.id_huesped = r.id_huesped
                JOIN tipo_documento td ON td.id_tipo_documento = h.id_tipo_documento
                JOIN canal_reserva c ON c.id_canal = r.id_canal
                LEFT JOIN usuario u ON u.id_usuario = r.id_usuario
@@ -518,8 +519,12 @@ final class ReservaServicio
     public static function detalle(int $idReserva): array
     {
         return BaseDatos::filas(
-            'SELECT d.*, h.numero, h.piso, h.estado AS estado_habitacion, c.nombre AS categoria, c.capacidad
+            // noches y precio por noche se calculan (no se guardan: 3FN)
+            'SELECT d.*, DATEDIFF(r.fecha_salida, r.fecha_ingreso) AS noches,
+                    ROUND(d.subtotal / DATEDIFF(r.fecha_salida, r.fecha_ingreso), 2) AS precio_noche,
+                    h.numero, h.piso, h.estado AS estado_habitacion, c.nombre AS categoria, c.capacidad
                FROM detalle_reserva d
+               JOIN reserva r ON r.id_reserva = d.id_reserva
                JOIN categoria_habitacion c ON c.id_categoria = d.id_categoria
                LEFT JOIN habitacion h ON h.id_habitacion = d.id_habitacion
               WHERE d.id_reserva = ? ORDER BY h.numero',

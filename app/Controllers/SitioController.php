@@ -10,6 +10,8 @@ use App\Core\ExcepcionValidacion;
 use App\Core\Respuesta;
 use App\Core\Sesion;
 use App\Core\Validador;
+use App\Repositorios\ComodidadRepositorio;
+use App\Repositorios\UbicacionRepositorio;
 use App\Servicios\DisponibilidadServicio;
 use App\Servicios\TarifaServicio;
 
@@ -88,9 +90,11 @@ final class SitioController extends Controlador
         if ((int) $d['cantidad_personas'] > $disponible['capacidad'] * $disponible['libres']) {
             throw ExcepcionValidacion::campo('cantidad_personas', 'La cantidad de personas supera la capacidad disponible de esa categoría.');
         }
+        $ubicacion = UbicacionRepositorio::resolver(['nacionalidad' => $d['nacionalidad'], 'ciudad_procedencia' => $d['ciudad_procedencia']]);
         $id = BaseDatos::insertar('solicitud_reserva', [
             'nombres' => $d['nombres'], 'apellidos' => $d['apellidos'], 'id_tipo_documento' => (int) $d['id_tipo_documento'],
-            'nro_documento' => strtoupper((string) $d['nro_documento']), 'nacionalidad' => $d['nacionalidad'], 'ciudad_procedencia' => $d['ciudad_procedencia'],
+            'nro_documento' => strtoupper((string) $d['nro_documento']),
+            'id_pais' => $ubicacion['id_pais'], 'id_ciudad' => $ubicacion['id_ciudad'],
             'correo' => mb_strtolower((string) $d['correo']), 'telefono' => $d['telefono'], 'id_categoria' => (int) $d['id_categoria'],
             'fecha_ingreso' => $d['fecha_ingreso'], 'fecha_salida' => $d['fecha_salida'], 'cantidad_personas' => (int) $d['cantidad_personas'],
             'mensaje' => $d['mensaje'], 'monto_estimado' => $disponible['total'], 'ip' => $this->solicitud->ip(),
@@ -144,7 +148,7 @@ final class SitioController extends Controlador
             $clave = strtolower(strtr($c['nombre'], ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u']));
             $c['galeria'] = $galerias[$clave] ?? [$c['imagen'] ?: 'detalle-1.jpg', 'detalle-1.jpg', 'detalle-2.jpg'];
             $c['galeria'][0] = $c['imagen'] ?: $c['galeria'][0];
-            $c['comodidades_lista'] = array_filter(explode('|', (string) $c['comodidades']));
+            $c['comodidades_lista'] = ComodidadRepositorio::deCategoria((int) $c['id_categoria']);
             $c['hoy'] = TarifaServicio::precioNoche((int) $c['id_categoria'], date('Y-m-d'));
         }
         unset($c);
