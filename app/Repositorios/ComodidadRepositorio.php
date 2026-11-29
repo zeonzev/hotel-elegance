@@ -6,16 +6,8 @@ namespace App\Repositorios;
 
 use App\Core\BaseDatos;
 
-/**
- * Comodidades de cada categoría (normalización 1FN).
- *
- * Antes se guardaban como texto «Wi-Fi|Minibar|...» en un solo campo; ahora cada
- * comodidad es una fila de la tabla comodidad y se relaciona con la categoría en
- * categoria_comodidad (relación muchos a muchos).
- */
 final class ComodidadRepositorio
 {
-    /** Nombres de las comodidades de una categoría, en su orden. */
     public static function deCategoria(int $idCategoria): array
     {
         return BaseDatos::consulta(
@@ -25,7 +17,6 @@ final class ComodidadRepositorio
         )->fetchAll(\PDO::FETCH_COLUMN);
     }
 
-    /** Reemplaza las comodidades de la categoría. Las comodidades nuevas se registran una vez. */
     public static function guardar(int $idCategoria, array $nombres): void
     {
         BaseDatos::consulta('DELETE FROM categoria_comodidad WHERE id_categoria = ?', [$idCategoria]);
@@ -35,7 +26,6 @@ final class ComodidadRepositorio
                 ?: BaseDatos::insertar('comodidad', ['nombre' => $nombre]);
             BaseDatos::insertar('categoria_comodidad', ['id_categoria' => $idCategoria, 'id_comodidad' => (int) $id, 'orden' => ++$orden]);
         }
-        // Las comodidades que ya no usa ninguna categoría se eliminan del catálogo
         BaseDatos::consulta('DELETE FROM comodidad WHERE id_comodidad NOT IN (SELECT id_comodidad FROM categoria_comodidad)');
     }
 }

@@ -9,25 +9,10 @@ use App\Core\BaseDatos;
 use App\Core\ExcepcionValidacion;
 use PDOException;
 
-/**
- * Gestión de reservas (Sprint 4): CU-11 a CU-16.
- *
- * Garantía contra la doble reserva:
- *   1. Dentro de una transacción se bloquean las filas de las habitaciones
- *      elegidas (SELECT ... FOR UPDATE): dos recepcionistas que intenten la
- *      misma habitación al mismo tiempo quedan en fila.
- *   2. Se vuelve a verificar que no exista otra reserva activa cuyas fechas
- *      se crucen (ingreso < salida_otra AND salida > ingreso_otra).
- *   3. Como última defensa, los disparadores trg_*_antitraslape de MySQL
- *      rechazan cualquier traslape aunque se inserte por fuera del sistema.
- */
 final class ReservaServicio
 {
     public const MODIFICABLES = ['PENDIENTE', 'CONFIRMADA'];
 
-    // ------------------------------------------------------------------
-    // CU-11 Registrar reserva
-    // ------------------------------------------------------------------
     public static function registrar(array $d): int
     {
         $ingreso = (string) ($d['fecha_ingreso'] ?? '');
@@ -86,7 +71,6 @@ final class ReservaServicio
                 if (!empty($d['anticipo']) && (float) $d['anticipo'] > 0) {
                     self::insertarPago($idReserva, (float) $d['anticipo'], (int) ($d['id_metodo_pago'] ?? 1), 'ANTICIPO', $d['referencia'] ?? null, $total);
                 }
-                // CU-19: la decisión del recepcionista frente a la alerta queda registrada
                 if ($evaluacion === null && !empty($d['alerta_vista'])) {
                     $evaluacion = SobreventaServicio::alertaParaRango($ingreso, $salida);
                 }
@@ -110,7 +94,6 @@ final class ReservaServicio
         }
     }
 
-    /** Bloquea las habitaciones y verifica su disponibilidad dentro de la transacción. */
     private static function prepararLineas(array $habitaciones, string $ingreso, string $salida, ?int $excluir): array
     {
         if (!$habitaciones) {
@@ -161,11 +144,6 @@ final class ReservaServicio
         return round($total, 2);
     }
 
-    /**
-     * Reserva en sobreventa (sin habitación asignada): sólo si ya no hay
-     * habitaciones libres de la categoría y el modelo recomienda ACEPTAR
-     * (o un administrador lo autoriza, CU-19 flujo 4a).
-     */
     private static function validarSobreventa(int $idCategoria, string $ingreso, string $salida): array
     {
         $libres = DisponibilidadServicio::habitacionesDisponibles($ingreso, $salida, $idCategoria);
@@ -181,9 +159,6 @@ final class ReservaServicio
         return $evaluacion;
     }
 
-    // ------------------------------------------------------------------
-    // CU-13 Modificar reserva
-    // ------------------------------------------------------------------
     public static function modificar(int $idReserva, array $d): void
     {
         $reserva = self::obtener($idReserva);
@@ -214,7 +189,6 @@ final class ReservaServicio
                 if ($personas > $capacidad) {
                     throw ExcepcionValidacion::campo('cantidad_personas', "Las habitaciones elegidas admiten hasta $capacidad persona(s).");
                 }
-                // Se reemplaza el detalle completo: evita estados intermedios que choquen con el disparador
                 BaseDatos::consulta('DELETE FROM detalle_reserva WHERE id_reserva = ?', [$idReserva]);
                 BaseDatos::actualizar('reserva', [
                     'fecha_ingreso'      => $ingreso,
@@ -233,9 +207,6 @@ final class ReservaServicio
         }
     }
 
-    // ------------------------------------------------------------------
-    // CU-14 Cancelar reserva
-    // ------------------------------------------------------------------
     public static function cancelar(int $idReserva, string $tipo, string $descripcion): void
     {
         $reserva = self::obtener($idReserva);
@@ -250,7 +221,6 @@ final class ReservaServicio
             throw ExcepcionValidacion::campo('descripcion', 'Describa el motivo de la cancelación (mínimo 5 caracteres).');
         }
         BaseDatos::transaccion(function () use ($idReserva, $tipo, $descripcion, $reserva) {
-            // El disparador trg_cancelacion_reserva cambia la reserva a CANCELADA
             BaseDatos::insertar('cancelacion', [
                 'id_reserva'  => $idReserva,
                 'tipo_motivo' => $tipo,
@@ -271,9 +241,6 @@ final class ReservaServicio
         BitacoraServicio::registrar('Reservas', 'Confirmar reserva', "Reserva {$reserva['codigo']} confirmada");
     }
 
-    // ------------------------------------------------------------------
-    // CU-15 Registrar check-in
-    // ------------------------------------------------------------------
     public static function checkin(int $idReserva, array $asignaciones = [], ?string $observaciones = null): void
     {
         $reserva = self::obtener($idReserva);
@@ -324,9 +291,6 @@ final class ReservaServicio
         }
     }
 
-    // ------------------------------------------------------------------
-    // CU-16 Registrar check-out (cobro, factura y liberación automática)
-    // ------------------------------------------------------------------
     public static function checkout(int $idReserva, array $d): int
     {
         $reserva = self::obtener($idReserva);
@@ -358,7 +322,6 @@ final class ReservaServicio
                 self::insertarPago($idReserva, $saldoHospedaje, $idMetodo, 'HOSPEDAJE', $d['referencia'] ?? null);
             }
             if ($cargos > 0) {
-                // Los cargos del check-out quedan como un consumo de la estadía
                 BaseDatos::insertar('consumo', [
                     'id_reserva'      => $idReserva,
                     'concepto'        => mb_substr($concepto ?: 'Consumos de la estadía', 0, 120),
@@ -380,21 +343,15 @@ final class ReservaServicio
             foreach (BaseDatos::filas('SELECT id_habitacion FROM detalle_reserva WHERE id_reserva = ? AND id_habitacion IS NOT NULL', [$idReserva]) as $h) {
                 HabitacionServicio::cambiarEstado((int) $h['id_habitacion'], $destino, "Check-out de la reserva {$reserva['codigo']}", true);
             }
-            // CU-16: factura con NIT/CI y razón social (procedimiento sp_emitir_factura)
             $factura = FacturaServicio::emitir($idReserva, (string) ($d['nit_ci'] ?? $reserva['nro_documento']), (string) ($d['razon_social'] ?? $reserva['huesped']));
             BitacoraServicio::registrar('Reservas', 'Check-out', "Salida de {$reserva['huesped']} · reserva {$reserva['codigo']} · factura {$factura['numero']}");
             return (int) $factura['id_factura'];
         });
     }
 
-    // ------------------------------------------------------------------
-    // Pagos, asignación de habitación y no-show
-    // ------------------------------------------------------------------
     public static function registrarPago(int $idReserva, float $monto, int $idMetodo, string $concepto, ?string $referencia): int
     {
         self::obtener($idReserva);
-        // Las validaciones (estado, saldo, referencia) las hace sp_registrar_pago;
-        // la bitácora del pago la escribe el disparador trg_pago_bitacora.
         return self::insertarPago($idReserva, $monto, $idMetodo, $concepto, $referencia);
     }
 
@@ -455,10 +412,6 @@ final class ReservaServicio
         BitacoraServicio::registrar('Reservas', 'Marcar no-show', "Reserva {$reserva['codigo']}: el huésped no se presentó");
     }
 
-    /**
-     * CU-15 flujo 1a: las reservas cuyo día de ingreso terminó sin check-in pasan
-     * automáticamente a NO_SHOW. Se ejecuta al cargar el dashboard y la recepción.
-     */
     public static function procesarNoShowVencidos(): int
     {
         $cantidad = BaseDatos::consulta(
@@ -471,9 +424,6 @@ final class ReservaServicio
         return $cantidad;
     }
 
-    // ------------------------------------------------------------------
-    // Consultas
-    // ------------------------------------------------------------------
     public static function obtener(int $idReserva): array
     {
         $r = BaseDatos::fila(
@@ -497,7 +447,6 @@ final class ReservaServicio
     public static function detalle(int $idReserva): array
     {
         return BaseDatos::filas(
-            // noches y precio por noche se calculan (no se guardan: 3FN)
             'SELECT d.*, DATEDIFF(r.fecha_salida, r.fecha_ingreso) AS noches,
                     ROUND(d.subtotal / DATEDIFF(r.fecha_salida, r.fecha_ingreso), 2) AS precio_noche,
                     h.numero, h.piso, h.estado AS estado_habitacion, c.nombre AS categoria, c.capacidad
@@ -537,7 +486,6 @@ final class ReservaServicio
         return $valor === '' ? null : mb_substr($valor, 0, 1000);
     }
 
-    /** Convierte el rechazo del disparador anti-traslape en un mensaje para el usuario. */
     private static function traducirError(PDOException $e): \Throwable
     {
         if (str_contains($e->getMessage(), 'HABITACION_NO_DISPONIBLE') || ($e->errorInfo[0] ?? '') === '45000') {

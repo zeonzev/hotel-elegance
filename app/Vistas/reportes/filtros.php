@@ -1,8 +1,4 @@
 <?php
-/**
- * Barra de periodo y exportación común a los tres reportes.
- * $ruta, $desde, $hasta, $imprimir
- */
 $rangos = \App\Servicios\ReporteServicio::rangos();
 $params = ['desde' => $desde, 'hasta' => $hasta];
 ?>

@@ -1,8 +1,4 @@
 <?php
-/**
- * Arranque de la aplicación: autocarga PSR-4 propia, zona horaria y helpers.
- * No requiere Composer: el espacio de nombres App\ se resuelve contra app/.
- */
 
 declare(strict_types=1);
 

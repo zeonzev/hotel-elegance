@@ -9,17 +9,6 @@ use App\Core\BaseDatos;
 use App\Core\ExcepcionValidacion;
 use DateTimeImmutable;
 
-/**
- * Estimación de demanda y tarifa referencial (Sprint 6, CU-21).
- *
- *   ocupación histórica  Ō = promedio de ocupación de las mismas fechas (±3 días)
- *                           del año anterior para la categoría
- *   factor               f = 1 + α · (Ō − meta), acotado entre [f_min, f_max]
- *   tarifa sugerida        = tarifa base × f   (redondeada a Bs 10)
- *
- * Si no hay suficientes datos (menos de 3 noches de muestra) se sugiere la
- * tarifa base (flujo 2a).
- */
 final class DemandaServicio
 {
     public static function parametros(): array
@@ -33,7 +22,6 @@ final class DemandaServicio
         ];
     }
 
-    /** Factor de ajuste puro (probado en tests/): f = 1 + α(Ō − meta), acotado. */
     public static function factor(float $ocupacion, float $meta, float $alfa, float $minimo, float $maximo): float
     {
         return round(min($maximo, max($minimo, 1 + $alfa * ($ocupacion - $meta))), 3);
@@ -44,7 +32,6 @@ final class DemandaServicio
         return round($monto / 10) * 10;
     }
 
-    /** Ocupación promedio de fechas similares (mismo periodo del año anterior ± ventana). */
     public static function ocupacionHistorica(string $desde, string $hasta, int $idCategoria): array
     {
         $p = self::parametros();
@@ -60,7 +47,6 @@ final class DemandaServicio
             return ['promedio' => null, 'dias' => 0, 'serie' => [], 'desde' => $inicio->format('Y-m-d'), 'hasta' => $fin->format('Y-m-d')];
         }
         $serie = DisponibilidadServicio::ocupacionPorNoche($inicio->format('Y-m-d'), $fin->format('Y-m-d'), $habitaciones, $idCategoria);
-        // Sin ninguna reserva registrada en el periodo no hay historial válido
         $conDatos = (int) BaseDatos::valor(
             'SELECT COUNT(*) FROM reserva WHERE fecha_ingreso <= :h AND fecha_salida > :d',
             ['h' => $fin->format('Y-m-d'), 'd' => $inicio->format('Y-m-d')]
@@ -78,7 +64,6 @@ final class DemandaServicio
         ];
     }
 
-    /** CU-21: calcula la tarifa sugerida para una categoría y un rango de fechas. */
     public static function sugerir(string $desde, string $hasta, int $idCategoria, bool $guardar = true): array
     {
         if ($hasta < $desde) {
@@ -97,7 +82,6 @@ final class DemandaServicio
         $factor = $suficiente ? self::factor($ocupacion, $p['meta'], $p['alfa'], $p['minimo'], $p['maximo']) : 1.0;
         $sugerida = self::redondear($base * $factor);
 
-        // Ocupación ya reservada para las fechas objetivo (demanda "en libros")
         $habitaciones = (int) BaseDatos::valor('SELECT COUNT(*) FROM habitacion WHERE id_categoria = ?', [$idCategoria]);
         $reservada = DisponibilidadServicio::ocupacionPorNoche($desde, $hasta, max(1, $habitaciones), $idCategoria);
         $pctReservada = count($reservada) ? array_sum(array_column($reservada, 'porcentaje')) / count($reservada) : 0;
@@ -120,7 +104,6 @@ final class DemandaServicio
         return $resultado;
     }
 
-    /** Aplica la sugerencia creando una temporada especial con ese precio. */
     public static function aplicar(int $idSugerencia, string $nombre, ?float $precio = null): int
     {
         return BaseDatos::transaccion(function () use ($idSugerencia, $nombre, $precio) {
@@ -137,7 +120,6 @@ final class DemandaServicio
                 'fecha_inicio' => $s['fecha_desde'], 'fecha_fin' => $s['fecha_hasta'],
                 'descripcion' => 'Creada desde la tarifa referencial sugerida (CU-21).', 'color' => '#9C4F8E',
             ]);
-            // Las demás categorías conservan su tarifa vigente en ese rango
             foreach (BaseDatos::filas('SELECT id_categoria FROM categoria_habitacion') as $c) {
                 $idC = (int) $c['id_categoria'];
                 $valor = $idC === (int) $s['id_categoria'] ? $precioFinal : TarifaServicio::precioNoche($idC, $s['fecha_desde'])['precio'];
@@ -149,10 +131,6 @@ final class DemandaServicio
         });
     }
 
-    /**
-     * Mapa de demanda de los próximos días: ocupación ya reservada vs. ocupación
-     * histórica de la misma fecha del año anterior, y la temporada vigente.
-     */
     public static function mapa(int $dias = 42): array
     {
         $desde = date('Y-m-d');
@@ -180,7 +158,6 @@ final class DemandaServicio
         return $mapa;
     }
 
-    /** Ocupación mensual de los últimos 12 meses (para el gráfico de demanda). */
     public static function ocupacionMensual(int $meses = 12): array
     {
         $capacidad = DisponibilidadServicio::totalHabitaciones();

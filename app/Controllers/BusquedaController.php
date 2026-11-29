@@ -8,10 +8,6 @@ use App\Core\Autenticacion;
 use App\Core\BaseDatos;
 use App\Core\Respuesta;
 
-/**
- * Búsqueda global (barra superior y Ctrl + K): huéspedes, reservas y habitaciones,
- * respetando los permisos del rol.
- */
 final class BusquedaController extends Controlador
 {
     public function index(): Respuesta

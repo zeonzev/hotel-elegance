@@ -12,10 +12,6 @@ use App\Servicios\ExportadorServicio;
 use App\Servicios\ReporteServicio;
 use DateTimeImmutable;
 
-/**
- * Sprint 7 · Reportes para la gerencia, con filtros por periodo y exportación
- * a CSV, Excel (.xlsx) e impresión / PDF.
- */
 final class ReporteController extends Controlador
 {
     public function index(): Respuesta
@@ -32,7 +28,6 @@ final class ReporteController extends Controlador
         ]);
     }
 
-    /** CU-22 Generar reporte de ocupación. */
     public function ocupacion(): Respuesta
     {
         [$desde, $hasta] = $this->periodo();
@@ -55,7 +50,6 @@ final class ReporteController extends Controlador
         return $this->vista('reportes/ocupacion', ['titulo' => 'Reporte de ocupación', 'desde' => $desde, 'hasta' => $hasta, 'd' => $datos, 'imprimir' => $formato === 'imprimir'], $formato === 'imprimir' ? 'impresion' : 'panel');
     }
 
-    /** CU-23 Generar reporte de ingresos. */
     public function ingresos(): Respuesta
     {
         [$desde, $hasta] = $this->periodo();
@@ -80,7 +74,6 @@ final class ReporteController extends Controlador
         return $this->vista('reportes/ingresos', ['titulo' => 'Reporte de ingresos', 'desde' => $desde, 'hasta' => $hasta, 'd' => $datos, 'imprimir' => $formato === 'imprimir'], $formato === 'imprimir' ? 'impresion' : 'panel');
     }
 
-    /** CU-24 Generar reporte de cancelaciones. */
     public function cancelaciones(): Respuesta
     {
         [$desde, $hasta] = $this->periodo();
@@ -103,7 +96,6 @@ final class ReporteController extends Controlador
         return $this->vista('reportes/cancelaciones', ['titulo' => 'Reporte de cancelaciones', 'desde' => $desde, 'hasta' => $hasta, 'd' => $datos, 'imprimir' => $formato === 'imprimir'], $formato === 'imprimir' ? 'impresion' : 'panel');
     }
 
-    /** Reporte de procedencia de los huéspedes (países y ciudades de origen). */
     public function procedencia(): Respuesta
     {
         [$desde, $hasta] = $this->periodo();
@@ -127,7 +119,6 @@ final class ReporteController extends Controlador
         return $this->vista('reportes/procedencia', ['titulo' => 'Procedencia de los huéspedes', 'desde' => $desde, 'hasta' => $hasta, 'd' => $datos, 'imprimir' => $formato === 'imprimir'], $formato === 'imprimir' ? 'impresion' : 'panel');
     }
 
-    /** Periodo del reporte (por defecto, los últimos 3 meses). */
     private function periodo(): array
     {
         $rangos = ReporteServicio::rangos();

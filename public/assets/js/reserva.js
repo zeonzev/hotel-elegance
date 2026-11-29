@@ -34,9 +34,6 @@
     });
   }
 
-  // --------------------------------------------------------------
-  // 1. Disponibilidad
-  // --------------------------------------------------------------
   async function consultar() {
     $('#error-fechas').textContent = '';
     if (!ingreso.value || !salida.value) return;
@@ -119,9 +116,6 @@
       </div>`;
   }
 
-  // --------------------------------------------------------------
-  // 2. Resumen
-  // --------------------------------------------------------------
   function resumen() {
     $('#r-fechas').textContent = ingreso.value && salida.value ? `${fechaTexto(ingreso.value)} → ${fechaTexto(salida.value)}` : '—';
     $('#r-noches').textContent = datos ? datos.noches : '—';
@@ -156,9 +150,6 @@
     resumen();
   });
 
-  // --------------------------------------------------------------
-  // 3. Huésped
-  // --------------------------------------------------------------
   function pintarHuesped() {
     const caja = $('#huesped-seleccionado');
     if (!huesped) {
@@ -225,9 +216,6 @@
     }
   });
 
-  // --------------------------------------------------------------
-  // 4. Confirmación y envío
-  // --------------------------------------------------------------
   $$('[data-seg]').forEach((b) => b.parentElement.querySelector('input').addEventListener('change', () => {
     $$('[data-seg]').forEach((x) => x.classList.toggle('active', x.parentElement.querySelector('input').checked));
   }));

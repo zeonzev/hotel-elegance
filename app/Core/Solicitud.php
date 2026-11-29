@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/**
- * Representa la petición HTTP actual y calcula la ruta y la URL base de forma
- * dinámica, para que el sistema funcione en cualquier subcarpeta de htdocs,
- * con o sin mod_rewrite.
- */
 final class Solicitud
 {
     private static ?string $base = null;
@@ -38,7 +33,6 @@ final class Solicitud
         return new self($metodo, self::rutaActual(), $_GET, $cuerpo, $_SERVER);
     }
 
-    /** Ruta de la aplicación sin la carpeta base: /panel/reservas */
     public static function rutaActual(): string
     {
         $uri = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
@@ -56,7 +50,6 @@ final class Solicitud
         return $uri;
     }
 
-    /** Carpeta del proyecto vista desde el navegador, p. ej. "/hotel-elegance". */
     public static function base(): string
     {
         if (self::$base === null) {
@@ -72,7 +65,6 @@ final class Solicitud
         return self::$base;
     }
 
-    /** true si Apache reescribe las URL (.htaccess con mod_rewrite activo). */
     public static function conReescritura(): bool
     {
         if (self::$reescritura === null) {
@@ -115,7 +107,6 @@ final class Solicitud
         return is_string($valor) ? trim($valor) : $valor;
     }
 
-    /** Todos los datos enviados (cuerpo + query string), con espacios recortados. */
     public function todo(): array
     {
         $datos = array_merge($this->consulta, $this->cuerpo);

@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/**
- * Paginación simple basada en LIMIT/OFFSET que conserva los filtros de la URL.
- */
 final class Paginador
 {
     public readonly int $pagina;
@@ -37,7 +34,6 @@ final class Paginador
         return url(Solicitud::rutaActual()) . '?' . http_build_query($parametros);
     }
 
-    /** Páginas a mostrar, con «…» para saltos largos. */
     public function ventana(): array
     {
         $paginas = [];

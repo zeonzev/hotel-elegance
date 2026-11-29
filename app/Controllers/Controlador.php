@@ -13,9 +13,6 @@ use App\Core\Validador;
 use App\Core\Vista;
 use App\Servicios\BitacoraServicio;
 
-/**
- * Controlador base con utilidades comunes a todos los módulos.
- */
 abstract class Controlador
 {
     public function __construct(protected Solicitud $solicitud)

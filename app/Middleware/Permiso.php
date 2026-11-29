@@ -9,7 +9,6 @@ use App\Core\ExcepcionHttp;
 use App\Core\Respuesta;
 use App\Core\Solicitud;
 
-/** Control de acceso por rol en el servidor: «permiso:reservas.gestionar». */
 final class Permiso implements Middleware
 {
     public function manejar(Solicitud $solicitud, callable $siguiente, ?string $argumento = null): Respuesta

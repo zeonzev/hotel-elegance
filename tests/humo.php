@@ -1,10 +1,4 @@
 <?php
-/**
- * Prueba de humo: recorre las rutas GET del panel con cada rol y verifica
- * que no haya errores 500 ni avisos de PHP en el HTML.
- *
- * Uso:  C:\xampp\php\php.exe tests\humo.php [http://localhost/hotel-elegance]
- */
 
 declare(strict_types=1);
 

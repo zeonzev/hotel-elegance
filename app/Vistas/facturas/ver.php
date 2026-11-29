@@ -1,11 +1,3 @@
-<?php
-/**
- * Factura imprimible (CU-16).
- * @var \App\Core\Vista $this
- * @var array $f factura (vw_factura + detalle)
- * @var array $r reserva
- */
-?>
 <div class="documento">
     <?= $this->parcial('parciales/membrete') ?>
     <?php if ($f['estado'] === 'ANULADA'): ?>

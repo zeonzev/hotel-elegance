@@ -6,12 +6,6 @@ namespace App\Core;
 
 use RuntimeException;
 
-/**
- * Motor de plantillas PHP nativo: la vista se renderiza primero y su HTML se
- * inserta en el layout. Las vistas pueden definir secciones (p. ej. «scripts»).
- *
- *   <?php $this->seccion('scripts') ?> <script>...</script> <?php $this->fin() ?>
- */
 final class Vista
 {
     private array $secciones = [];
@@ -31,7 +25,6 @@ final class Vista
         return $motor->incluir('layouts/' . $layout, $datos + ['contenido' => $contenido]);
     }
 
-    /** Renderiza un parcial dentro de otra vista: $this->parcial('parciales/paginacion', [...]) */
     public function parcial(string $vista, array $datos = []): string
     {
         return $this->incluir($vista, $datos + $this->datosGlobales);

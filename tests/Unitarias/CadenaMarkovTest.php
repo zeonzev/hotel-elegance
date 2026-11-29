@@ -9,11 +9,6 @@ use App\Servicios\MarkovServicio;
 use App\Servicios\ModeloDecision;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Pruebas de Investigación Operativa II: Cadenas de Markov del ciclo de una reserva
- * y criterios de Teoría de Decisiones. Se comprueban con los números de los aportes
- * entregados (Hito 3 y Segundo Aporte).
- */
 final class CadenaMarkovTest extends TestCase
 {
     public function testCadaFilaDeLaMatrizSumaUno(): void

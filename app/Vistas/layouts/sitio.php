@@ -3,7 +3,7 @@
 use App\Core\Sesion;
 
 $ruta = \App\Core\Solicitud::rutaActual();
-$transparente = true; // todas las páginas públicas empiezan con una cabecera oscura
+$transparente = true;
 $menu = [['/', 'Inicio'], ['/habitaciones', 'Habitaciones'], ['/#servicios', 'Servicios'], ['/#la-paz', 'La Paz'], ['/contacto', 'Contacto']];
 ?>
 <!doctype html>
@@ -94,7 +94,7 @@ $menu = [['/', 'Inicio'], ['/habitaciones', 'Habitaciones'], ['/#servicios', 'Se
         }, { threshold: 0.12 }) : null;
         var revelables = document.querySelectorAll('.revelar');
         revelables.forEach(function (el) { observador ? observador.observe(el) : el.classList.add('visible'); });
-        // Respaldo: nada queda oculto si el navegador no reporta el desplazamiento (impresión, capturas)
+        // por si el navegador no informa el scroll
         setTimeout(function () { revelables.forEach(function (el) { el.classList.add('visible'); }); }, 2500);
     })();
     </script>

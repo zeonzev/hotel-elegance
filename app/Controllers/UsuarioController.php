@@ -11,9 +11,6 @@ use App\Core\Sesion;
 use App\Repositorios\EmpleadoRepositorio;
 use App\Servicios\CuentaServicio;
 
-/**
- * Sprint 1 · CU-02 Crear cuenta de usuario y CU-03 Asignar rol.
- */
 final class UsuarioController extends Controlador
 {
     public function index(): Respuesta
@@ -71,10 +68,6 @@ final class UsuarioController extends Controlador
         return $this->volver($actual === 'INACTIVO' ? 'Cuenta habilitada.' : 'Cuenta deshabilitada.');
     }
 
-    /**
-     * Elimina una cuenta creada por error. Una cuenta que ya ingresó al sistema
-     * no se elimina (su historial queda en reservas y bitácora): se deshabilita.
-     */
     public function eliminar(string $id): Respuesta
     {
         $u = BaseDatos::fila('SELECT * FROM usuario WHERE id_usuario = ?', [(int) $id]) ?? throw new \App\Core\ExcepcionHttp(404);

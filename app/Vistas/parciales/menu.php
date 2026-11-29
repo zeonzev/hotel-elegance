@@ -1,8 +1,4 @@
 <?php
-/**
- * Menú lateral construido a partir de la matriz de permisos: cada rol sólo ve
- * las opciones que puede usar (la restricción real está en el servidor).
- */
 $grupos = [
     'Operación' => [
         ['/panel', 'bi-grid-1x2', 'Dashboard', 'dashboard.ver', null, true],

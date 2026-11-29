@@ -12,9 +12,6 @@ use App\Servicios\BitacoraServicio;
 use App\Servicios\CuentaServicio;
 use App\Servicios\ReservaServicio;
 
-/**
- * Sprint 1 · CU-04 Iniciar sesión, cierre de sesión y cambio obligatorio de contraseña.
- */
 final class AutenticacionController extends Controlador
 {
     public function formulario(): Respuesta

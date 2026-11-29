@@ -9,9 +9,6 @@ use App\Core\BaseDatos;
 use App\Core\Paginador;
 use Throwable;
 
-/**
- * Auditoría de acciones importantes (quién, qué, cuándo y desde dónde).
- */
 final class BitacoraServicio
 {
     public static function registrar(string $modulo, string $accion, string $descripcion = '', ?string $ip = null, ?int $idUsuario = null): void
@@ -25,7 +22,6 @@ final class BitacoraServicio
                 'ip'          => $ip ?? ($_SERVER['REMOTE_ADDR'] ?? 'CLI'),
             ]);
         } catch (Throwable) {
-            // La auditoría nunca debe interrumpir la operación principal.
         }
     }
 

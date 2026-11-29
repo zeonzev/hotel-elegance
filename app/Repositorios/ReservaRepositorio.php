@@ -7,9 +7,6 @@ namespace App\Repositorios;
 use App\Core\BaseDatos;
 use App\Core\Paginador;
 
-/**
- * Consultas de listado de la entidad Reserva.
- */
 final class ReservaRepositorio
 {
     private static function filtros(array $f): array
@@ -92,10 +89,6 @@ final class ReservaRepositorio
         );
     }
 
-    /**
-     * Reservas activas con saldo por cobrar (total + cargos − pagado > 0).
-     * $vista: 'todas' | 'alojados' (en curso) | 'sin_anticipo' (llegan en 7 días sin ningún pago).
-     */
     public static function saldosPendientes(string $vista = 'todas'): array
     {
         $filtro = match ($vista) {
@@ -103,7 +96,6 @@ final class ReservaRepositorio
             'sin_anticipo' => "AND r.estado IN ('PENDIENTE', 'CONFIRMADA') AND r.fecha_ingreso <= CURDATE() + INTERVAL 7 DAY HAVING pagado = 0",
             default => '',
         };
-        // HAVING sólo aplica a la vista «sin_anticipo»; en las demás se filtra el saldo en PHP
         $filas = BaseDatos::filas(
             "SELECT r.id_reserva, r.codigo, r.estado, r.fecha_ingreso, r.fecha_salida, r.monto_total, r.cargos_extra, r.es_sobreventa,
                     CONCAT(h.nombres, ' ', h.apellidos) AS huesped, h.telefono, h.correo, c.nombre AS canal,

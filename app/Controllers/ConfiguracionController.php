@@ -7,9 +7,6 @@ namespace App\Controllers;
 use App\Core\BaseDatos;
 use App\Core\Respuesta;
 
-/**
- * Datos generales del hotel y parámetros de operación.
- */
 final class ConfiguracionController extends Controlador
 {
     private const CAMPOS = [

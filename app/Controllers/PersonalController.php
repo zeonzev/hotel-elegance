@@ -10,9 +10,6 @@ use App\Core\ExcepcionValidacion;
 use App\Core\Respuesta;
 use App\Repositorios\EmpleadoRepositorio;
 
-/**
- * Sprint 1 · CU-01 Registrar personal.
- */
 final class PersonalController extends Controlador
 {
     public function index(): Respuesta
@@ -72,7 +69,6 @@ final class PersonalController extends Controlador
         return $this->volver($nuevo === 'ACTIVO' ? 'Empleado reactivado.' : 'Empleado dado de baja; su cuenta quedó deshabilitada.');
     }
 
-    /** Elimina a un empleado registrado por error. Si tiene cuenta de usuario se debe dar de baja. */
     public function eliminar(string $id): Respuesta
     {
         $empleado = EmpleadoRepositorio::buscar((int) $id) ?? throw new ExcepcionHttp(404);
@@ -84,7 +80,6 @@ final class PersonalController extends Controlador
         return $this->redirigir('/panel/personal', 'Empleado eliminado.');
     }
 
-    /** CU-01 pasos 3-4: campos obligatorios y CI / correo no repetidos (flujos 4a y 4b). */
     private function datosValidados(int $excluir): array
     {
         $d = $this->validar([

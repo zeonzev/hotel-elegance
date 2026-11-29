@@ -10,10 +10,6 @@ use App\Servicios\ExportadorServicio;
 use App\Servicios\FacturaServicio;
 use App\Servicios\ReservaServicio;
 
-/**
- * Gestión de pagos y facturas: listado de pagos con totales por método,
- * listado de facturas, impresión, emisión y anulación.
- */
 final class FacturaController extends Controlador
 {
     public function pagos(): Respuesta
@@ -42,7 +38,6 @@ final class FacturaController extends Controlador
         ]);
     }
 
-    /** Factura imprimible. */
     public function ver(string $id): Respuesta
     {
         $factura = FacturaServicio::obtener((int) $id);
@@ -51,7 +46,6 @@ final class FacturaController extends Controlador
         ], 'impresion');
     }
 
-    /** Emite la factura de una reserva finalizada (por ejemplo, después de anular una con error). */
     public function emitir(string $idReserva): Respuesta
     {
         $d = $this->validar(['nit_ci' => 'requerido|max:20', 'razon_social' => 'requerido|max:120'], ['nit_ci' => 'NIT o CI', 'razon_social' => 'razón social']);
@@ -65,14 +59,12 @@ final class FacturaController extends Controlador
         return $this->volver("Factura {$f['numero']} anulada. Puede emitir una nueva desde la reserva.", 'aviso');
     }
 
-    /** Elimina un pago registrado por error (sp_eliminar_pago; los disparadores lo validan y auditan). */
     public function eliminarPago(string $id): Respuesta
     {
         FacturaServicio::eliminarPago((int) $id);
         return $this->volver('Pago eliminado. Quedó registrado en la bitácora.', 'aviso');
     }
 
-    /** Filtros de la petición con el mes actual como rango por defecto. */
     private function filtros(array $campos): array
     {
         $f = $this->solicitud->solo(array_merge($campos, ['desde', 'hasta']));

@@ -12,10 +12,6 @@ use App\Core\Respuesta;
 use App\Core\Sesion;
 use App\Repositorios\HuespedRepositorio;
 
-/**
- * Sprint 2 · Gestión de huéspedes: CU-05 Registrar huésped, CU-06 Modificar
- * datos de huésped y CU-07 Consultar historial de huéspedes.
- */
 final class HuespedController extends Controlador
 {
     public function index(): Respuesta
@@ -48,7 +44,6 @@ final class HuespedController extends Controlador
             $d = HuespedRepositorio::validar($this->solicitud->todo());
         } catch (ExcepcionValidacion $e) {
             if ($e->existente) {
-                // CU-05 flujo 3a: se muestran los datos del huésped existente para usarlo
                 Sesion::flash('aviso', $e->getMessage());
                 return $this->redirigir('/panel/huespedes/' . $e->existente['id_huesped']);
             }
@@ -90,8 +85,6 @@ final class HuespedController extends Controlador
         return $this->redirigir('/panel/huespedes/' . $id, 'Datos del huésped actualizados.');
     }
 
-    /** API para el asistente de reservas: búsqueda por documento o nombre. */
-    /** Elimina un huésped registrado por error (procedimiento sp_eliminar_huesped: solo sin reservas). */
     public function eliminar(string $id): Respuesta
     {
         $huesped = HuespedRepositorio::buscar((int) $id) ?? throw new ExcepcionHttp(404);
@@ -105,7 +98,6 @@ final class HuespedController extends Controlador
         return $this->json(['ok' => true, 'huespedes' => mb_strlen($q) >= 2 ? HuespedRepositorio::buscarTexto($q) : []]);
     }
 
-    /** API: registro rápido desde el asistente de reserva (CU-05 «extend» CU-11). */
     public function guardarRapido(): Respuesta
     {
         try {

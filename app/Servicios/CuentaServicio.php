@@ -10,13 +10,8 @@ use App\Core\Configuracion;
 use App\Core\ExcepcionValidacion;
 use App\Core\Validador;
 
-/**
- * Sprint 1 · Sesiones: CU-02 Crear cuenta de usuario, CU-03 Asignar rol,
- * CU-04 Iniciar sesión (con bloqueo tras 5 intentos) y cambio de contraseña.
- */
 final class CuentaServicio
 {
-    /** CU-04 Iniciar sesión. Devuelve el usuario o lanza un error con mensaje genérico. */
     public static function iniciarSesion(string $nombreUsuario, string $clave, string $ip): array
     {
         $generico = 'Usuario o contraseña incorrectos.';
@@ -60,7 +55,6 @@ final class CuentaServicio
         return $usuario;
     }
 
-    /** CU-02 paso 2: nombre de usuario a partir de los nombres (flujo 2a: agrega un número si existe). */
     public static function proponerNombreUsuario(string $nombres, string $apellidos): string
     {
         $limpiar = static function (string $t): string {
@@ -78,13 +72,11 @@ final class CuentaServicio
         return $candidato;
     }
 
-    /** Contraseña por defecto que cumple la política (mayúscula, minúscula, número y símbolo). */
     public static function generarClave(): string
     {
         return 'Hotel' . random_int(1000, 9999) . '*';
     }
 
-    /** CU-02 Crear cuenta de usuario «include» CU-03 Asignar rol. */
     public static function crearCuenta(int $idEmpleado, int $idRol): array
     {
         $empleado = BaseDatos::fila('SELECT * FROM empleado WHERE id_empleado = ?', [$idEmpleado]);
@@ -113,7 +105,6 @@ final class CuentaServicio
         return ['id_usuario' => $id, 'nombre_usuario' => $nombreUsuario, 'clave' => $clave, 'empleado' => $empleado['nombres'] . ' ' . $empleado['apellidos'], 'rol' => $rol];
     }
 
-    /** CU-03 Asignar rol. Flujo 3a: un administrador no puede quitarse su propio rol. */
     public static function asignarRol(int $idUsuario, int $idRol): void
     {
         self::validarRol($idRol);
@@ -172,7 +163,6 @@ final class CuentaServicio
         BitacoraServicio::registrar('Sesiones', $estado === 'ACTIVO' ? 'Habilitar cuenta' : 'Deshabilitar cuenta', 'Cuenta #' . $idUsuario);
     }
 
-    /** Cambio de contraseña (primer ingreso o desde el perfil). */
     public static function cambiarContrasena(int $idUsuario, string $actual, string $nueva, string $confirmacion): void
     {
         $hash = (string) BaseDatos::valor('SELECT contrasena_hash FROM usuario WHERE id_usuario = ?', [$idUsuario]);

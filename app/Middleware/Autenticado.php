@@ -10,10 +10,6 @@ use App\Core\Respuesta;
 use App\Core\Sesion;
 use App\Core\Solicitud;
 
-/**
- * Exige sesión iniciada (CU-04), cierra sesiones inactivas y obliga a cambiar
- * la contraseña por defecto en el primer ingreso (CU-04, flujo 3a).
- */
 final class Autenticado implements Middleware
 {
     public function manejar(Solicitud $solicitud, callable $siguiente, ?string $argumento = null): Respuesta

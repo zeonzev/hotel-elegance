@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/**
- * Protección contra Cross-Site Request Forgery con un token por sesión.
- */
 final class Csrf
 {
     public static function token(): string

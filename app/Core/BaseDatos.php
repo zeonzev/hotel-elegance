@@ -8,9 +8,6 @@ use PDO;
 use PDOStatement;
 use Throwable;
 
-/**
- * Conexión única PDO a MySQL/MariaDB con consultas preparadas.
- */
 final class BaseDatos
 {
     private static ?PDO $pdo = null;
@@ -44,7 +41,6 @@ final class BaseDatos
         return $pdo;
     }
 
-    /** Reemplaza la conexión (pruebas e instalador). */
     public static function usar(?PDO $pdo): void
     {
         self::$pdo = $pdo;
@@ -107,12 +103,6 @@ final class BaseDatos
         return self::consulta("UPDATE $tabla SET $asignaciones WHERE $donde", $valores + $parametros)->rowCount();
     }
 
-    /**
-     * Ejecuta un procedimiento almacenado (CALL) y devuelve las filas de su
-     * primer resultado. Los errores de negocio que el procedimiento lanza con
-     * SIGNAL SQLSTATE '45000' se convierten en un error de validación para el
-     * usuario, asociado al campo indicado.
-     */
     public static function llamar(string $procedimiento, array $parametros = [], string $campo = 'general'): array
     {
         if (!preg_match('/^sp_[a-z_]+$/', $procedimiento)) {
@@ -122,7 +112,6 @@ final class BaseDatos
         try {
             $sentencia = self::consulta("CALL $procedimiento($marcas)", array_values($parametros));
             $filas = $sentencia->columnCount() > 0 ? $sentencia->fetchAll() : [];
-            // Un CALL devuelve además un resultado de estado: se consumen todos
             while ($sentencia->nextRowset()) {
             }
             $sentencia->closeCursor();
@@ -135,10 +124,6 @@ final class BaseDatos
         }
     }
 
-    /**
-     * Ejecuta la función dentro de una transacción. Si ya hay una transacción
-     * abierta (por ejemplo en las pruebas), sólo ejecuta la función.
-     */
     public static function transaccion(callable $funcion): mixed
     {
         $pdo = self::conexion();

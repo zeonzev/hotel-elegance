@@ -7,10 +7,6 @@ namespace Pruebas;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Pruebas de las funciones de formato de app/helpers.php: montos en bolivianos,
- * números, fechas en español, cálculo de noches e iniciales de los avatares.
- */
 final class FormatoTest extends TestCase
 {
     public function testBsFormateaMontoConSeparadoresBolivianos(): void
@@ -43,7 +39,6 @@ final class FormatoTest extends TestCase
         $this->assertSame('90,0 %', porcentaje(90));
     }
 
-    /** @return array<string, array{string, string, string}> */
     public static function estilosDeFecha(): array
     {
         return [

@@ -8,9 +8,6 @@ use App\Core\Autenticacion;
 use App\Core\BaseDatos;
 use Throwable;
 
-/**
- * Contadores del menú lateral y de la campana de notificaciones.
- */
 final class PanelServicio
 {
     private static ?array $cache = null;

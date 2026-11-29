@@ -9,9 +9,6 @@ use App\Core\ExcepcionValidacion;
 use App\Core\Paginador;
 use App\Core\Validador;
 
-/**
- * Entidad Huesped (paquete Gestión de Huéspedes).
- */
 final class HuespedRepositorio
 {
     public const REGLAS = [
@@ -80,7 +77,6 @@ final class HuespedRepositorio
         return BaseDatos::fila('SELECT * FROM vw_huesped WHERE id_tipo_documento = ? AND nro_documento = ?', [$tipo, strtoupper(trim($nro))]);
     }
 
-    /** Búsqueda rápida por documento o nombre (CU-06 paso 1, asistente de reserva). */
     public static function buscarTexto(string $q, int $limite = 8): array
     {
         $like = '%' . trim($q) . '%';
@@ -94,7 +90,6 @@ final class HuespedRepositorio
         );
     }
 
-    /** CU-07: historial de reservas y estadías desde la vista vw_historial_huesped. */
     public static function historial(int $id): array
     {
         return BaseDatos::filas('SELECT * FROM vw_historial_huesped WHERE id_huesped = ? ORDER BY fecha_ingreso DESC', [$id]);
@@ -110,10 +105,6 @@ final class HuespedRepositorio
         return BaseDatos::consulta('SELECT nacionalidad FROM vw_huesped GROUP BY nacionalidad ORDER BY COUNT(*) DESC')->fetchAll(\PDO::FETCH_COLUMN);
     }
 
-    /**
-     * Valida y normaliza los datos. CU-05 paso 3: el documento no puede estar registrado.
-     * Si ya existe, el error incluye el id del huésped existente (flujo 3a: usarlo).
-     */
     public static function validar(array $entrada, int $excluir = 0): array
     {
         $d = Validador::validar($entrada, self::REGLAS);
@@ -132,7 +123,6 @@ final class HuespedRepositorio
             $e->existente = $existente;
             throw $e;
         }
-        // 3FN: la nacionalidad y la ciudad se guardan como claves de pais y ciudad
         return UbicacionRepositorio::resolver($d);
     }
 

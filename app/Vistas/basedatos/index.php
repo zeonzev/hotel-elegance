@@ -9,9 +9,7 @@ echo $this->parcial('parciales/encabezado', [
     'acciones' => puede('respaldo.descargar') ? '<a class="btn btn-primary" href="' . url('/panel/base-datos/respaldo') . '"><i class="bi bi-download"></i> Descargar respaldo</a>' : '',
 ]);
 
-/** Bloque de código SQL plegable. */
 $codigo = fn (string $sql) => '<details class="codigo-sql"><summary><i class="bi bi-code-slash"></i> Ver código SQL</summary><pre>' . e(trim($sql)) . '</pre></details>';
-/** Descripción y dónde se usa. */
 $uso = fn (array $o) => ($o['descripcion'] ? '<p class="mb-1">' . e($o['descripcion']) . '</p>' : '')
     . ($o['uso'] ? '<p class="fs-sm texto-suave mb-2"><i class="bi bi-signpost-split"></i> <strong>Dónde se usa:</strong> ' . e($o['uso']) . '</p>' : '');
 ?>

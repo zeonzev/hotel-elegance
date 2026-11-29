@@ -15,10 +15,6 @@ use App\Repositorios\UbicacionRepositorio;
 use App\Servicios\DisponibilidadServicio;
 use App\Servicios\TarifaServicio;
 
-/**
- * Sitio público del hotel conectado a la misma base de datos: las solicitudes
- * de reserva y los mensajes llegan al panel de recepción.
- */
 final class SitioController extends Controlador
 {
     public function inicio(): Respuesta
@@ -125,7 +121,6 @@ final class SitioController extends Controlador
         return $this->redirigir('/contacto', '¡Gracias! Recibimos su mensaje y le responderemos a la brevedad.');
     }
 
-    /** API pública: disponibilidad por categoría (sin revelar números de habitación). */
     public function disponibilidad(): Respuesta
     {
         $ingreso = (string) $this->solicitud->consulta('ingreso', '');

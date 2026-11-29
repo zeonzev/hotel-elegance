@@ -6,10 +6,6 @@ namespace Pruebas;
 
 use App\Servicios\DisponibilidadServicio;
 
-/**
- * Pruebas con PDO de la capacidad del hotel: habitaciones que se pueden
- * vender (todas las que no están en mantenimiento).
- */
 final class CapacidadHotelTest extends PruebaBaseDatos
 {
     public function testCapacidadCoincideConLasHabitacionesFueraDeMantenimiento(): void

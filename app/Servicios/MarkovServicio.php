@@ -8,23 +8,8 @@ use App\Core\BaseDatos;
 use App\Core\ExcepcionValidacion;
 use DateTimeImmutable;
 
-/**
- * Genera la Cadena de Markov del ciclo de una reserva a partir del historial
- * guardado en la base de datos (Segundo Aporte de IO II).
- *
- * Pasos (igual que la lógica funcional del aporte):
- *   1. obtener las reservas del periodo (y de la categoría, si se filtra)
- *   2. convertir sus eventos en un estado por día (C, H, X, N, F)
- *   3. contar las transiciones n_ij entre un día y el siguiente
- *   4. calcular p_ij = n_ij / Σ n_ik y armar la matriz P
- *   5. validar que cada fila sume 1
- *   6. calcular P^n, V_n = V_0·P^n y las probabilidades de absorción
- *
- * No se agregan tablas: los eventos salen de reserva, estadia y cancelacion.
- */
 final class MarkovServicio
 {
-    /** Matriz simulada del Segundo Aporte: se usa sólo si no hay historial suficiente. */
     public const MATRIZ_DEMOSTRATIVA = [
         'C' => ['C' => 0.10, 'H' => 0.75, 'X' => 0.10, 'N' => 0.05, 'F' => 0.00],
         'H' => ['C' => 0.00, 'H' => 0.20, 'X' => 0.00, 'N' => 0.00, 'F' => 0.80],
@@ -33,13 +18,8 @@ final class MarkovServicio
         'F' => ['C' => 0.00, 'H' => 0.00, 'X' => 0.00, 'N' => 0.00, 'F' => 1.00],
     ];
 
-    /** Mínimo de transiciones desde Confirmada para confiar en los datos. */
     public const MINIMO_TRANSICIONES = 30;
 
-    /**
-     * Estado de una reserva al cierre del día $dia (fechas en formato Y-m-d).
-     * Devuelve null si la reserva todavía no existía ese día.
-     */
     public static function estadoEnDia(array $r, string $dia): ?string
     {
         if ($dia < $r['registro']) {
@@ -60,24 +40,17 @@ final class MarkovServicio
         return 'C';
     }
 
-    /**
-     * Último día cuyo estado se conoce con seguridad. Si la reserva sigue abierta
-     * (todavía no llegó o no salió) no se inventa lo que pasará después.
-     */
     public static function ultimoDiaConocido(array $r, string $limite): string
     {
         $abierta = $r['cancelacion'] === null && $r['estado'] !== 'NO_SHOW';
         if ($abierta && $r['checkin'] === null) {
-            // Aún no se presentó: sólo se sabe que estuvo Confirmada hasta el día anterior a su llegada
             $limite = min($limite, self::sumarDias($r['fecha_ingreso'], -1));
         } elseif ($abierta && $r['checkout'] === null) {
-            // Está alojado: se sabe que siguió En estadía hasta el día anterior a su salida
             $limite = min($limite, self::sumarDias($r['fecha_salida'], -1));
         }
         return $limite;
     }
 
-    /** Cuenta las transiciones n_ij de una lista de reservas dentro de [desde, hasta]. */
     public static function contarTransiciones(array $reservas, string $desde, string $hasta): array
     {
         $conteos = CadenaMarkov::conteosVacios();
@@ -100,7 +73,6 @@ final class MarkovServicio
         return $conteos;
     }
 
-    /** Reservas del periodo con sus eventos como fechas (registro, check-in, check-out, cancelación). */
     public static function reservas(string $desde, string $hasta, ?int $idCategoria = null): array
     {
         $sql = "SELECT r.id_reserva, r.estado, DATE(r.fecha_registro) AS registro, r.fecha_ingreso, r.fecha_salida,
@@ -118,12 +90,6 @@ final class MarkovServicio
         return BaseDatos::filas($sql, $parametros);
     }
 
-    /**
-     * Análisis completo para la pantalla.
-     *
-     * @param string   $inicial  estado de partida del vector V_0 (C o H)
-     * @param int      $pasos    horizonte n en días
-     */
     public static function analizar(string $desde, string $hasta, ?int $idCategoria = null, int $pasos = 7, string $inicial = 'C'): array
     {
         if ($hasta < $desde) {
@@ -164,10 +130,6 @@ final class MarkovServicio
         ];
     }
 
-    /**
-     * Validación con datos reales: de las reservas que ya terminaron su ciclo,
-     * qué porcentaje terminó Finalizada, Cancelada o No presentada.
-     */
     public static function resultadosObservados(array $reservas): array
     {
         $cuenta = ['F' => 0, 'X' => 0, 'N' => 0];
@@ -187,10 +149,6 @@ final class MarkovServicio
         ];
     }
 
-    /**
-     * Probabilidades que se envían a la Teoría de Decisiones (sobreventa):
-     * probabilidad final de que una reserva Confirmada termine como no-show o cancelada.
-     */
     public static function probabilidadesParaDecision(int $meses = 12): array
     {
         $hasta = date('Y-m-d');

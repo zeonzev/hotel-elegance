@@ -11,10 +11,6 @@ use App\Core\Respuesta;
 use App\Servicios\DemandaServicio;
 use App\Servicios\TarifaServicio;
 
-/**
- * Sprint 6 · Estimación de demanda y tarifas:
- * CU-20 Configurar tarifas por temporada y CU-21 Sugerir tarifa referencial.
- */
 final class TarifaController extends Controlador
 {
     public function index(): Respuesta
@@ -92,7 +88,6 @@ final class TarifaController extends Controlador
         return $this->redirigir('/panel/tarifas', "Temporada {$t['nombre']} eliminada. Las reservas ya registradas conservan su monto.");
     }
 
-    /** CU-21 Sugerir tarifa referencial. */
     public function sugerencia(): Respuesta
     {
         $categorias = $this->categorias();
@@ -133,7 +128,6 @@ final class TarifaController extends Controlador
         return BaseDatos::filas('SELECT * FROM categoria_habitacion WHERE estado = 1 ORDER BY tarifa_base');
     }
 
-    /** CU-20 paso 3: valida fechas y precios (flujo 3a: fin anterior al inicio). */
     private function datos(): array
     {
         $d = $this->validar([
@@ -160,7 +154,6 @@ final class TarifaController extends Controlador
         ], $precios];
     }
 
-    /** CU-20 flujo 3b: si ya existe la tarifa de esa categoría y temporada, se actualiza. */
     private function guardarPrecios(int $idTemporada, array $precios): void
     {
         foreach ($precios as $idCategoria => $precio) {

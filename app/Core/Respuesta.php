@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/**
- * Respuesta HTTP: contenido, código y encabezados. Los controladores devuelven
- * una instancia (o un string HTML / array JSON que el enrutador convierte).
- */
 final class Respuesta
 {
     public function __construct(

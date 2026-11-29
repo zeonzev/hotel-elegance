@@ -7,11 +7,6 @@ namespace App\Servicios;
 use App\Core\BaseDatos;
 use DateTimeImmutable;
 
-/**
- * Indicadores del dashboard ejecutivo.
- *   ADR    (tarifa diaria promedio)      = ingreso por habitaciones / noches vendidas
- *   RevPAR (ingreso por hab. disponible) = ingreso por habitaciones / noches disponibles
- */
 final class DashboardServicio
 {
     public static function datos(): array
@@ -35,7 +30,6 @@ final class DashboardServicio
         );
         $alojados = BaseDatos::fila("SELECT COUNT(*) AS reservas, COALESCE(SUM(cantidad_personas), 0) AS personas FROM reserva WHERE estado = 'EN_CURSO'");
 
-        // Ingresos cobrados: mes actual vs. mismo periodo del mes anterior
         $inicioMes = date('Y-m-01');
         $ingresosMes = (float) BaseDatos::valor('SELECT COALESCE(SUM(monto), 0) FROM pago WHERE fecha >= :d AND fecha < CURDATE() + INTERVAL 1 DAY', ['d' => $inicioMes]);
         $inicioAnterior = (new DateTimeImmutable('first day of last month'))->format('Y-m-d');
@@ -103,7 +97,6 @@ final class DashboardServicio
         );
     }
 
-    /** Ingreso por habitaciones, noches vendidas, ADR, RevPAR y ocupación de un periodo. */
     public static function rendimiento(string $desde, string $hasta, int $capacidad): array
     {
         $filas = BaseDatos::filas(

@@ -7,10 +7,6 @@ namespace App\Servicios;
 use App\Core\BaseDatos;
 use DateTimeImmutable;
 
-/**
- * Pronóstico de ocupación por el método de pickup aditivo:
- *   pronóstico(d) = reservas en libros hoy para d + (ocupación final de d−364 − reservas que tenía d−364 a la misma anticipación)
- */
 final class PronosticoServicio
 {
     public static function calcular(int $dias = 30): array
@@ -63,7 +59,6 @@ final class PronosticoServicio
         ];
     }
 
-    /** Habitaciones-noche ocupadas en una fecha por las reservas que cumplen la condición. */
     private static function contar(string $condicion, string $fecha, array $parametros = []): int
     {
         return (int) BaseDatos::valor(

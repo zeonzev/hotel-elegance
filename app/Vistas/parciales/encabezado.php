@@ -1,9 +1,3 @@
-<?php
-/**
- * Encabezado de página reutilizable.
- * $titulo, $descripcion, $migas = [['Texto', '/ruta'], ...], $cu = 'CU-05 · CU-06', $acciones (HTML)
- */
-?>
 <div class="pagina-encabezado">
     <div>
         <?php if (!empty($migas)): ?>

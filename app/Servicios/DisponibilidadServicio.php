@@ -8,16 +8,9 @@ use App\Core\BaseDatos;
 use App\Core\ExcepcionValidacion;
 use DateTimeImmutable;
 
-/**
- * Consulta de disponibilidad (CU-12) y ocupación por noche.
- * Una habitación está disponible para [ingreso, salida) si no está en
- * MANTENIMIENTO y no tiene reservas activas cuyas fechas se crucen:
- *     reserva.fecha_ingreso < salida  AND  reserva.fecha_salida > ingreso
- */
 final class DisponibilidadServicio
 {
     public const ESTADOS_ACTIVOS = ['PENDIENTE', 'CONFIRMADA', 'EN_CURSO'];
-    /** Estados que ocupan una noche en las estadísticas de ocupación. */
     public const ESTADOS_OCUPAN = ['PENDIENTE', 'CONFIRMADA', 'EN_CURSO', 'FINALIZADA'];
 
     public static function validarRango(?string $ingreso, ?string $salida): void
@@ -34,9 +27,6 @@ final class DisponibilidadServicio
         }
     }
 
-    /**
-     * Habitaciones libres en el rango, con su categoría y la cotización de la temporada.
-     */
     public static function habitacionesDisponibles(string $ingreso, string $salida, ?int $idCategoria = null, ?int $excluirReserva = null, int $personas = 0): array
     {
         self::validarRango($ingreso, $salida);
@@ -76,7 +66,6 @@ final class DisponibilidadServicio
         return $filas;
     }
 
-    /** ¿La habitación está libre en el rango? (se usa dentro de transacciones) */
     public static function estaDisponible(int $idHabitacion, string $ingreso, string $salida, ?int $excluirReserva = null): bool
     {
         $cruces = (int) BaseDatos::valor(
@@ -90,7 +79,6 @@ final class DisponibilidadServicio
         return $cruces === 0;
     }
 
-    /** Habitaciones que pueden venderse (todas excepto las que están en mantenimiento). */
     public static function capacidad(): int
     {
         return (int) BaseDatos::valor("SELECT COUNT(*) FROM habitacion WHERE estado <> 'MANTENIMIENTO'");
@@ -101,10 +89,6 @@ final class DisponibilidadServicio
         return (int) BaseDatos::valor('SELECT COUNT(*) FROM habitacion');
     }
 
-    /**
-     * Ocupación por noche: [fecha => ['ocupadas' => n, 'capacidad' => c, 'porcentaje' => %]].
-     * Cuenta reservas activas y finalizadas (incluye las de sobreventa sin habitación).
-     */
     public static function ocupacionPorNoche(string $desde, string $hasta, ?int $capacidad = null, ?int $idCategoria = null): array
     {
         $capacidad ??= self::capacidad();
@@ -141,10 +125,6 @@ final class DisponibilidadServicio
         return $resultado;
     }
 
-    /**
-     * Datos del calendario de ocupación (rack): habitaciones × días con las
-     * reservas que se cruzan con la ventana.
-     */
     public static function rack(string $desde, int $dias, ?int $idCategoria = null, ?int $piso = null): array
     {
         $hasta = (new DateTimeImmutable($desde))->modify("+$dias days")->format('Y-m-d');
@@ -189,7 +169,6 @@ final class DisponibilidadServicio
         return compact('habitaciones', 'porHabitacion', 'sinAsignar', 'fechas', 'ocupacion', 'desde', 'hasta');
     }
 
-    /** Resumen de disponibilidad por categoría para el sitio público. */
     public static function resumenPorCategoria(string $ingreso, string $salida, int $personas = 1): array
     {
         $libres = self::habitacionesDisponibles($ingreso, $salida, null, null, $personas);

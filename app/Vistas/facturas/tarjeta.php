@@ -1,11 +1,4 @@
 <?php
-/**
- * Tarjeta «Facturación» del detalle de una reserva.
- * @var \App\Core\Vista $this
- * @var array $r reserva
- * @var array $facturas facturas de la reserva (vw_factura)
- * @var array|null $vigente factura vigente
- */
 $id = (int) $r['id_reserva'];
 ?>
 <div class="tarjeta mb-4">

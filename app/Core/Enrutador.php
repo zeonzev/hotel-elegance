@@ -9,11 +9,6 @@ use App\Middleware\Invitado;
 use App\Middleware\Permiso;
 use App\Middleware\VerificarCsrf;
 
-/**
- * Enrutador con parámetros ({id}), grupos con prefijo y middlewares.
- *
- *   $r->get('/panel/reservas/{id}', [ReservaController::class, 'ver'], ['permiso:reservas.ver']);
- */
 final class Enrutador
 {
     private array $rutas = [];

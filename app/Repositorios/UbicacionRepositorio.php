@@ -7,24 +7,15 @@ namespace App\Repositorios;
 use App\Core\BaseDatos;
 use App\Core\ExcepcionValidacion;
 
-/**
- * Catálogos de país y ciudad (normalización 3FN del huésped).
- *
- * Los formularios siguen pidiendo la nacionalidad y la ciudad en texto, pero en
- * la base de datos se guardan solo las claves: id_pais (nacionalidad) e
- * id_ciudad (procedencia). Una ciudad nueva se registra una sola vez.
- */
 final class UbicacionRepositorio
 {
     public const BOLIVIA = 1;
 
-    /** Nacionalidades para la lista desplegable. */
     public static function gentilicios(): array
     {
         return BaseDatos::consulta('SELECT gentilicio FROM pais ORDER BY id_pais')->fetchAll(\PDO::FETCH_COLUMN);
     }
 
-    /** Ciudades registradas, con el país si no es Bolivia («Lima, Perú»). */
     public static function ciudades(): array
     {
         return BaseDatos::consulta(
@@ -34,7 +25,6 @@ final class UbicacionRepositorio
         )->fetchAll(\PDO::FETCH_COLUMN);
     }
 
-    /** País a partir de la nacionalidad («Peruana») o del nombre del país («Perú»). */
     public static function idPais(string $texto): ?int
     {
         $texto = trim($texto);
@@ -42,11 +32,6 @@ final class UbicacionRepositorio
         return $id === null || $id === false ? null : (int) $id;
     }
 
-    /**
-     * Ciudad a partir del texto del formulario. Acepta «Cochabamba» o «Lima, Perú».
-     * Si la ciudad no existe se registra en el país indicado (o en el de la
-     * nacionalidad del huésped).
-     */
     public static function idCiudad(string $texto, int $idPaisNacionalidad): int
     {
         $partes = array_map('trim', explode(',', $texto, 2));
@@ -56,7 +41,6 @@ final class UbicacionRepositorio
         if ($idPais !== null) {
             $id = BaseDatos::valor('SELECT id_ciudad FROM ciudad WHERE id_pais = ? AND nombre = ?', [$idPais, $nombre]);
         } else {
-            // Sin país escrito: primero en el país de la nacionalidad, luego en Bolivia, luego en cualquiera
             $id = BaseDatos::valor(
                 'SELECT id_ciudad FROM ciudad WHERE nombre = ? ORDER BY id_pais = ? DESC, id_pais = ? DESC LIMIT 1',
                 [$nombre, $idPaisNacionalidad, self::BOLIVIA]
@@ -68,10 +52,6 @@ final class UbicacionRepositorio
         return BaseDatos::insertar('ciudad', ['id_pais' => $idPais ?? $idPaisNacionalidad, 'nombre' => $nombre]);
     }
 
-    /**
-     * Convierte los campos de texto «nacionalidad» y «ciudad_procedencia» en
-     * las claves id_pais e id_ciudad que se guardan en la tabla.
-     */
     public static function resolver(array $d): array
     {
         $idPais = self::idPais((string) ($d['nacionalidad'] ?? ''));

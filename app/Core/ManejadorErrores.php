@@ -8,11 +8,6 @@ use ErrorException;
 use PDOException;
 use Throwable;
 
-/**
- * Convierte avisos de PHP en excepciones y presenta páginas de error propias
- * (403, 404, 405, 419, 500 y «base de datos no instalada»). Registra los
- * errores inesperados en storage/logs/errores.log.
- */
 final class ManejadorErrores
 {
     public static function registrar(): void
@@ -79,7 +74,6 @@ final class ManejadorErrores
         return Respuesta::html($html, $codigo);
     }
 
-    /** Avance del proyecto: las secciones de sprints aún no implementados muestran su estado. */
     private static function enDesarrollo(Solicitud $solicitud): Respuesta
     {
         $conSesion = false;
@@ -106,7 +100,6 @@ final class ManejadorErrores
 
     public static function esFaltaDeBaseDatos(PDOException $e): bool
     {
-        // 1049: base inexistente · 1146: tabla inexistente · 2002: servidor apagado · 1045: credenciales
         return in_array(self::codigoMysql($e), [1049, 1146, 2002, 1045, 2006], true);
     }
 

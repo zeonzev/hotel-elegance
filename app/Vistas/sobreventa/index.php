@@ -17,7 +17,6 @@ $n = $e['reservas'];
 $cap = $e['capacidad'];
 $q = $e['q'];
 $p = $e['p_ausencia'];
-// La distribución se muestra alrededor de la capacidad (las probabilidades lejanas son ~0)
 $dist = array_values(array_filter($e['distribucion'], fn ($d) => $d['k'] >= max(0, min($n, $cap) - 10)));
 ?>
 <div class="tarjeta mb-4">

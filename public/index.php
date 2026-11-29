@@ -1,7 +1,4 @@
 <?php
-/**
- * Front controller: toda petición web del sistema entra por aquí.
- */
 
 declare(strict_types=1);
 

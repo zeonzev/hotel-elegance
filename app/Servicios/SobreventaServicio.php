@@ -9,15 +9,8 @@ use App\Core\BaseDatos;
 use App\Core\ExcepcionValidacion;
 use DateTimeImmutable;
 
-/**
- * Política de sobreventa (Sprint 5):
- *  - CU-17 Calcular tasa de cancelación y no-show
- *  - CU-18 Calcular valor esperado de sobreventa
- *  - CU-19 Alertar sobreventa
- */
 final class SobreventaServicio
 {
-    /** Configuración vigente (umbral, costo de reubicación, máximo de reservas extra...). */
     public static function configuracion(): array
     {
         $c = BaseDatos::fila('SELECT * FROM configuracion_sobreventa WHERE vigente = 1 ORDER BY id_configuracion DESC LIMIT 1');
@@ -43,12 +36,6 @@ final class SobreventaServicio
         });
     }
 
-    /**
-     * CU-17: tasa_cancelacion = cancelaciones / reservas ; tasa_no_show = no_show / reservas
-     * del mes (según la fecha de ingreso). El cálculo lo hace el procedimiento
-     * almacenado sp_calcular_tasa_mensual, que guarda los conteos en tasa_historica
-     * y devuelve las tasas. Sin reservas en el mes devuelve null (flujo 2a).
-     */
     public static function calcularTasa(int $anio, int $mes): ?array
     {
         $fila = BaseDatos::llamar('sp_calcular_tasa_mensual', [$anio, $mes])[0] ?? null;
@@ -62,7 +49,6 @@ final class SobreventaServicio
         ];
     }
 
-    /** Recalcula los últimos N meses cerrados. Devuelve cuántos meses se calcularon. */
     public static function recalcularTasas(int $meses = 12): int
     {
         $calculados = 0;
@@ -83,7 +69,6 @@ final class SobreventaServicio
         ));
     }
 
-    /** Tasas ponderadas del periodo configurado (probabilidades del modelo). */
     public static function tasaVigente(?array $config = null): array
     {
         $config ??= self::configuracion();
@@ -104,7 +89,6 @@ final class SobreventaServicio
         ];
     }
 
-    /** Ingreso de referencia por noche para una fecha: tarifa promedio ponderada por habitaciones. */
     public static function ingresoReferencia(string $fecha): float
     {
         $filas = BaseDatos::filas('SELECT id_categoria, COUNT(*) AS n FROM habitacion GROUP BY id_categoria');
@@ -117,7 +101,6 @@ final class SobreventaServicio
         return $cantidad ? round($suma / $cantidad, 2) : 0.0;
     }
 
-    /** Reservas que ocupan una noche (incluye las de sobreventa sin habitación). */
     public static function reservasEnNoche(string $fecha): int
     {
         return (int) BaseDatos::valor(
@@ -128,10 +111,6 @@ final class SobreventaServicio
         );
     }
 
-    /**
-     * CU-18: evaluación completa para una noche.
-     * Compara VE(aceptar) con VE(rechazar) = 0 y aplica el límite de reservas extra (flujo 5a).
-     */
     public static function evaluar(string $fecha, ?float $ingreso = null, ?array $config = null, ?int $reservasAdicionales = 0, string $fuente = 'HISTORICO', ?float $alfa = null): array
     {
         $config ??= self::configuracion();
@@ -144,7 +123,6 @@ final class SobreventaServicio
         $q = $tasas['q'];
 
         $adicional = ModeloDecision::evaluarAdicional($reservas, $capacidad, $q, $ingreso, $costo);
-        // Modelo del informe: p = probabilidad de que se libere al menos una habitación
         $pLibera = $adicional['p_cupo'];
         $veSimple = ModeloDecision::veSimple($pLibera, $ingreso, $costo);
         $niveles = ModeloDecision::niveles($capacidad, $q, $ingreso, $costo, max(6, (int) $config['max_reservas_extra'] + 3));
@@ -152,7 +130,6 @@ final class SobreventaServicio
         $extrasActuales = max(0, $reservas - $capacidad);
         $maxExtra = (int) $config['max_reservas_extra'];
 
-        // Matriz de pagos y criterios del Hito 3: A0..AK (reservas extra) × E0..EK (huéspedes que faltan)
         $alternativas = max(1, $maxExtra);
         $alfa ??= (float) ajuste('decision_hurwicz_alfa', 0.6);
         $probEstados = ModeloDecision::probabilidadesNoShow($capacidad, $tasas['p_ausencia'], $alternativas);
@@ -202,10 +179,6 @@ final class SobreventaServicio
         ];
     }
 
-    /**
-     * Probabilidades del modelo tomadas de la Cadena de Markov (en lugar de la tasa mensual
-     * de CU-17): probabilidad de absorción en No presentada / Cancelada partiendo de Confirmada.
-     */
     public static function tasaMarkov(?array $config = null): array
     {
         $config ??= self::configuracion();
@@ -222,7 +195,6 @@ final class SobreventaServicio
         ];
     }
 
-    /** Guarda la evaluación en evaluacion_sobreventa (CU-18 paso 5). */
     public static function guardarEvaluacion(array $e, string $origen = 'MANUAL', ?int $idReserva = null, ?string $decisionUsuario = null): int
     {
         return BaseDatos::insertar('evaluacion_sobreventa', [
@@ -245,10 +217,6 @@ final class SobreventaServicio
         ]);
     }
 
-    /**
-     * CU-19: noches de un rango cuya ocupación supera el umbral.
-     * Devuelve la evaluación de la noche más crítica para mostrar la alerta.
-     */
     public static function alertaParaRango(string $ingreso, string $salida, ?float $ingresoNoche = null): ?array
     {
         $config = self::configuracion();
@@ -266,7 +234,6 @@ final class SobreventaServicio
         return $evaluacion;
     }
 
-    /** Próximas noches en alerta (para dashboard, menú y panel de recepción). */
     public static function alertasProximas(int $dias = 14): array
     {
         $config = self::configuracion();

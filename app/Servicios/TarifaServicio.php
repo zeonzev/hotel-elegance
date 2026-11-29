@@ -9,10 +9,6 @@ use DateInterval;
 use DatePeriod;
 use DateTimeImmutable;
 
-/**
- * Tarifa vigente por noche (CU-11 paso 5, CU-20). Regla de prioridad:
- * fecha especial > temporada alta > temporada baja > tarifa base de la categoría.
- */
 final class TarifaServicio
 {
     private const PRIORIDAD = ['ESPECIAL' => 3, 'ALTA' => 2, 'BAJA' => 1];
@@ -52,7 +48,6 @@ final class TarifaServicio
         }
     }
 
-    /** Temporada de mayor prioridad que cubre la fecha (o null). */
     public static function temporadaEn(string $fecha, ?int $idCategoria = null): ?array
     {
         self::cargar();
@@ -71,7 +66,6 @@ final class TarifaServicio
         return $mejor;
     }
 
-    /** Precio de una noche para una categoría en una fecha. */
     public static function precioNoche(int $idCategoria, string $fecha): array
     {
         self::cargar();
@@ -87,7 +81,6 @@ final class TarifaServicio
         ];
     }
 
-    /** Cotización noche por noche de una estadía (fecha de salida excluida). */
     public static function cotizar(int $idCategoria, string $ingreso, string $salida): array
     {
         $noches = [];
@@ -107,7 +100,6 @@ final class TarifaServicio
         ];
     }
 
-    /** Fechas de cada noche entre ingreso (incluido) y salida (excluida). */
     public static function fechas(string $ingreso, string $salida): array
     {
         $inicio = new DateTimeImmutable($ingreso);

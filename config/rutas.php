@@ -1,7 +1,4 @@
 <?php
-/**
- * Rutas del sistema. Cada módulo corresponde a un sprint del informe.
- */
 
 use App\Controllers\AutenticacionController;
 use App\Controllers\BaseDatosController;
@@ -32,9 +29,6 @@ use App\Controllers\UsuarioController;
 use App\Core\Enrutador;
 
 return static function (Enrutador $r): void {
-    // ------------------------------------------------------------------
-    // Sitio público del hotel
-    // ------------------------------------------------------------------
     $r->get('/', [SitioController::class, 'inicio']);
     $r->get('/habitaciones', [SitioController::class, 'habitaciones']);
     $r->get('/habitaciones/{id}', [SitioController::class, 'habitacion']);
@@ -49,18 +43,12 @@ return static function (Enrutador $r): void {
     $r->get('/instalar', [InstaladorController::class, 'index']);
     $r->post('/instalar', [InstaladorController::class, 'instalar']);
 
-    // ------------------------------------------------------------------
-    // Sprint 1 · Sesiones (CU-04)
-    // ------------------------------------------------------------------
     $r->get('/login', [AutenticacionController::class, 'formulario'], ['invitado']);
     $r->post('/login', [AutenticacionController::class, 'ingresar'], ['invitado']);
     $r->post('/logout', [AutenticacionController::class, 'salir'], ['auth']);
     $r->get('/cambiar-contrasena', [AutenticacionController::class, 'formularioCambio'], ['auth']);
     $r->post('/cambiar-contrasena', [AutenticacionController::class, 'cambiar'], ['auth']);
 
-    // ------------------------------------------------------------------
-    // Panel administrativo
-    // ------------------------------------------------------------------
     $r->grupo(['prefijo' => '/panel', 'middleware' => ['auth']], static function (Enrutador $r): void {
         $r->get('', [DashboardController::class, 'index'], ['permiso:dashboard.ver']);
         $r->get('/buscar', [BusquedaController::class, 'index']);
@@ -90,7 +78,6 @@ return static function (Enrutador $r): void {
             $r->post('/usuarios/{id}/eliminar', [UsuarioController::class, 'eliminar']);
         });
         $r->get('/bitacora', [BitacoraController::class, 'index'], ['permiso:bitacora.ver']);
-        // Procedimientos almacenados, funciones, disparadores y vistas de MySQL
         $r->get('/base-datos', [BaseDatosController::class, 'index'], ['permiso:basedatos.ver']);
         $r->get('/base-datos/respaldo', [BaseDatosController::class, 'respaldo'], ['permiso:respaldo.descargar']);
         $r->post('/base-datos/tasa', [BaseDatosController::class, 'probarTasa'], ['permiso:sobreventa.calcular']);
@@ -108,7 +95,6 @@ return static function (Enrutador $r): void {
         $r->get('/api/huespedes', [HuespedController::class, 'buscar'], ['permiso:huespedes.ver']);
         $r->post('/api/huespedes', [HuespedController::class, 'guardarRapido'], ['permiso:huespedes.gestionar']);
 
-        // Sprint 3 · Gestión de habitaciones (CU-08, CU-09, CU-10)
         $r->get('/habitaciones', [HabitacionController::class, 'index'], ['permiso:habitaciones.ver']);
         $r->get('/habitaciones/nueva', [HabitacionController::class, 'crear'], ['permiso:habitaciones.gestionar']);
         $r->post('/habitaciones', [HabitacionController::class, 'guardar'], ['permiso:habitaciones.gestionar']);
@@ -179,11 +165,9 @@ return static function (Enrutador $r): void {
         $r->get('/sobreventa/historial', [SobreventaController::class, 'historial'], ['permiso:sobreventa.ver']);
         $r->get('/api/sobreventa/alerta', [SobreventaController::class, 'alerta'], ['permiso:sobreventa.alertas']);
 
-        // Investigación Operativa II · Cadenas de Markov del ciclo de una reserva
         $r->get('/markov', [MarkovController::class, 'index'], ['permiso:markov.ver']);
         $r->get('/pronostico', [PronosticoController::class, 'index'], ['permiso:reportes.ver']);
 
-        // Sprint 6 · Estimación de demanda y tarifas (CU-20, CU-21)
         $r->get('/tarifas', [TarifaController::class, 'index'], ['permiso:tarifas.ver']);
         $r->get('/tarifas/nueva', [TarifaController::class, 'crear'], ['permiso:tarifas.gestionar']);
         $r->post('/tarifas', [TarifaController::class, 'guardar'], ['permiso:tarifas.gestionar']);

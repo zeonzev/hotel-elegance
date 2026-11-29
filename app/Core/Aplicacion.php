@@ -6,9 +6,6 @@ namespace App\Core;
 
 use Throwable;
 
-/**
- * Front controller: inicia la sesión, carga las rutas y despacha la petición.
- */
 final class Aplicacion
 {
     public static function ejecutar(): void

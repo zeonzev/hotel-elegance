@@ -10,9 +10,6 @@ use App\Core\ExcepcionValidacion;
 use App\Core\Respuesta;
 use App\Servicios\HabitacionServicio;
 
-/**
- * Sprint 3 · CU-08 Gestionar habitaciones y CU-10 Actualizar estado de habitación.
- */
 final class HabitacionController extends Controlador
 {
     public function index(): Respuesta
@@ -116,7 +113,6 @@ final class HabitacionController extends Controlador
         return $this->redirigir('/panel/habitaciones/' . $id, 'Habitación actualizada.');
     }
 
-    /** CU-08 flujo 4a: con reservas asociadas la base de datos lo impide (ON DELETE RESTRICT). */
     public function eliminar(string $id): Respuesta
     {
         $h = BaseDatos::fila('SELECT * FROM habitacion WHERE id_habitacion = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
@@ -132,7 +128,6 @@ final class HabitacionController extends Controlador
         return $this->redirigir('/panel/habitaciones', "Habitación {$h['numero']} eliminada.");
     }
 
-    /** CU-10 Actualizar estado de habitación. */
     public function cambiarEstado(string $id): Respuesta
     {
         $d = $this->validar(['estado' => 'requerido|en:DISPONIBLE,OCUPADA,LIMPIEZA,MANTENIMIENTO', 'motivo' => 'opcional|max:255']);

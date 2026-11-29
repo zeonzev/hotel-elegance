@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/**
- * Acceso a la configuración con notación de puntos: Configuracion::obtener('bd.host').
- */
 final class Configuracion
 {
     private static ?array $datos = null;
@@ -26,7 +23,6 @@ final class Configuracion
         return $valor;
     }
 
-    /** Permite sobrescribir valores en tiempo de ejecución (pruebas, instalador). */
     public static function establecer(string $clave, mixed $valor): void
     {
         self::obtener($clave);

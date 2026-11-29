@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/**
- * Lector mínimo de archivos .env (CLAVE=valor). Si no existe .env se usan
- * los valores por defecto de config/config.php, pensados para XAMPP.
- */
 final class Entorno
 {
     private static array $valores = [];

@@ -1,12 +1,4 @@
 <?php
-/**
- * Matriz de permisos por rol. Se usa en el servidor (middleware «permiso:»)
- * y para construir el menú lateral: lo que un rol no puede hacer, no lo ve.
- *
- *  - Administrador: gestiona todo.
- *  - Recepcionista: opera huéspedes, reservas, check-in/out y estados de habitación.
- *  - Gerente: dashboard, reportes, política de sobreventa, cadenas de Markov y tarifas (consulta).
- */
 
 $adm = 'Administrador';
 $rec = 'Recepcionista';
@@ -51,7 +43,6 @@ return [
     'sobreventa.autorizar'    => [$adm],
     'sobreventa.alertas'      => [$adm, $rec, $ger],
 
-    // Cadenas de Markov (aporte de Investigación Operativa II)
     'markov.ver'              => [$adm, $ger],
 
     // Estimación de demanda y tarifas (Sprint 6)

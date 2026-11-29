@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/**
- * Usuario autenticado de la petición actual y control de permisos por rol.
- * Los permisos se declaran en config/permisos.php (permiso => roles).
- */
 final class Autenticacion
 {
     private static ?array $usuario = null;
@@ -72,7 +68,6 @@ final class Autenticacion
         self::$usuario = null;
     }
 
-    /** Para pruebas: fija el usuario actual sin pasar por la sesión. */
     public static function simular(?array $usuario): void
     {
         self::$cargado = true;

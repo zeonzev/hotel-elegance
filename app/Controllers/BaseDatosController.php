@@ -9,11 +9,6 @@ use App\Servicios\EsquemaServicio;
 use App\Servicios\RespaldoServicio;
 use App\Servicios\SobreventaServicio;
 
-/**
- * Pantalla «Base de datos»: muestra las tablas, vistas, funciones,
- * procedimientos almacenados y disparadores que existen en MySQL, con su
- * código, dónde los usa el sistema y su actividad reciente.
- */
 final class BaseDatosController extends Controlador
 {
     public const PESTANAS = [
@@ -44,7 +39,6 @@ final class BaseDatosController extends Controlador
         ]);
     }
 
-    /** Ejecuta sp_calcular_tasa_mensual para el mes elegido y muestra el resultado. */
     public function probarTasa(): Respuesta
     {
         $d = $this->validar(['anio' => 'requerido|entero|minimo:2020|maximo:2100', 'mes' => 'requerido|entero|minimo:1|maximo:12'], ['anio' => 'año']);

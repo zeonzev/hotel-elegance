@@ -9,13 +9,6 @@ use PDO;
 use PDOException;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Clase base para las pruebas que consultan la base de datos con PDO.
- *
- * Cada prueba se ejecuta dentro de una transacción que se revierte al
- * terminar, así los datos de demostración quedan intactos. Si MySQL no está
- * encendido, la prueba se marca como omitida en lugar de fallar.
- */
 abstract class PruebaBaseDatos extends TestCase
 {
     protected PDO $pdo;
@@ -37,7 +30,6 @@ abstract class PruebaBaseDatos extends TestCase
         }
     }
 
-    /** Ejecuta una consulta preparada y devuelve el primer valor. */
     protected function valor(string $sql, array $parametros = []): mixed
     {
         $sentencia = $this->pdo->prepare($sql);

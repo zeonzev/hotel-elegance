@@ -22,11 +22,10 @@ $N = $a['absorcion']['N'];
 $pct = fn ($v, $d = 1) => numero($v * 100, $d) . ' %';
 $ini = $a['inicial'];
 $Vn = $a['evolucion'][$a['pasos']];
-// Pasos que se muestran en la tabla de evolución (todos si n ≤ 10)
 $filasV = $a['pasos'] <= 10 ? range(0, $a['pasos']) : array_values(array_unique(array_filter([0, 1, 2, 3, 5, 7, 10, 14, 21, 30, $a['pasos']], fn ($k) => $k <= $a['pasos'])));
 sort($filasV);
 
-// ---- Diagrama de la cadena (SVG) ----
+// Diagrama de la cadena
 $nodos = ['C' => [62, 112], 'H' => [262, 112], 'F' => [462, 112], 'X' => [180, 250], 'N' => [350, 250]];
 $radio = 30;
 $flecha = function (string $i, string $j) use ($nodos, $radio, $P): string {

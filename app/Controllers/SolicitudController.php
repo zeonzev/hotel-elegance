@@ -7,10 +7,6 @@ namespace App\Controllers;
 use App\Core\BaseDatos;
 use App\Core\Respuesta;
 
-/**
- * Solicitudes de reserva y mensajes que llegan desde el sitio público.
- * Al atender una solicitud se abre el asistente de reserva (CU-11) con los datos precargados.
- */
 final class SolicitudController extends Controlador
 {
     public function index(): Respuesta
@@ -51,7 +47,6 @@ final class SolicitudController extends Controlador
         return $this->volver('Mensaje marcado como leído.', 'info');
     }
 
-    /** Elimina una solicitud ya descartada (las nuevas se descartan primero; las atendidas quedan ligadas a su reserva). */
     public function eliminar(string $id): Respuesta
     {
         $borradas = BaseDatos::consulta("DELETE FROM solicitud_reserva WHERE id_solicitud = ? AND estado = 'DESCARTADA'", [(int) $id])->rowCount();

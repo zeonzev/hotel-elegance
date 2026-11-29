@@ -9,7 +9,6 @@ use App\Core\ExcepcionHttp;
 use App\Core\Respuesta;
 use App\Core\Solicitud;
 
-/** Todas las peticiones POST deben traer el token CSRF (campo _token o encabezado X-CSRF-Token). */
 final class VerificarCsrf implements Middleware
 {
     public function manejar(Solicitud $solicitud, callable $siguiente, ?string $argumento = null): Respuesta

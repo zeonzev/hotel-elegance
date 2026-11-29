@@ -1,7 +1,4 @@
 <?php
-/**
- * Página de avance: sección perteneciente a un sprint que aún está en desarrollo.
- */
 $sprints = [
     '/panel/reservas'      => [4, 'Gestión de Reservas', 'CU-11 a CU-16'],
     '/panel/recepcion'     => [4, 'Gestión de Reservas · Check-in y check-out', 'CU-15 · CU-16'],

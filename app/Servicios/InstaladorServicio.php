@@ -9,15 +9,10 @@ use PDO;
 use RuntimeException;
 use Throwable;
 
-/**
- * Instalador opcional: crea la base de datos e importa database/hotel_elegance.sql
- * (incluye el manejo de DELIMITER para disparadores) sin usar phpMyAdmin.
- */
 final class InstaladorServicio
 {
     public const ARCHIVO = RAIZ . '/database/hotel_elegance.sql';
 
-    /** Estado actual: conexión al servidor y si la base ya tiene datos. */
     public static function estado(string $host, int $puerto, string $usuario, string $clave, string $nombre): array
     {
         $estado = ['servidor' => false, 'version' => null, 'existe' => false, 'tablas' => 0, 'usuarios' => 0, 'error' => null];
@@ -46,7 +41,6 @@ final class InstaladorServicio
         return $estado;
     }
 
-    /** Importa el script completo. Devuelve la cantidad de sentencias ejecutadas. */
     public static function instalar(string $host, int $puerto, string $usuario, string $clave, string $nombre): int
     {
         if (!preg_match('/^[A-Za-z0-9_]{1,64}$/', $nombre)) {
@@ -70,7 +64,6 @@ final class InstaladorServicio
         return $ejecutadas;
     }
 
-    /** Divide el script en sentencias respetando DELIMITER, comentarios y cadenas. */
     public static function sentencias(string $sql): array
     {
         $sentencias = [];
@@ -102,12 +95,10 @@ final class InstaladorServicio
 
     private static function dentroDeCadena(string $texto): bool
     {
-        // Cuenta comillas simples no escapadas: un número impar indica una cadena abierta
         $limpio = str_replace(["\\\\", "\\'", "''"], '', $texto);
         return substr_count($limpio, "'") % 2 === 1;
     }
 
-    /** Escribe el archivo .env con la conexión indicada. */
     public static function guardarEnv(string $host, int $puerto, string $usuario, string $clave, string $nombre): bool
     {
         $contenido = "# Generado por el instalador web de Hotel Elegance (" . date('Y-m-d H:i') . ")\n"

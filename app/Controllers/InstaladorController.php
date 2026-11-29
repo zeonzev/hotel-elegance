@@ -11,10 +11,6 @@ use App\Core\Sesion;
 use App\Servicios\InstaladorServicio;
 use Throwable;
 
-/**
- * Instalador web opcional (/instalar). Si la base ya está instalada, sólo un
- * administrador con sesión iniciada puede reinstalarla.
- */
 final class InstaladorController extends Controlador
 {
     public function index(): Respuesta
@@ -73,7 +69,6 @@ final class InstaladorController extends Controlador
         ];
     }
 
-    /** Con datos ya instalados, sólo un administrador puede reinstalar. */
     private function bloqueado(array $estado): bool
     {
         if (!$estado['existe'] || $estado['usuarios'] === 0) {

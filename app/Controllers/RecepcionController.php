@@ -11,9 +11,6 @@ use App\Servicios\DisponibilidadServicio;
 use App\Servicios\ReservaServicio;
 use App\Servicios\SobreventaServicio;
 
-/**
- * Sprint 4 · Recepción del día: CU-15 Registrar check-in y CU-16 Registrar check-out.
- */
 final class RecepcionController extends Controlador
 {
     public function index(): Respuesta
@@ -35,7 +32,6 @@ final class RecepcionController extends Controlador
         ]);
     }
 
-    /** Cobros pendientes: reservas activas con saldo por cobrar. */
     public function saldos(): Respuesta
     {
         $vista = (string) $this->solicitud->consulta('vista', 'todas');

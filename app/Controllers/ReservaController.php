@@ -12,10 +12,6 @@ use App\Repositorios\ReservaRepositorio;
 use App\Servicios\ExportadorServicio;
 use App\Servicios\ReservaServicio;
 
-/**
- * Sprint 4 · Gestión de reservas: CU-11 Registrar, CU-13 Modificar, CU-14 Cancelar.
- * (CU-12 en DisponibilidadController; CU-15 y CU-16 en RecepcionController.)
- */
 final class ReservaController extends Controlador
 {
     public function index(): Respuesta

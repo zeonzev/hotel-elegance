@@ -10,9 +10,6 @@ use App\Core\ExcepcionValidacion;
 use App\Core\Respuesta;
 use App\Servicios\CuentaServicio;
 
-/**
- * Perfil del usuario: datos de contacto y cambio de contraseña.
- */
 final class PerfilController extends Controlador
 {
     public function index(): Respuesta

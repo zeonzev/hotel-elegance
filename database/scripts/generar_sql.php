@@ -1,15 +1,4 @@
 <?php
-/**
- * Generador del archivo database/hotel_elegance.sql (estructura + datos de prueba).
- *
- * Uso (desde la raíz del proyecto):
- *     C:\xampp\php\php.exe database\scripts\generar_sql.php [AAAA-MM-DD]
- *
- * Las fechas de las reservas se escriben RELATIVAS a la fecha de importación
- * (CURDATE() + INTERVAL n DAY). Así, cuando el docente importa el SQL, siempre
- * hay llegadas y salidas "de hoy", huéspedes alojados y reservas futuras.
- * La fecha opcional sólo se usa para calcular estacionalidad y tarifas.
- */
 
 declare(strict_types=1);
 
@@ -19,9 +8,6 @@ date_default_timezone_set('America/La_Paz');
 $referencia = new DateTimeImmutable($argv[1] ?? 'today');
 $raiz = dirname(__DIR__, 2);
 
-// ---------------------------------------------------------------------
-// Utilidades de escritura SQL
-// ---------------------------------------------------------------------
 function q(?string $v): string
 {
     if ($v === null) {
@@ -84,20 +70,12 @@ function sinAcentos(string $s): string
 }
 
 $salida = [];
-$salida[] = "-- =====================================================================";
-$salida[] = "--  DATOS DE PRUEBA (generados por database/scripts/generar_sql.php)";
-$salida[] = "--  Todas las fechas son relativas a CURDATE(): se recalculan al importar.";
-$salida[] = "-- =====================================================================";
+$salida[] = "-- Datos de prueba (las fechas son relativas al día de la importación)";
 $salida[] = 'USE `hotel_elegance`;';
 $salida[] = 'SET FOREIGN_KEY_CHECKS = 0;';
-$salida[] = '-- Los disparadores de auditoría no escriben en la bitácora mientras se importan los datos de prueba';
 $salida[] = 'SET @importando = 1;';
 
-// ---------------------------------------------------------------------
-// Personal y cuentas de usuario (CU-01, CU-02, CU-03)
-// ---------------------------------------------------------------------
 $empleados = [
-    // ci, nombres, apellidos, cargo, telefono, correo, direccion, antiguedad (días)
     ['4785123', 'Patricia', 'Villarroel Aguilar', 1, '+591 71523480', 'patricia.villarroel@hotelelegance.bo', 'Calle 21 de Calacoto N.º 820', 2900],
     ['6034871', 'Carla', 'Mendoza Rojas', 2, '+591 72018845', 'carla.mendoza@hotelelegance.bo', 'Av. Busch N.º 1520, Miraflores', 1850],
     ['8452210', 'Luis Fernando', 'Mamani Quispe', 4, '+591 76540213', 'luis.mamani@hotelelegance.bo', 'Calle Lucas Jaimes N.º 455', 920],
@@ -115,7 +93,6 @@ insertar($salida, 'empleado', ['id_empleado', 'ci', 'nombres', 'apellidos', 'id_
 
 $opcionesHash = ['cost' => 10];
 $usuarios = [
-    // id, id_empleado, id_rol, usuario, contraseña, cambiar_contraseña
     [1, 2, 1, 'admin', 'Admin123*', 0],
     [2, 3, 2, 'recepcion', 'Recepcion123*', 0],
     [3, 1, 3, 'gerente', 'Gerente123*', 0],
@@ -128,9 +105,6 @@ foreach ($usuarios as $u) {
 insertar($salida, 'usuario', ['id_usuario', 'id_empleado', 'id_rol', 'nombre_usuario', 'contrasena_hash', 'estado', 'cambiar_contrasena', 'ultimo_acceso', 'creado_en'], $filas);
 $recepcionistas = [2, 2, 2, 4, 4, 1];
 
-// ---------------------------------------------------------------------
-// Categorías y habitaciones (CU-08, CU-09)
-// ---------------------------------------------------------------------
 $categorias = [
     1 => ['Simple', 'Refugio sereno para el viajero de negocios: cama amplia, escritorio de trabajo y vista a la ciudad de La Paz.', 1, 320, '1 cama de 1½ plazas', 18,
         'Wi-Fi de alta velocidad|Escritorio de trabajo|Smart TV 43"|Ducha de lluvia|Calefacción|Caja de seguridad', 'simple-1.jpg'],
@@ -147,7 +121,6 @@ foreach ($categorias as $id => $c) {
 }
 insertar($salida, 'categoria_habitacion', ['id_categoria', 'nombre', 'descripcion', 'capacidad', 'tarifa_base', 'camas', 'superficie_m2', 'imagen', 'estado'], $filas);
 
-// Comodidades (1FN): un registro por comodidad y la relación con cada categoría
 $comodidades = [];
 $filasCatCom = [];
 foreach ($categorias as $idC => $c) {
@@ -173,14 +146,10 @@ foreach ($plano as $piso => $nums) {
         $habitaciones[++$id] = ['numero' => (string) $numero, 'piso' => $piso, 'categoria' => $cat];
     }
 }
-$enMantenimiento = 7;   // habitación 206: mantenimiento preventivo de calefacción
+$enMantenimiento = 7;
 $enLimpieza = 2;        // habitación 102
 
-// ---------------------------------------------------------------------
-// Temporadas y tarifas (CU-20)
-// ---------------------------------------------------------------------
 $temporadas = [
-    // nombre, tipo, inicio, fin, multiplicador, color, descripcion
     ['Fin de año 2025', 'ESPECIAL', '2025-12-28', '2026-01-02', 1.20, '#B4553F', 'Celebraciones de Año Nuevo en La Paz.'],
     ['Temporada baja de lluvias 2026', 'BAJA', '2026-01-05', '2026-03-31', 0.90, '#5B7FA3', 'Época de lluvias: menor flujo turístico.'],
     ['Feria de Alasitas 2026', 'ESPECIAL', '2026-01-24', '2026-01-31', 1.20, '#C6A15B', 'Feria de la miniatura y el Ekeko (Patrimonio UNESCO).'],
@@ -198,7 +167,7 @@ $temporadas = [
 ];
 $filasT = [];
 $filasTar = [];
-$tarifas = []; // [id_temporada => [tipo, inicio, fin, [cat => precio]]]
+$tarifas = [];
 foreach ($temporadas as $i => $t) {
     $idT = $i + 1;
     $filasT[] = [(string) $idT, q($t[0]), q($t[1]), q($t[2]), q($t[3]), q($t[6]), q($t[5]), '1'];
@@ -213,7 +182,6 @@ foreach ($temporadas as $i => $t) {
 insertar($salida, 'temporada', ['id_temporada', 'nombre', 'tipo', 'fecha_inicio', 'fecha_fin', 'descripcion', 'color', 'estado'], $filasT);
 insertar($salida, 'tarifa_temporada', ['id_temporada', 'id_categoria', 'precio_noche'], $filasTar);
 
-/** Misma regla que App\Servicios\TarifaServicio: ESPECIAL > ALTA > BAJA > tarifa base. */
 function precioNoche(int $cat, string $fecha, array $tarifas, array $categorias): float
 {
     $prioridad = ['ESPECIAL' => 3, 'ALTA' => 2, 'BAJA' => 1];
@@ -226,16 +194,12 @@ function precioNoche(int $cat, string $fecha, array $tarifas, array $categorias)
     return $mejor ? (float) $mejor[3][$cat] : (float) $categorias[$cat][3];
 }
 
-// ---------------------------------------------------------------------
-// Huéspedes (CU-05)
-// ---------------------------------------------------------------------
 $nombresBo = [
     'M' => ['Juan', 'Carlos', 'Luis', 'José', 'Miguel', 'Jorge', 'Fernando', 'Marco Antonio', 'Rodrigo', 'Álvaro', 'Diego', 'Sergio', 'Gonzalo', 'Ramiro', 'Wilfredo', 'Edwin', 'Freddy', 'Hugo', 'Mauricio', 'Iván', 'Gustavo', 'Rubén', 'Ronald', 'Grover', 'Limbert', 'Marcelo', 'Javier', 'René', 'Óscar', 'Reynaldo'],
     'F' => ['María', 'Ana', 'Carla', 'Patricia', 'Gabriela', 'Daniela', 'Verónica', 'Lucía', 'Paola', 'Silvia', 'Rocío', 'Fabiola', 'Mónica', 'Andrea', 'Ximena', 'Valeria', 'Lourdes', 'Roxana', 'Sandra', 'Wendy', 'Jhenny', 'Mariela', 'Claudia', 'Noemí', 'Evelyn', 'Cecilia', 'Brenda', 'Tatiana', 'Mireya', 'Delia'],
 ];
 $apellidosBo = ['Mamani', 'Quispe', 'Condori', 'Choque', 'Flores', 'Gutiérrez', 'Rojas', 'Vargas', 'Mendoza', 'Torrez', 'Huanca', 'Apaza', 'Limachi', 'Ticona', 'Aguilar', 'Villarroel', 'Salinas', 'Rocha', 'Morales', 'Fernández', 'López', 'Pérez', 'Rodríguez', 'García', 'Céspedes', 'Arce', 'Suárez', 'Paz', 'Antezana', 'Zeballos', 'Calle', 'Chura', 'Laura', 'Copa', 'Poma', 'Callisaya', 'Alanoca', 'Gemio', 'Saavedra', 'Peñaranda', 'Siles', 'Urquidi', 'Montaño', 'Justiniano', 'Vaca', 'Roca', 'Saucedo', 'Égüez', 'Terrazas', 'Ribera'];
 $paises = [
-    // nacionalidad => [peso, ciudades, nombresM, nombresF, apellidos, tipoDoc, prefijoTel]
     'Boliviana' => [58, ['Cochabamba' => 26, 'Santa Cruz de la Sierra' => 30, 'La Paz' => 6, 'El Alto' => 3, 'Oruro' => 9, 'Potosí' => 7, 'Sucre' => 9, 'Tarija' => 8, 'Trinidad' => 4, 'Cobija' => 2, 'Uyuni' => 2], null, null, null, 1, '+591'],
     'Peruana' => [10, ['Lima, Perú' => 5, 'Cusco, Perú' => 3, 'Arequipa, Perú' => 2, 'Puno, Perú' => 2], ['Luis', 'Jorge', 'César', 'Renzo', 'Piero', 'Walter'], ['Rosa', 'Milagros', 'Katherine', 'Fiorella', 'Giuliana', 'Nathaly'], ['Huamán', 'Ramos', 'Castillo', 'Chávez', 'Torres', 'Sánchez', 'Paredes', 'Vásquez', 'Gonzales'], 3, '+51'],
     'Argentina' => [7, ['Buenos Aires, Argentina' => 5, 'Salta, Argentina' => 2, 'Córdoba, Argentina' => 2, 'Jujuy, Argentina' => 1], ['Martín', 'Lucas', 'Mateo', 'Joaquín', 'Santiago', 'Facundo'], ['Sofía', 'Valentina', 'Camila', 'Florencia', 'Agustina', 'Micaela'], ['González', 'Rodríguez', 'Fernández', 'Gómez', 'Martínez', 'Romero', 'Sosa', 'Álvarez', 'Benítez'], 3, '+54'],
@@ -250,8 +214,6 @@ $paises = [
 ];
 $dominios = ['gmail.com' => 60, 'hotmail.com' => 18, 'outlook.com' => 10, 'yahoo.com' => 7, 'icloud.com' => 5];
 
-// Normalización (3FN): nacionalidad → id_pais (catálogo de esquema.sql) y
-// ciudad → tabla ciudad. «Lima, Perú» se guarda como ciudad «Lima» del país Perú.
 $idPais = ['Boliviana' => 1, 'Peruana' => 2, 'Argentina' => 3, 'Chilena' => 4, 'Brasileña' => 5, 'Española' => 6,
     'Francesa' => 7, 'Alemana' => 8, 'Estadounidense' => 9, 'Colombiana' => 10, 'Mexicana' => 11];
 $ciudadesId = [];
@@ -299,13 +261,9 @@ for ($i = 1; $i <= $totalHuespedes; $i++) {
         'tipo' => $tipoDoc, 'doc' => $doc, 'nombres' => $nombre, 'apellidos' => $apellidos, 'nac' => $nac,
         'ciudad' => $ciudad, 'tel' => $tel, 'correo' => $correo, 'nacimiento' => $nacimiento,
     ];
-    // Unos pocos huéspedes frecuentes (viajeros corporativos) concentran más estadías
     $pesoHuesped[$i] = $i <= 18 ? 14 : ($i <= 60 ? 4 : 1);
 }
 
-// ---------------------------------------------------------------------
-// Simulación de ocupación: reservas en los últimos 12 meses y próximos 2
-// ---------------------------------------------------------------------
 $ocupacionMes = [1 => 0.58, 2 => 0.60, 3 => 0.46, 4 => 0.50, 5 => 0.62, 6 => 0.76, 7 => 0.84, 8 => 0.80, 9 => 0.64, 10 => 0.68, 11 => 0.60, 12 => 0.54];
 $ajusteCategoria = [1 => 0.02, 2 => -0.04, 3 => 0.04, 4 => -0.10];
 $duraciones = [1 => 24, 2 => 30, 3 => 21, 4 => 11, 5 => 7, 6 => 3, 7 => 4];
@@ -329,9 +287,8 @@ function ocupacionObjetivo(int $offset, int $cat, DateTimeImmutable $ref, array 
         }
     }
     if ($offset >= 3 && $offset <= 6) {
-        $o = 0.99; // fin de semana con congreso internacional: hotel casi lleno (alerta de sobreventa)
+        $o = 0.99;
     } elseif ($offset > 2) {
-        // Curva de reservas anticipadas: cuanto más lejana la fecha, menos reservas "en libros"
         $o *= max(0.28, 1 - ($offset - 2) * 0.013);
     }
     return max(0.05, min(0.97, $o));
@@ -354,7 +311,7 @@ foreach ($habitaciones as $idH => $h) {
                 $noches = max(1, -3 - $dia);
             }
             if ($idH === $enLimpieza && $dia < 0 && $dia + $noches > 0) {
-                $noches = -$dia; // la habitación 102 tuvo salida hoy temprano y espera limpieza
+                $noches = -$dia;
             }
             if ($dia + $noches > -372) {
                 $reservas[] = ['hab' => $idH, 'cat' => $h['categoria'], 'ing' => $dia, 'sal' => $dia + $noches];
@@ -365,10 +322,8 @@ foreach ($habitaciones as $idH => $h) {
         }
     }
 }
-// Se descartan las reservas que terminan antes de la ventana de 12 meses
 $reservas = array_values(array_filter($reservas, fn ($r) => $r['sal'] > -366));
 
-// Reservas en sobreventa (sin habitación asignada) para el pico de demanda
 $reservas[] = ['hab' => null, 'cat' => 3, 'ing' => 4, 'sal' => 6, 'sobreventa' => true];
 $reservas[] = ['hab' => null, 'cat' => 2, 'ing' => 5, 'sal' => 7, 'sobreventa' => true];
 
@@ -387,7 +342,6 @@ foreach ($reservas as $r) {
     $r['cancelada'] = false;
     $todas[] = $r;
 
-    // Algunas reservas fueron canceladas antes de que la habitación se volviera a vender
     if (empty($r['sobreventa']) && prob(0.135)) {
         $c = $r;
         $c['cancelada'] = true;
@@ -482,7 +436,6 @@ foreach ($todas as $r) {
     $filasD[] = [(string) $idR, (string) $cat, $r['hab'] === null ? 'NULL' : (string) $r['hab'], number_format($total, 2, '.', '')];
     $consumosReserva = [];
     if ($extra > 0) {
-        // Consumos de la estadía: uno o dos conceptos que suman el cargo extra
         $conceptos = ['Minibar', 'Lavandería', 'Restaurante', 'Room service', 'Traslado al aeropuerto', 'Tour por la ciudad'];
         $primero = $extra > 40 && prob(0.5) ? round($extra / 2 / 5) * 5 : $extra;
         $consumosReserva[] = [al($conceptos), $primero];
@@ -531,7 +484,6 @@ foreach ($todas as $r) {
         if ($extra > 0) {
             $filasP[] = [(string) $idR, (string) $m2, "'CONSUMO'", number_format($extra, 2, '.', ''), $ref($m2), dt($r['sal'], hora(8, 11)), (string) al($recepcionistas)];
         }
-        // Factura (CU-16): NIT/CI y razón social del huésped o de su empresa
         $hu = $huespedes[$r['huesped']];
         [$nit, $razon] = $obs === 'Requiere factura a nombre de empresa.' ? al($empresas) : [$hu['doc'], mb_strtoupper($hu['apellidos'] . ' ' . $hu['nombres'])];
         $hospedaje = 'Hospedaje ' . $categorias[$cat][0] . ' · hab. ' . ($r['hab'] === null ? 's/n' : $habitaciones[$r['hab']]['numero']) . ' · ' . $noches . ' noche(s) del ' . $referencia->modify(($r['ing'] >= 0 ? '+' : '') . $r['ing'] . ' days')->format('d/m/Y');
@@ -569,12 +521,11 @@ $filasHist[] = [(string) $enLimpieza, "'DISPONIBLE'", "'LIMPIEZA'", q('Limpieza 
 $filasHist[] = ['18', "'MANTENIMIENTO'", "'DISPONIBLE'", q('Reparación de grifería concluida'), '1', dt(-40, '16:30')];
 $filasHist[] = ['18', "'DISPONIBLE'", "'MANTENIMIENTO'", q('Fuga en la grifería del baño'), '2', dt(-42, '09:10')];
 
-$salida[] = '-- Reservas, detalle, estadías, cancelaciones, pagos y recibos';
+$salida[] = '-- Reservas, detalle, estadías, cancelaciones, pagos y facturas';
 insertar($salida, 'reserva', ['id_reserva', 'codigo', 'id_huesped', 'id_canal', 'id_usuario', 'fecha_ingreso', 'fecha_salida', 'cantidad_personas', 'estado', 'es_sobreventa', 'observaciones', 'fecha_registro', 'fecha_modificacion'], $filasR);
 insertar($salida, 'detalle_reserva', ['id_reserva', 'id_categoria', 'id_habitacion', 'subtotal'], $filasD);
 insertar($salida, 'consumo', ['id_reserva', 'concepto', 'cantidad', 'precio_unitario', 'fecha', 'id_usuario'], $filasConsumo);
 insertar($salida, 'estadia', ['id_reserva', 'fecha_checkin', 'fecha_checkout', 'id_usuario_checkin', 'id_usuario_checkout', 'observaciones'], $filasE);
-// Las cancelaciones se insertan con el disparador desactivado lógicamente: las reservas ya están en estado CANCELADA.
 insertar($salida, 'cancelacion', ['id_reserva', 'tipo_motivo', 'descripcion', 'id_usuario', 'fecha'], $filasC);
 insertar($salida, 'pago', ['id_reserva', 'id_metodo_pago', 'concepto', 'monto', 'referencia', 'fecha', 'id_usuario'], $filasP);
 insertar($salida, 'factura', ['id_factura', 'numero', 'id_reserva', 'nit_ci', 'razon_social', 'fecha_emision', 'estado', 'motivo_anulacion', 'fecha_anulacion', 'id_usuario'], $filasFac);
@@ -582,9 +533,6 @@ insertar($salida, 'detalle_factura', ['id_factura', 'concepto', 'cantidad', 'pre
 usort($filasHist, fn ($a, $b) => strcmp($a[5], $b[5]));
 insertar($salida, 'historial_estado_habitacion', ['id_habitacion', 'estado_anterior', 'estado_nuevo', 'motivo', 'id_usuario', 'fecha'], $filasHist);
 
-// ---------------------------------------------------------------------
-// Sitio público: solicitudes y mensajes
-// ---------------------------------------------------------------------
 $solicitudes = [
     ['Andrea', 'Salazar Ponce', 1, '7845123', 'Boliviana', 'Cochabamba', 'andrea.salazar@gmail.com', '+591 70744521', 3, 9, 12, 2, 'Viajamos por nuestro aniversario, ¿es posible decorar la habitación?'],
     ['Thomas', 'Wagner', 2, 'AL8812345', 'Alemana', 'Berlín, Alemania', 'thomas.wagner@outlook.com', '+49 1523344556', 1, 14, 17, 1, 'Llego desde Uyuni en bus nocturno, ¿puedo hacer check-in temprano?'],
@@ -602,7 +550,6 @@ foreach ($solicitudes as $i => $s) {
 }
 insertar($salida, 'solicitud_reserva', ['nombres', 'apellidos', 'id_tipo_documento', 'nro_documento', 'id_pais', 'id_ciudad', 'correo', 'telefono', 'id_categoria', 'fecha_ingreso', 'fecha_salida', 'cantidad_personas', 'mensaje', 'monto_estimado', 'estado', 'ip', 'fecha'], $filas);
 
-// Lista de espera para el fin de semana con el hotel lleno
 $espera = [
     [25, 3, 3, 6, 2, 'EN_ESPERA', 'Pareja de Cochabamba, flexible con el piso.', -2],
     [41, 4, 4, 6, 3, 'EN_ESPERA', 'Prefiere la suite con vista al Illimani.', -1],
@@ -627,9 +574,6 @@ foreach ($mensajes as $m) {
 }
 insertar($salida, 'mensaje_contacto', ['nombre', 'correo', 'telefono', 'asunto', 'mensaje', 'leido', 'fecha'], $filas);
 
-// ---------------------------------------------------------------------
-// Bitácora de ejemplo
-// ---------------------------------------------------------------------
 $filas = [];
 $eventos = [
     [1, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema'],
@@ -650,10 +594,6 @@ for ($i = 0; $i < 60; $i++) {
 usort($filas, fn ($a, $b) => strcmp($a[5], $b[5]));
 insertar($salida, 'bitacora', ['id_usuario', 'modulo', 'accion', 'descripcion', 'ip', 'fecha'], $filas);
 
-// ---------------------------------------------------------------------
-// CU-17: tasas históricas de cancelación y no-show de los meses cerrados
-// (misma regla que App\Servicios\SobreventaServicio::calcularTasas)
-// ---------------------------------------------------------------------
 $salida[] = <<<SQL
 INSERT INTO tasa_historica (anio, mes, total_reservas, cancelaciones, no_show, fecha_calculo)
 SELECT YEAR(fecha_ingreso), MONTH(fecha_ingreso), COUNT(*),
@@ -667,16 +607,9 @@ SQL;
 $salida[] = 'SET @importando = NULL;';
 $salida[] = 'SET FOREIGN_KEY_CHECKS = 1;';
 
-// ---------------------------------------------------------------------
-// Ensamblado del archivo final
-// ---------------------------------------------------------------------
 $esquema = file_get_contents(__DIR__ . '/esquema.sql');
-$cabecera = "-- =====================================================================\n"
-    . "--  HOTEL ELEGANCE — Base de datos completa (estructura + datos de prueba)\n"
-    . "--  Importar en phpMyAdmin (pestaña «Importar», sin seleccionar base) o con:\n"
-    . "--      C:\\xampp\\mysql\\bin\\mysql.exe -u root < database\\hotel_elegance.sql\n"
-    . "--  ATENCIÓN: elimina y vuelve a crear la base `hotel_elegance`.\n"
-    . "-- =====================================================================\n\n";
+$cabecera = "-- Hotel Elegance · base de datos completa (estructura y datos de prueba)\n"
+    . "-- Importar en phpMyAdmin (pestaña Importar, sin seleccionar base). Reemplaza la base `hotel_elegance`.\n\n";
 file_put_contents($raiz . '/database/hotel_elegance.sql', $cabecera . $esquema . "\n\n" . implode("\n\n", $salida) . "\n");
 
 $conteo = array_count_values(array_map(fn ($f) => trim($f[8], "'"), $filasR));

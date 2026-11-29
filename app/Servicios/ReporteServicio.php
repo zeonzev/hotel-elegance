@@ -7,12 +7,8 @@ namespace App\Servicios;
 use App\Core\BaseDatos;
 use DateTimeImmutable;
 
-/**
- * Sprint 7 · Reportes: CU-22 ocupación, CU-23 ingresos y CU-24 cancelaciones.
- */
 final class ReporteServicio
 {
-    /** CU-22: noches ocupadas / noches disponibles por día y por categoría. */
     public static function ocupacion(string $desde, string $hasta): array
     {
         $total = DisponibilidadServicio::totalHabitaciones();
@@ -48,7 +44,6 @@ final class ReporteServicio
         ];
     }
 
-    /** CU-23: ingresos estimados (vw_ingresos_mensuales) y cobrados (pagos). */
     public static function ingresos(string $desde, string $hasta): array
     {
         $estimados = BaseDatos::filas(
@@ -101,7 +96,6 @@ final class ReporteServicio
         ];
     }
 
-    /** CU-24: cancelaciones agrupadas por tipo de motivo (vw_reporte_cancelaciones). */
     public static function cancelaciones(string $desde, string $hasta): array
     {
         $lista = BaseDatos::filas(
@@ -141,10 +135,6 @@ final class ReporteServicio
         ];
     }
 
-    /**
-     * Procedencia de los huéspedes: de qué países y ciudades llegan las estadías
-     * del periodo (reservas en curso o finalizadas, según su fecha de ingreso).
-     */
     public static function procedencia(string $desde, string $hasta): array
     {
         $filas = BaseDatos::filas(
@@ -200,8 +190,6 @@ final class ReporteServicio
         ];
     }
 
-
-    /** Rangos rápidos para los filtros. */
     public static function rangos(): array
     {
         $hoy = new DateTimeImmutable('today');

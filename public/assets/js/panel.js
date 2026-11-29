@@ -11,7 +11,6 @@
   const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
   const HE = window.HE = {
-    /** Construye la URL de una ruta respetando la carpeta base del proyecto. */
     url(ruta) {
       ruta = String(ruta || '').replace(/^\//, '');
       const [camino, consulta] = ruta.split('?');
@@ -54,7 +53,6 @@
       return d.innerHTML;
     },
 
-    /** Notificación tipo toast. tipo: exito | error | aviso | info */
     notificar(texto, tipo = 'exito', duracion = 5200) {
       const contenedor = document.getElementById('toasts');
       if (!contenedor) return;
@@ -82,7 +80,6 @@
       setTimeout(cerrar, duracion);
     },
 
-    /** Modal de confirmación reutilizable. Devuelve una promesa booleana. */
     confirmar({ titulo = '¿Confirmar acción?', texto = '', boton = 'Confirmar', tipo = 'peligro', icono = 'bi-exclamation-triangle' } = {}) {
       const modalEl = document.getElementById('modal-confirmar');
       if (!modalEl || !window.bootstrap) return Promise.resolve(window.confirm(titulo + '\n' + texto));
@@ -107,7 +104,6 @@
       });
     },
 
-    /** Colores de la marca para Chart.js, según el tema activo. */
     colores() {
       const css = getComputedStyle(raiz);
       const v = (n) => css.getPropertyValue(n).trim();
@@ -135,7 +131,6 @@
 
     graficos: [],
 
-    /** Crea un gráfico con la configuración visual del sistema. */
     grafico(lienzo, configuracion) {
       if (!window.Chart || !lienzo) return null;
       const c = HE.colores();
@@ -179,9 +174,6 @@
     }
   };
 
-  // ------------------------------------------------------------------
-  // Tema claro / oscuro
-  // ------------------------------------------------------------------
   function actualizarIconoTema() {
     const oscuro = raiz.getAttribute('data-bs-theme') === 'dark';
     document.querySelectorAll('[data-icono-tema]').forEach((i) => {
@@ -206,9 +198,6 @@
     });
   }
 
-  // ------------------------------------------------------------------
-  // Menú lateral
-  // ------------------------------------------------------------------
   const tooltipsMenu = [];
   function sincronizarTooltipsMenu() {
     const compacta = raiz.classList.contains('sidebar-compacta') && window.innerWidth >= 992;
@@ -233,10 +222,6 @@
     if (e.key === 'Escape') raiz.classList.remove('sidebar-abierta');
   });
 
-  // ------------------------------------------------------------------
-  // Confirmaciones antes de acciones destructivas
-  //   <form data-confirmar="¿Eliminar?" data-confirmar-texto="..." data-confirmar-boton="Eliminar">
-  // ------------------------------------------------------------------
   document.addEventListener('submit', async (evento) => {
     const formulario = evento.target;
     if (formulario.dataset.confirmar && !formulario.dataset.confirmado) {
@@ -299,9 +284,6 @@
     b.innerHTML = `<i class="bi ${visible ? 'bi-eye' : 'bi-eye-slash'}"></i>`;
   });
 
-  // ------------------------------------------------------------------
-  // Búsqueda global con resultados en vivo (Ctrl + K)
-  // ------------------------------------------------------------------
   const buscador = document.getElementById('buscador-global');
   const resultados = document.getElementById('buscador-resultados');
   if (buscador && resultados) {
@@ -362,9 +344,6 @@
     });
   }
 
-  // ------------------------------------------------------------------
-  // Inicialización
-  // ------------------------------------------------------------------
   document.addEventListener('DOMContentLoaded', () => {
     (window.HE_MENSAJES || []).forEach((m, i) => setTimeout(() => HE.notificar(m.texto, m.tipo), 150 + i * 180));
     if (window.bootstrap) {

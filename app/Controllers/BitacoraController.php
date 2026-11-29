@@ -9,9 +9,6 @@ use App\Core\Respuesta;
 use App\Servicios\BitacoraServicio;
 use App\Servicios\ExportadorServicio;
 
-/**
- * Bitácora / auditoría de acciones importantes.
- */
 final class BitacoraController extends Controlador
 {
     public function index(): Respuesta

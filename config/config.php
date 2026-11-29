@@ -1,9 +1,4 @@
 <?php
-/**
- * Configuración general. Cada valor puede sobrescribirse en el archivo .env
- * (ver .env.example). Los valores por defecto funcionan con un XAMPP recién
- * instalado: MySQL en 127.0.0.1:3306, usuario root sin contraseña.
- */
 
 use App\Core\Entorno;
 
@@ -29,7 +24,6 @@ return [
         'intentos_maximos'    => 5,
     ],
     'instalador' => [
-        // Si es false, /instalar sólo informa el estado y no permite reinstalar.
         'habilitado' => (bool) Entorno::obtener('INSTALADOR_HABILITADO', true),
     ],
 ];

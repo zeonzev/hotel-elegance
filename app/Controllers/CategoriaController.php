@@ -11,9 +11,6 @@ use App\Core\Respuesta;
 use App\Repositorios\ComodidadRepositorio;
 use App\Servicios\TarifaServicio;
 
-/**
- * Sprint 3 · CU-09 Gestionar categorías de habitación.
- */
 final class CategoriaController extends Controlador
 {
     public function index(): Respuesta
@@ -67,7 +64,6 @@ final class CategoriaController extends Controlador
         return $this->redirigir('/panel/categorias', 'Categoría actualizada.');
     }
 
-    /** CU-09 flujo 3a: no se elimina una categoría con habitaciones asignadas. */
     public function eliminar(string $id): Respuesta
     {
         $c = BaseDatos::fila('SELECT * FROM categoria_habitacion WHERE id_categoria = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
@@ -116,7 +112,6 @@ final class CategoriaController extends Controlador
         ];
     }
 
-    /** Comodidades escritas una por línea en el formulario. */
     private function comodidades(): array
     {
         return array_filter(array_map('trim', preg_split('/[\r\n|]+/', (string) $this->solicitud->entrada('comodidades'))));

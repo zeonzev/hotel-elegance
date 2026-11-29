@@ -6,15 +6,8 @@ namespace App\Servicios;
 
 use App\Core\BaseDatos;
 
-/**
- * Lectura de los objetos de la base de datos (tablas, vistas, funciones,
- * procedimientos y disparadores) directamente desde information_schema, para
- * mostrarlos en la pantalla «Base de datos» junto con el lugar del sistema
- * donde se usa cada uno.
- */
 final class EsquemaServicio
 {
-    /** Qué hace cada objeto programado y dónde lo usa el sistema. */
     public const USOS = [
         // Funciones
         'fn_monto_reserva'    => ['Monto del hospedaje = suma de los subtotales del detalle de la reserva.', 'Vistas vw_reserva, vw_historial_huesped y vw_reporte_cancelaciones → Reservas, Recepción, Cobros y Reportes.'],
@@ -68,7 +61,6 @@ final class EsquemaServicio
             $claves[$c['tabla']][] = $c['columna'] . ' → ' . $c['referencia'];
         }
         foreach ($tablas as &$t) {
-            // Nombre leído de information_schema (no viene del usuario)
             $t['filas'] = (int) BaseDatos::valor('SELECT COUNT(*) FROM `' . str_replace('`', '', $t['nombre']) . '`');
             $t['columnas'] = (int) BaseDatos::valor('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$t['nombre']]);
             $t['foraneas'] = $claves[$t['nombre']] ?? [];
@@ -89,7 +81,6 @@ final class EsquemaServicio
         return self::conUso($vistas);
     }
 
-    /** Funciones y procedimientos con sus parámetros. */
     public static function rutinas(): array
     {
         $rutinas = BaseDatos::filas(
@@ -119,7 +110,6 @@ final class EsquemaServicio
         ));
     }
 
-    /** Lo último que escribieron los disparadores (evidencia de que se ejecutan). */
     public static function actividad(): array
     {
         return [
@@ -148,7 +138,6 @@ final class EsquemaServicio
         return $objetos;
     }
 
-    /** Saltos de línea en las cláusulas principales para que la vista se lea mejor. */
     private static function formatear(string $sql): string
     {
         return trim((string) preg_replace('/\s+(from|join|left join|where|group by|order by)\s+/i', "\n$1 ", $sql));

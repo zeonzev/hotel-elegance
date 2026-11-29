@@ -6,11 +6,6 @@ namespace App\Servicios;
 
 use App\Core\Respuesta;
 
-/**
- * Exportación de reportes a CSV (compatible con Excel) y a XLSX real.
- * El XLSX se arma a mano (Office Open XML dentro de un ZIP) para no depender
- * de la extensión zip de PHP, que no viene activa en todos los XAMPP.
- */
 final class ExportadorServicio
 {
     public static function csv(string $nombre, array $cabeceras, array $filas): Respuesta
@@ -41,7 +36,6 @@ final class ExportadorServicio
         return 'hotel-elegance_' . preg_replace('/[^a-z0-9_-]/i', '-', $nombre) . '_' . date('Ymd-His') . '.' . $ext;
     }
 
-    /** Genera el binario XLSX con una hoja, título, cabecera con estilo y filas. */
     public static function generarXlsx(string $titulo, array $cabeceras, array $filas, array $resumen = []): string
     {
         $xml = fn ($t) => htmlspecialchars((string) $t, ENT_XML1 | ENT_QUOTES, 'UTF-8');
@@ -120,7 +114,6 @@ final class ExportadorServicio
         return self::zip($archivos);
     }
 
-    /** ZIP mínimo (método «stored», sin compresión) con CRC-32. */
     private static function zip(array $archivos): string
     {
         $datos = '';

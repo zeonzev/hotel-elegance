@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/**
- * Sesión segura: cookie HttpOnly + SameSite, modo estricto, regeneración del
- * identificador al iniciar sesión y mensajes flash de un solo uso.
- */
 final class Sesion
 {
     public static function iniciar(): void
@@ -54,7 +50,6 @@ final class Sesion
         unset($_SESSION[$clave]);
     }
 
-    /** Guarda un valor disponible sólo en la siguiente petición. */
     public static function flash(string $clave, mixed $valor): void
     {
         $_SESSION['_flash_siguiente'][$clave] = $valor;
@@ -65,7 +60,6 @@ final class Sesion
         return $_SESSION['_flash_actual'][$clave] ?? $porDefecto;
     }
 
-    /** Mensajes para las notificaciones toast: exito, error, aviso, info. */
     public static function mensajes(): array
     {
         $mensajes = [];

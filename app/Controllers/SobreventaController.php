@@ -8,23 +8,16 @@ use App\Core\Respuesta;
 use App\Servicios\SobreventaServicio;
 use DateTimeImmutable;
 
-/**
- * Sprint 5 · Política de sobreventa (Teoría de Decisiones):
- * CU-17 Calcular tasa de cancelación y no-show, CU-18 Calcular valor esperado
- * de sobreventa y CU-19 Alertar sobreventa.
- */
 final class SobreventaController extends Controlador
 {
     public function index(): Respuesta
     {
         $config = SobreventaServicio::configuracion();
         $alertas = SobreventaServicio::alertasProximas(30);
-        // Por defecto se evalúa la noche más crítica del próximo mes
         $critica = $alertas ? array_search(max(array_column($alertas, 'porcentaje')), array_column($alertas, 'porcentaje', null), true) : null;
         $porDefecto = $critica !== null ? array_keys($alertas)[$critica] : date('Y-m-d', strtotime('+1 day'));
         $fecha = $this->fecha((string) $this->solicitud->consulta('fecha', ''), $porDefecto);
         $ingreso = $this->solicitud->consulta('ingreso');
-        // Fuente de las probabilidades: tasa mensual (CU-17) o Cadena de Markov
         $fuente = $this->solicitud->consulta('fuente') === 'MARKOV' ? 'MARKOV' : 'HISTORICO';
         $alfa = $this->alfa($this->solicitud->consulta('alfa'));
         $evaluacion = SobreventaServicio::evaluar($fecha, is_numeric($ingreso) && $ingreso > 0 ? (float) $ingreso : null, $config, 0, $fuente, $alfa);
@@ -35,7 +28,6 @@ final class SobreventaController extends Controlador
         ]);
     }
 
-    /** CU-17 */
     public function recalcularTasas(): Respuesta
     {
         $config = SobreventaServicio::configuracion();
@@ -53,7 +45,6 @@ final class SobreventaController extends Controlador
         return $this->redirigir('/panel/sobreventa', 'Parámetros de la política de sobreventa actualizados.');
     }
 
-    /** CU-18 paso 5: registra la evaluación con la decisión. */
     public function guardarEvaluacion(): Respuesta
     {
         $fecha = $this->fecha((string) $this->solicitud->entrada('fecha', ''), date('Y-m-d'));
@@ -71,7 +62,6 @@ final class SobreventaController extends Controlador
         return $this->vista('sobreventa/historial', ['titulo' => 'Historial de evaluaciones', 'evaluaciones' => SobreventaServicio::historial(200)]);
     }
 
-    /** CU-19 para otras pantallas: alerta de un rango de fechas. */
     public function alerta(): Respuesta
     {
         $ingreso = $this->fecha((string) $this->solicitud->consulta('ingreso', ''), date('Y-m-d'));
@@ -80,7 +70,6 @@ final class SobreventaController extends Controlador
         return $this->json(['ok' => true, 'alerta' => $a ? array_intersect_key($a, array_flip(['fecha', 'ocupacion', 'umbral', 've_aceptar', 've_simple', 'decision', 'motivo', 'nivel_optimo'])) : null]);
     }
 
-    /** Coeficiente de optimismo de Hurwicz (entre 0 y 1); null = valor por defecto. */
     private function alfa(mixed $valor): ?float
     {
         return is_numeric($valor) ? min(1.0, max(0.0, (float) $valor)) : null;

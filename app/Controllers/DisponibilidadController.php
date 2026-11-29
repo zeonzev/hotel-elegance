@@ -13,10 +13,6 @@ use App\Servicios\SobreventaServicio;
 use App\Servicios\TarifaServicio;
 use DateTimeImmutable;
 
-/**
- * Sprint 4 · CU-12 Consultar disponibilidad: buscador por rango de fechas y
- * calendario visual de ocupación (rack de habitaciones × días).
- */
 final class DisponibilidadController extends Controlador
 {
     public function index(): Respuesta
@@ -51,7 +47,6 @@ final class DisponibilidadController extends Controlador
         ]);
     }
 
-    /** Calendario mensual: ocupación, llegadas y salidas de cada día del mes. */
     public function calendario(): Respuesta
     {
         $mes = (string) $this->solicitud->consulta('mes', date('Y-m'));
@@ -83,7 +78,6 @@ final class DisponibilidadController extends Controlador
         ]);
     }
 
-    /** API del asistente de reserva (CU-11 paso 2 «include» CU-12, y alerta CU-19). */
     public function api(): Respuesta
     {
         $ingreso = (string) $this->solicitud->consulta('ingreso', '');

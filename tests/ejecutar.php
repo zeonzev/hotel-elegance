@@ -1,12 +1,4 @@
 <?php
-/**
- * Pruebas automatizadas de la lógica crítica del sistema.
- *
- * Uso:  C:\xampp\php\php.exe tests\ejecutar.php
- *
- * Las pruebas que usan la base de datos se ejecutan dentro de una transacción
- * que se revierte al final: no modifican los datos de prueba.
- */
 
 declare(strict_types=1);
 
@@ -73,9 +65,7 @@ function lanza(callable $fn, string $clase = ExcepcionValidacion::class): Throwa
     throw new RuntimeException("Se esperaba la excepción $clase y no se lanzó ninguna.");
 }
 
-// ======================================================================
 echo "\nModelo de decisión (Sprint 5 · CU-18)\n";
-// ======================================================================
 prueba('La distribución binomial suma 1', function () {
     foreach ([[1, .5], [23, .945], [40, .8], [5, 0.0], [5, 1.0]] as [$n, $q]) {
         cerca(array_sum(ModeloDecision::binomial($n, $q)), 1.0, 1e-9);
@@ -143,9 +133,7 @@ prueba('Regla del Hito 3: aceptar si p ≥ C / (I + C) = 400 / 650', function ()
     cerca(ModeloDecision::umbralAceptar(250, 400), 400 / 650);
 });
 
-// ======================================================================
 echo "\nCadenas de Markov (IO II · ciclo de una reserva)\n";
-// ======================================================================
 prueba('Matriz desde conteos: p_ij = n_ij / Σ n_ik y filas que suman 1', function () {
     $n = CadenaMarkov::conteosVacios();
     $n['C'] = ['C' => 10, 'H' => 75, 'X' => 10, 'N' => 5, 'F' => 0];
@@ -208,7 +196,6 @@ prueba('Cancelación y no-show son absorbentes; una reserva abierta no se cuenta
     $futura = ['registro' => '2026-03-01', 'estado' => 'CONFIRMADA', 'fecha_ingreso' => '2026-03-20', 'fecha_salida' => '2026-03-22', 'checkin' => null, 'checkout' => null, 'cancelacion' => null];
     $n = MarkovServicio::contarTransiciones([$cancelada, $noShow, $futura], '2026-01-01', '2026-03-10');
     afirmar($n['C']['X'] === 1 && $n['C']['N'] === 1, 'Faltan transiciones a absorbentes');
-    // cancelada: 1 día C→C; no-show: 0; futura: del 1 al 10 de marzo = 9 días C→C
     afirmar($n['C']['C'] === 10, 'Se esperaban 10 transiciones C→C y hubo ' . $n['C']['C']);
     afirmar(array_sum($n['X']) === 0 && array_sum($n['N']) === 0, 'No se cuenta nada desde un absorbente');
 });
@@ -228,9 +215,7 @@ prueba('La sobreventa puede usar las probabilidades de Markov', function () {
     afirmar(isset($e['criterios']['elegida']['savage']));
 });
 
-// ======================================================================
 echo "\nEstimación de demanda y tarifas (Sprint 6 · CU-21)\n";
-// ======================================================================
 prueba('Factor de ajuste f = 1 + α(Ō − meta)', function () {
     cerca(DemandaServicio::factor(0.88, 0.70, 0.8, 0.85, 1.40), 1.144);
 });
@@ -242,9 +227,7 @@ prueba('La tarifa sugerida se redondea a Bs 10 (ejemplo: 520 × 1,144 → 590)',
     cerca(DemandaServicio::redondear(520 * 1.144), 590);
 });
 
-// ======================================================================
 echo "\nValidación\n";
-// ======================================================================
 prueba('Reglas «fecha» y «numero» validan (no se confunden con funciones globales)', function () {
     $d = Validador::validar(['f' => '2026-02-30', 'n' => '12.5'], ['f' => 'opcional', 'n' => 'requerido|numero']);
     afirmar($d['n'] === '12.5');
@@ -261,9 +244,7 @@ prueba('La salida debe ser posterior al ingreso (CU-12, flujo 1a)', function () 
     lanza(fn () => DisponibilidadServicio::validarRango('2030-01-10', '2030-01-09'));
 });
 
-// ======================================================================
 echo "\nBase de datos (se revierte al final)\n";
-// ======================================================================
 try {
     $pdo = BaseDatos::conexion();
     $pdo->beginTransaction();
@@ -272,7 +253,6 @@ try {
     exit(1);
 }
 
-// Fechas lejanas en el futuro: no hay reservas de prueba ahí
 $ingreso = date('Y-m-d', strtotime('+400 days'));
 $salida = date('Y-m-d', strtotime('+403 days'));
 $idHab = (int) BaseDatos::valor("SELECT id_habitacion FROM habitacion WHERE estado <> 'MANTENIMIENTO' AND id_categoria = 3 ORDER BY numero LIMIT 1");

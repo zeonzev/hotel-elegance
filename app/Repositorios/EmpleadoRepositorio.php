@@ -7,9 +7,6 @@ namespace App\Repositorios;
 use App\Core\BaseDatos;
 use App\Core\Paginador;
 
-/**
- * Acceso a datos de la entidad Empleado (paquete Sesiones).
- */
 final class EmpleadoRepositorio
 {
     public static function listar(array $f, int $pagina): array

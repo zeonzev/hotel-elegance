@@ -8,10 +8,6 @@ use App\Core\Respuesta;
 use App\Servicios\DashboardServicio;
 use App\Servicios\ReservaServicio;
 
-/**
- * Dashboard ejecutivo: ocupación, llegadas/salidas, ingresos, ADR, RevPAR,
- * canales y alertas de sobreventa.
- */
 final class DashboardController extends Controlador
 {
     public function index(): Respuesta

@@ -1,11 +1,4 @@
--- =====================================================================
---  Hotel Elegance — Sistema de Administración Web para el Seguimiento
---  de Reservas. Esquema de base de datos (MySQL 5.7+ / MariaDB 10.4+)
---
---  Paquetes del informe (Fig. 2): Sesiones, Gestión de Huéspedes,
---  Gestión de Habitaciones, Gestión de Reservas, Política de Sobreventa,
---  Estimación de Demanda y Tarifas, Reportes.
--- =====================================================================
+-- Hotel Elegance · esquema de la base de datos (MySQL 5.7+ / MariaDB 10.4+)
 
 SET NAMES utf8mb4;
 SET time_zone = '-04:00';
@@ -15,9 +8,7 @@ DROP DATABASE IF EXISTS `hotel_elegance`;
 CREATE DATABASE `hotel_elegance` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `hotel_elegance`;
 
--- ---------------------------------------------------------------------
---  Configuración general del hotel (clave / valor)
--- ---------------------------------------------------------------------
+-- Configuración general del hotel (clave / valor)
 CREATE TABLE configuracion (
   clave        VARCHAR(60)  NOT NULL,
   valor        TEXT         NULL,
@@ -25,9 +16,7 @@ CREATE TABLE configuracion (
   PRIMARY KEY (clave)
 ) ENGINE=InnoDB;
 
--- =====================================================================
---  PAQUETE: SESIONES (Usuario, Rol, Empleado)
--- =====================================================================
+-- PAQUETE: SESIONES (Usuario, Rol, Empleado)
 CREATE TABLE rol (
   id_rol       TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombre       VARCHAR(30)  NOT NULL,
@@ -85,9 +74,7 @@ CREATE TABLE usuario (
   CONSTRAINT fk_usuario_rol      FOREIGN KEY (id_rol)      REFERENCES rol (id_rol)
 ) ENGINE=InnoDB;
 
--- =====================================================================
---  PAQUETE: GESTIÓN DE HUÉSPEDES
--- =====================================================================
+-- PAQUETE: GESTIÓN DE HUÉSPEDES
 CREATE TABLE tipo_documento (
   id_tipo_documento TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombre            VARCHAR(60) NOT NULL,
@@ -96,9 +83,6 @@ CREATE TABLE tipo_documento (
   UNIQUE KEY uq_tipo_documento_sigla (sigla)
 ) ENGINE=InnoDB;
 
--- Normalización (3FN): el país y la ciudad dejan de ser texto repetido en cada
--- huésped. La ciudad pertenece a un país, así que «ciudad → país» vive en su
--- propia tabla y el huésped solo guarda las claves.
 CREATE TABLE pais (
   id_pais     SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombre      VARCHAR(60) NOT NULL,
@@ -141,9 +125,7 @@ CREATE TABLE huesped (
   CONSTRAINT fk_huesped_ciudad FOREIGN KEY (id_ciudad) REFERENCES ciudad (id_ciudad)
 ) ENGINE=InnoDB;
 
--- =====================================================================
---  PAQUETE: GESTIÓN DE HABITACIONES
--- =====================================================================
+-- PAQUETE: GESTIÓN DE HABITACIONES
 CREATE TABLE categoria_habitacion (
   id_categoria   SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombre         VARCHAR(60)   NOT NULL,
@@ -160,9 +142,6 @@ CREATE TABLE categoria_habitacion (
   CONSTRAINT chk_categoria_tarifa    CHECK (tarifa_base > 0)
 ) ENGINE=InnoDB;
 
--- Normalización (1FN): antes las comodidades eran una lista «a|b|c» en un solo
--- campo (valor no atómico). Ahora cada comodidad es una fila y la relación
--- muchos a muchos con la categoría va en categoria_comodidad.
 CREATE TABLE comodidad (
   id_comodidad  SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombre        VARCHAR(80) NOT NULL,
@@ -211,9 +190,7 @@ CREATE TABLE historial_estado_habitacion (
   CONSTRAINT fk_historial_usuario    FOREIGN KEY (id_usuario)    REFERENCES usuario (id_usuario) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- =====================================================================
---  PAQUETE: GESTIÓN DE RESERVAS (Reserva, DetalleReserva, Estadia, Cancelacion)
--- =====================================================================
+-- PAQUETE: GESTIÓN DE RESERVAS (Reserva, DetalleReserva, Estadia, Cancelacion)
 CREATE TABLE canal_reserva (
   id_canal  TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombre    VARCHAR(40) NOT NULL,
@@ -233,8 +210,6 @@ CREATE TABLE reserva (
   fecha_salida        DATE         NOT NULL,
   cantidad_personas   TINYINT UNSIGNED NOT NULL DEFAULT 1,
   estado              ENUM('PENDIENTE','CONFIRMADA','EN_CURSO','FINALIZADA','CANCELADA','NO_SHOW') NOT NULL DEFAULT 'CONFIRMADA',
-  -- El monto total y los cargos extra ya no se guardan aquí (eran datos derivados):
-  -- se calculan con fn_monto_reserva() y fn_consumos_reserva() en la vista vw_reserva.
   es_sobreventa       TINYINT(1)   NOT NULL DEFAULT 0,
   observaciones       TEXT         NULL,
   fecha_registro      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -255,10 +230,6 @@ CREATE TABLE detalle_reserva (
   id_reserva     INT UNSIGNED NOT NULL,
   id_categoria   SMALLINT UNSIGNED NOT NULL,
   id_habitacion  INT UNSIGNED NULL COMMENT 'NULL = reserva en sobreventa sin habitación asignada',
-  -- Las noches salen de las fechas de la reserva y el precio por noche de
-  -- subtotal / noches: guardarlos aquí era una dependencia transitiva (3FN).
-  -- El subtotal sí se guarda: es el precio pactado, que no cambia si después
-  -- se modifican las tarifas.
   subtotal       DECIMAL(10,2) NOT NULL,
   PRIMARY KEY (id_detalle),
   UNIQUE KEY uq_detalle_reserva_habitacion (id_reserva, id_habitacion),
@@ -300,8 +271,6 @@ CREATE TABLE cancelacion (
   CONSTRAINT fk_cancelacion_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- Consumos de la estadía (minibar, lavandería, restaurante...). Antes eran un
--- solo número «cargos_extra» en la reserva, sin detalle de qué se consumió.
 CREATE TABLE consumo (
   id_consumo       INT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_reserva       INT UNSIGNED NOT NULL,
@@ -345,10 +314,7 @@ CREATE TABLE pago (
   CONSTRAINT chk_pago_monto CHECK (monto > 0)
 ) ENGINE=InnoDB;
 
--- Factura de la estadía (CU-16). El total no se guarda: lo calcula
--- fn_total_factura() a partir del detalle. Una factura no se elimina ni se
--- modifica: si tiene un error se ANULA (lo controlan los disparadores) y se
--- emite otra.
+-- Factura de la estadía (CU-16)
 CREATE TABLE factura (
   id_factura        INT UNSIGNED NOT NULL AUTO_INCREMENT,
   numero            VARCHAR(20)   NOT NULL,
@@ -368,8 +334,6 @@ CREATE TABLE factura (
   CONSTRAINT fk_factura_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- Conceptos facturados. Es una copia de lo cobrado en el momento de emitir:
--- la factura es un documento y no debe cambiar si después cambia la reserva.
 CREATE TABLE detalle_factura (
   id_detalle_factura  INT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_factura          INT UNSIGNED NOT NULL,
@@ -383,10 +347,7 @@ CREATE TABLE detalle_factura (
   CONSTRAINT chk_detalle_factura_precio   CHECK (precio_unitario >= 0)
 ) ENGINE=InnoDB;
 
--- =====================================================================
---  PAQUETE: POLÍTICA DE SOBREVENTA (TasaHistorica, ConfiguracionSobreventa,
---  EvaluacionSobreventa)
--- =====================================================================
+-- PAQUETE: POLÍTICA DE SOBREVENTA
 CREATE TABLE tasa_historica (
   id_tasa           INT UNSIGNED NOT NULL AUTO_INCREMENT,
   anio              SMALLINT UNSIGNED NOT NULL,
@@ -394,8 +355,6 @@ CREATE TABLE tasa_historica (
   total_reservas    INT UNSIGNED NOT NULL,
   cancelaciones     INT UNSIGNED NOT NULL,
   no_show           INT UNSIGNED NOT NULL,
-  -- Las tasas (cancelaciones / total y no_show / total) dependían de otras
-  -- columnas de la misma fila (3FN): se calculan en la vista vw_tasa_historica.
   fecha_calculo     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id_tasa),
   UNIQUE KEY uq_tasa_periodo (anio, mes)
@@ -441,10 +400,7 @@ CREATE TABLE evaluacion_sobreventa (
   CONSTRAINT fk_evaluacion_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- =====================================================================
---  PAQUETE: ESTIMACIÓN DE DEMANDA Y TARIFAS (Temporada, TarifaTemporada,
---  SugerenciaTarifa)
--- =====================================================================
+-- PAQUETE: ESTIMACIÓN DE DEMANDA Y TARIFAS
 CREATE TABLE temporada (
   id_temporada  INT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombre        VARCHAR(80)  NOT NULL,
@@ -492,9 +448,7 @@ CREATE TABLE sugerencia_tarifa (
   CONSTRAINT fk_sugerencia_usuario   FOREIGN KEY (id_usuario)   REFERENCES usuario (id_usuario) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- =====================================================================
---  SITIO PÚBLICO Y AUDITORÍA
--- =====================================================================
+-- SITIO PÚBLICO Y AUDITORÍA
 CREATE TABLE solicitud_reserva (
   id_solicitud       INT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombres            VARCHAR(80)  NOT NULL,
@@ -572,10 +526,7 @@ CREATE TABLE bitacora (
   CONSTRAINT fk_bitacora_usuario FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- =====================================================================
---  FUNCIONES ALMACENADAS
---  Calculan los datos derivados que, por normalización, ya no se guardan.
--- =====================================================================
+-- FUNCIONES ALMACENADAS
 DELIMITER $$
 
 -- Monto del hospedaje de una reserva = suma de los subtotales de su detalle
@@ -616,10 +567,7 @@ END$$
 
 DELIMITER ;
 
--- =====================================================================
---  VISTAS
--- =====================================================================
--- Huésped con su nacionalidad y ciudad de procedencia en texto
+-- VISTAS
 CREATE OR REPLACE VIEW vw_huesped AS
 SELECT h.id_huesped, h.id_tipo_documento, h.nro_documento, h.nombres, h.apellidos,
        h.id_pais, h.id_ciudad,
@@ -717,11 +665,7 @@ SELECT ca.id_cancelacion, ca.tipo_motivo, ca.descripcion, ca.fecha AS fecha_canc
   JOIN canal_reserva cr ON cr.id_canal = r.id_canal
   LEFT JOIN usuario u ON u.id_usuario = ca.id_usuario;
 
--- =====================================================================
---  DISPARADORES
---  Defensa en profundidad: además de la validación transaccional en PHP,
---  la base de datos rechaza cualquier traslape de fechas en una habitación.
--- =====================================================================
+-- DISPARADORES
 DELIMITER $$
 
 CREATE TRIGGER trg_detalle_reserva_antitraslape_ins
@@ -807,7 +751,6 @@ BEGIN
    WHERE id_reserva = NEW.id_reserva;
 END$$
 
--- Una cancelación libera habitaciones: los que esperan esa categoría en fechas que se cruzan pasan a AVISAR
 CREATE TRIGGER trg_cancelacion_lista_espera
 AFTER INSERT ON cancelacion FOR EACH ROW
 BEGIN
@@ -819,9 +762,6 @@ BEGIN
      AND le.id_categoria IN (SELECT d.id_categoria FROM detalle_reserva d WHERE d.id_reserva = NEW.id_reserva);
 END$$
 
--- CU-10: cada cambio de estado de una habitación queda en el historial.
--- El motivo y el usuario los deja el procedimiento sp_cambiar_estado_habitacion
--- en las variables de sesión @motivo_estado y @id_usuario.
 CREATE TRIGGER trg_habitacion_historial
 AFTER UPDATE ON habitacion FOR EACH ROW
 BEGIN
@@ -831,8 +771,6 @@ BEGIN
   END IF;
 END$$
 
--- Auditoría: todo pago registrado queda en la bitácora, aunque se inserte por
--- fuera del sistema. (@importando evita llenar la bitácora al importar los datos de prueba)
 CREATE TRIGGER trg_pago_bitacora
 AFTER INSERT ON pago FOR EACH ROW
 BEGIN
@@ -845,8 +783,6 @@ BEGIN
   END IF;
 END$$
 
--- Eliminación de pagos: no se borra un pago de una reserva ya finalizada
--- (ya fue cobrada y facturada en el check-out)
 CREATE TRIGGER trg_pago_validar_eliminacion
 BEFORE DELETE ON pago FOR EACH ROW
 BEGIN
@@ -882,7 +818,6 @@ BEGIN
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Las facturas no se eliminan: si tienen un error se anulan y se emite otra.';
 END$$
 
--- Una factura anulada ya no se puede modificar, y de una vigente solo se puede cambiar su estado a ANULADA
 CREATE TRIGGER trg_factura_proteger
 BEFORE UPDATE ON factura FOR EACH ROW
 BEGIN
@@ -908,11 +843,7 @@ END$$
 
 DELIMITER ;
 
--- =====================================================================
---  PROCEDIMIENTOS ALMACENADOS
---  El backend los llama con CALL (BaseDatos::llamar). Los errores de negocio
---  se devuelven con SIGNAL SQLSTATE '45000' y PHP los muestra al usuario.
--- =====================================================================
+-- PROCEDIMIENTOS ALMACENADOS
 DELIMITER $$
 
 -- CU-17: calcula y guarda los conteos del mes; devuelve las tasas (vw_tasa_historica)
@@ -942,9 +873,6 @@ BEGIN
    WHERE anio = p_anio AND mes = p_mes AND v_total > 0;
 END$$
 
--- CU-10: valida y cambia el estado de una habitación. El historial lo escribe
--- el disparador trg_habitacion_historial. Devuelve cambiado = 0 si el estado
--- elegido es igual al actual (flujo 2a).
 CREATE PROCEDURE sp_cambiar_estado_habitacion(
   IN p_id_habitacion INT UNSIGNED, IN p_estado VARCHAR(20), IN p_motivo VARCHAR(255),
   IN p_id_usuario INT UNSIGNED, IN p_desde_recepcion TINYINT)
@@ -979,8 +907,6 @@ BEGIN
   END IF;
 END$$
 
--- Registra un pago validando el estado de la reserva, el saldo pendiente y la
--- referencia que exige el método de pago. Devuelve el id del pago.
 CREATE PROCEDURE sp_registrar_pago(
   IN p_id_reserva INT UNSIGNED, IN p_id_metodo TINYINT UNSIGNED, IN p_concepto VARCHAR(20),
   IN p_monto DECIMAL(10,2), IN p_referencia VARCHAR(80), IN p_id_usuario INT UNSIGNED)
@@ -1020,8 +946,6 @@ BEGIN
   SELECT LAST_INSERT_ID() AS id_pago;
 END$$
 
--- CU-16: emite la factura de una reserva finalizada con el hospedaje y los
--- consumos. Solo puede haber una factura VIGENTE por reserva.
 CREATE PROCEDURE sp_emitir_factura(
   IN p_id_reserva INT UNSIGNED, IN p_nit_ci VARCHAR(20), IN p_razon_social VARCHAR(120), IN p_id_usuario INT UNSIGNED)
 BEGIN
@@ -1066,8 +990,6 @@ BEGIN
   SELECT id_factura, numero, fn_total_factura(id_factura) AS total FROM factura WHERE id_factura = v_id;
 END$$
 
--- Elimina un huésped solo si no tiene reservas (su historial debe conservarse).
--- La bitácora la escribe el disparador trg_huesped_eliminado_bitacora.
 CREATE PROCEDURE sp_eliminar_huesped(IN p_id_huesped INT UNSIGNED, IN p_id_usuario INT UNSIGNED)
 BEGIN
   DECLARE v_existe INT DEFAULT 0;
@@ -1087,8 +1009,6 @@ BEGIN
   SELECT ROW_COUNT() AS eliminados;
 END$$
 
--- Elimina un pago registrado por error (el disparador trg_pago_validar_eliminacion
--- impide hacerlo en reservas finalizadas y trg_pago_eliminado_bitacora lo audita)
 CREATE PROCEDURE sp_eliminar_pago(IN p_id_pago INT UNSIGNED, IN p_id_usuario INT UNSIGNED)
 BEGIN
   DECLARE v_reserva INT UNSIGNED;
@@ -1123,9 +1043,7 @@ END$$
 
 DELIMITER ;
 
--- =====================================================================
---  CATÁLOGOS BASE
--- =====================================================================
+-- CATÁLOGOS BASE
 INSERT INTO rol (id_rol, nombre, descripcion) VALUES
  (1, 'Administrador', 'Gestiona todo el sistema: personal, cuentas, inventario, tarifas y parámetros.'),
  (2, 'Recepcionista', 'Opera huéspedes, reservas, check-in/check-out y el estado de las habitaciones.'),

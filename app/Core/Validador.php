@@ -4,17 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-/**
- * Validador de datos del lado del servidor con mensajes en español.
- *
- *   $datos = Validador::validar($entrada, [
- *       'correo' => 'requerido|correo|max:120',
- *       'fecha_salida' => 'requerido|fecha|despues:fecha_ingreso',
- *   ]);
- *
- * Devuelve sólo los campos declarados (vacíos convertidos a null) o lanza
- * ExcepcionValidacion con el primer error de cada campo.
- */
 final class Validador
 {
     private const NOMBRES = [
@@ -125,7 +114,6 @@ final class Validador
         return null;
     }
 
-    /** Política: mínimo 8 caracteres, mayúscula, minúscula, número y símbolo. */
     public static function contrasenaSegura(string $clave): ?string
     {
         if (mb_strlen($clave) < 8

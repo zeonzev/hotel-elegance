@@ -10,11 +10,6 @@ use App\Servicios\MarkovServicio;
 use App\Servicios\SobreventaServicio;
 use DateTimeImmutable;
 
-/**
- * Investigación Operativa II · Cadenas de Markov del ciclo de una reserva.
- * El sistema genera la matriz de transición con el historial de reservas y
- * entrega la probabilidad de no-show a la Teoría de Decisiones (sobreventa).
- */
 final class MarkovController extends Controlador
 {
     public function index(): Respuesta

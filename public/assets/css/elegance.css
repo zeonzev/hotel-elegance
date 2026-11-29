@@ -1,7 +1,4 @@
-/* =====================================================================
-   HOTEL ELEGANCE — Sistema de diseño del panel administrativo
-   Azul noche + oro champán + neutros cálidos. Modo claro y oscuro.
-   ===================================================================== */
+/* Hotel Elegance - estilos del panel */
 
 :root {
   /* Paleta de marca */
@@ -119,9 +116,7 @@
   color-scheme: dark;
 }
 
-/* ---------------------------------------------------------------------
-   Base
-   --------------------------------------------------------------------- */
+/* Base */
 html { scroll-behavior: smooth; }
 body {
   font-family: var(--he-sans);
@@ -156,9 +151,7 @@ hr { border-color: var(--he-borde); opacity: 1; }
 *::-webkit-scrollbar { width: 8px; height: 8px; }
 *::-webkit-scrollbar-thumb { background: var(--he-borde-fuerte); border-radius: 8px; }
 
-/* ---------------------------------------------------------------------
-   Layout del panel: sidebar + contenido
-   --------------------------------------------------------------------- */
+/* Layout del panel: sidebar + contenido */
 .app { min-height: 100vh; }
 .sidebar {
   position: fixed; inset: 0 auto 0 0; z-index: 1040;
@@ -319,9 +312,7 @@ hr { border-color: var(--he-borde); opacity: 1; }
 .dropdown-item { border-radius: 9px; padding: .5rem .75rem; display: flex; align-items: center; gap: .6rem; }
 .dropdown-item i { color: var(--he-texto-tenue); }
 
-/* ---------------------------------------------------------------------
-   Encabezado de página
-   --------------------------------------------------------------------- */
+/* Encabezado de página */
 .pagina-encabezado { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 1.5rem; margin-bottom: 1.6rem; }
 .pagina-encabezado h1 { font-size: 2.15rem; margin: .15rem 0 0; line-height: 1.1; }
 .pagina-encabezado p { margin: .35rem 0 0; color: var(--he-texto-suave); max-width: 720px; }
@@ -337,9 +328,7 @@ hr { border-color: var(--he-borde); opacity: 1; }
 }
 [data-bs-theme="dark"] .cu-etiqueta { color: var(--he-oro-300); }
 
-/* ---------------------------------------------------------------------
-   Tarjetas
-   --------------------------------------------------------------------- */
+/* Tarjetas */
 .tarjeta {
   background: var(--he-superficie); border: 1px solid var(--he-borde); border-radius: var(--he-radio-lg);
   box-shadow: var(--he-sombra-sm); position: relative;
@@ -394,9 +383,7 @@ hr { border-color: var(--he-borde); opacity: 1; }
 .barra-progreso.rojo > span { background: var(--he-rojo); }
 .barra-progreso.azul > span { background: var(--he-azul); }
 
-/* ---------------------------------------------------------------------
-   Insignias de estado
-   --------------------------------------------------------------------- */
+/* Insignias de estado */
 .insignia {
   display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap;
   padding: .26rem .62rem; border-radius: 999px; font-size: .72rem; font-weight: 600; line-height: 1.2;
@@ -417,9 +404,7 @@ hr { border-color: var(--he-borde); opacity: 1; }
   border: 1px solid var(--he-borde); white-space: nowrap;
 }
 
-/* ---------------------------------------------------------------------
-   Botones
-   --------------------------------------------------------------------- */
+/* Botones */
 .btn {
   --bs-btn-font-weight: 550; --bs-btn-font-size: .86rem; --bs-btn-padding-x: 1rem; --bs-btn-padding-y: .55rem;
   --bs-btn-border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
@@ -473,9 +458,7 @@ hr { border-color: var(--he-borde); opacity: 1; }
 .btn-accion { width: 34px; height: 34px; padding: 0; border-radius: 9px; }
 .btn:disabled, .btn.disabled { opacity: .55; }
 
-/* ---------------------------------------------------------------------
-   Formularios
-   --------------------------------------------------------------------- */
+/* Formularios */
 .form-label { font-size: .8rem; font-weight: 600; color: var(--he-texto); margin-bottom: .4rem; }
 .form-label .opcional { font-weight: 400; color: var(--he-texto-tenue); }
 .form-text { font-size: .75rem; color: var(--he-texto-tenue); }
@@ -535,9 +518,7 @@ hr { border-color: var(--he-borde); opacity: 1; }
 .segmentos .cuenta { font-size: .68rem; padding: .05rem .4rem; border-radius: 6px; background: var(--he-superficie-3); color: var(--he-texto-suave); }
 .segmentos .active .cuenta { background: var(--he-oro-suave); color: var(--he-oro-700); }
 
-/* ---------------------------------------------------------------------
-   Tablas
-   --------------------------------------------------------------------- */
+/* Tablas */
 .tabla-contenedor { overflow-x: auto; }
 .tabla {
   width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; font-size: .85rem;
@@ -622,9 +603,7 @@ hr { border-color: var(--he-borde); opacity: 1; }
 .aviso-azul { background: var(--he-azul-suave); border-color: rgba(47, 95, 143, .2); }
 .aviso-azul > i { color: var(--he-azul); }
 
-/* ---------------------------------------------------------------------
-   Notificaciones toast
-   --------------------------------------------------------------------- */
+/* Notificaciones toast */
 .toasts { position: fixed; top: 1rem; right: 1rem; z-index: 2000; display: flex; flex-direction: column; gap: .6rem; width: min(380px, calc(100vw - 2rem)); }
 .toast-he {
   display: flex; gap: .8rem; align-items: flex-start; padding: .9rem 1rem; border-radius: 14px;
@@ -663,9 +642,7 @@ hr { border-color: var(--he-borde); opacity: 1; }
 /* Tooltip */
 .tooltip { --bs-tooltip-bg: var(--he-noche-900); --bs-tooltip-font-size: .75rem; --bs-tooltip-border-radius: 8px; }
 
-/* ---------------------------------------------------------------------
-   Gestión de habitaciones: plano por piso
-   --------------------------------------------------------------------- */
+/* Gestión de habitaciones: plano por piso */
 .leyenda { display: flex; flex-wrap: wrap; gap: 1rem; font-size: .78rem; color: var(--he-texto-suave); }
 .leyenda span { display: inline-flex; align-items: center; gap: .4rem; }
 .leyenda i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
@@ -694,9 +671,7 @@ hr { border-color: var(--he-borde); opacity: 1; }
 .hab-MANTENIMIENTO { --c: var(--he-rojo); --cs: var(--he-rojo-suave); }
 .hab-OCUPADA { background: linear-gradient(180deg, var(--he-azul-suave), var(--he-superficie) 70%); }
 
-/* ---------------------------------------------------------------------
-   Calendario de ocupación (rack)
-   --------------------------------------------------------------------- */
+/* Calendario de ocupación (rack) */
 .rack { --dias: 14; --col: 64px; overflow-x: auto; position: relative; }
 .rack-tabla { display: grid; grid-template-columns: 190px repeat(var(--dias), minmax(var(--col), 1fr)); min-width: calc(190px + var(--dias) * var(--col)); }
 .rack-cab { position: sticky; top: 0; z-index: 3; background: var(--he-superficie-2); border-bottom: 1px solid var(--he-borde); padding: .55rem .25rem; text-align: center; font-size: .7rem; color: var(--he-texto-tenue); }
@@ -734,9 +709,7 @@ hr { border-color: var(--he-borde); opacity: 1; }
 .rack-barra.continua-der { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .rack-mantenimiento { position: absolute; inset: 7px 3px; border-radius: 9px; background: repeating-linear-gradient(45deg, var(--he-rojo-suave), var(--he-rojo-suave) 6px, transparent 6px, transparent 12px); border: 1px dashed var(--he-rojo); opacity: .7; }
 
-/* ---------------------------------------------------------------------
-   Calendario mensual
-   --------------------------------------------------------------------- */
+/* Calendario mensual */
 .calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .calendario-cab { text-align: center; font-size: .68rem; text-transform: uppercase; letter-spacing: .1em; color: var(--he-texto-tenue); padding-bottom: .25rem; }
 .calendario-dia {
@@ -860,9 +833,7 @@ a.item-lista:hover { background: var(--he-superficie-2); color: var(--he-texto);
 .error-codigo { font-family: var(--he-serif); font-size: clamp(6rem, 18vw, 10rem); line-height: .9; font-weight: 600;
   background: linear-gradient(180deg, var(--he-oro-400), var(--he-oro-700)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-/* ---------------------------------------------------------------------
-   Responsive
-   --------------------------------------------------------------------- */
+/* Responsive */
 .sidebar-velo { display: none; }
 @media (max-width: 1199.98px) {
   .app-contenido { padding: 1.5rem 1.4rem 2rem; }
@@ -904,9 +875,7 @@ a.item-lista:hover { background: var(--he-superficie-2); color: var(--he-texto);
   .filtros .buscar-tabla { max-width: none; }
 }
 
-/* ---------------------------------------------------------------------
-   Impresión (reportes, recibos)
-   --------------------------------------------------------------------- */
+/* Impresión (reportes, recibos) */
 @media print {
   @page { margin: 14mm; }
   body { background: #fff !important; color: #000; font-size: 11px; }
@@ -930,7 +899,7 @@ a.item-lista:hover { background: var(--he-superficie-2); color: var(--he-texto);
 .segmentos label .btn { border: 0; color: var(--he-texto-suave); }
 .segmentos label .btn.active { background: var(--he-superficie); color: var(--he-texto); box-shadow: var(--he-sombra-sm); }
 
-/* Pantalla «Base de datos»: bloques de código SQL plegables */
+/* Base de datos */
 .codigo-sql { border: 1px solid var(--he-borde); border-radius: var(--he-radio-sm); background: var(--he-superficie-2); }
 .codigo-sql summary { cursor: pointer; padding: .45rem .8rem; font-size: .82rem; color: var(--he-texto-suave); user-select: none; }
 .codigo-sql summary:hover { color: var(--he-texto); }

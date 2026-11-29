@@ -1,6 +1,4 @@
-/* =====================================================================
-   Hotel Elegance — sitio público
-   ===================================================================== */
+/* Hotel Elegance - estilos del sitio público */
 .sitio { background: var(--he-arena-50); color: var(--he-texto); font-size: 1rem; }
 .contenedor { width: min(1240px, 100% - 2.5rem); margin: 0 auto; }
 .sitio h1, .sitio h2 { font-family: var(--he-serif); font-weight: 600; letter-spacing: -.015em; }
