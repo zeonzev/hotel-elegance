@@ -410,7 +410,7 @@ final class ReservaServicio
             throw ExcepcionValidacion::campo('referencia', 'Este método de pago requiere el número de referencia.');
         }
         self::insertarPago($idReserva, $monto, $idMetodo, $concepto, $referencia);
-        BitacoraServicio::registrar('Reservas', 'Registrar pago', "Pago de " . bs($monto) . " en la reserva {$reserva['codigo']}");
+        // La bitácora del pago la escribe el disparador trg_pago_bitacora
     }
 
     private static function insertarPago(int $idReserva, float $monto, int $idMetodo, string $concepto, ?string $referencia, ?float $tope = null): void

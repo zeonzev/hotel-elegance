@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Servicios;
+
+use App\Core\BaseDatos;
+
+/**
+ * Lectura de los objetos de la base de datos (tablas, vistas, funciones,
+ * procedimientos y disparadores) directamente desde information_schema, para
+ * mostrarlos en la pantalla «Base de datos» junto con el lugar del sistema
+ * donde se usa cada uno.
+ */
+final class EsquemaServicio
+{
+    /** Qué hace cada objeto programado y dónde lo usa el sistema. */
+    public const USOS = [
+        // Funciones
+        'fn_monto_reserva'    => ['Monto del hospedaje = suma de los subtotales del detalle de la reserva.', 'Vistas vw_reserva, vw_historial_huesped y vw_reporte_cancelaciones → Reservas, Recepción, Cobros y Reportes.'],
+        'fn_consumos_reserva' => ['Consumos de la estadía = Σ cantidad × precio unitario.', 'Vista vw_reserva → saldo de la reserva y check-out.'],
+        'fn_pagado_reserva'   => ['Total pagado por una reserva.', 'Vista vw_historial_huesped → historial del huésped (CU-07).'],
+        // Procedimientos
+        'sp_calcular_tasa_mensual'     => ['CU-17: cuenta reservas, cancelaciones y no-show del mes, guarda los conteos y devuelve las tasas.', 'SobreventaServicio::calcularTasa() · botón «Recalcular tasas» en Política de sobreventa y la prueba de esta pantalla.'],
+        'sp_cambiar_estado_habitacion' => ['CU-10: valida y cambia el estado de una habitación (no deja liberar una habitación con huésped alojado).', 'HabitacionServicio::cambiarEstado() · Habitaciones, check-in y check-out.'],
+        // Disparadores
+        'trg_detalle_reserva_antitraslape_ins' => ['Rechaza asignar una habitación que ya está reservada en esas fechas.', 'ReservaServicio::registrar(): si se cruza, PHP traduce el error HABITACION_NO_DISPONIBLE.'],
+        'trg_detalle_reserva_antitraslape_upd' => ['Igual que el anterior, al cambiar la habitación de una línea.', 'ReservaServicio::asignarHabitacion() (reservas en sobreventa).'],
+        'trg_reserva_antitraslape_upd'         => ['Rechaza cambiar las fechas de una reserva si se cruzan con otra.', 'ReservaServicio::modificar() (CU-13).'],
+        'trg_cancelacion_reserva'              => ['Al registrar la cancelación, cambia la reserva a CANCELADA.', 'ReservaServicio::cancelar() solo inserta la cancelación (CU-14).'],
+        'trg_habitacion_historial'             => ['Escribe el historial de cada cambio de estado de una habitación.', 'Lo activa sp_cambiar_estado_habitacion → historial en el detalle de la habitación.'],
+        'trg_pago_bitacora'                    => ['Deja cada pago en la bitácora de auditoría, aunque se inserte por fuera del sistema.', 'Bitácora → módulo «Pagos», IP «BD».'],
+        // Vistas
+        'vw_huesped'            => ['Huésped con nacionalidad y ciudad en texto (une huesped, pais y ciudad).', 'Huéspedes, Reservas, Recepción, Dashboard y Reportes.'],
+        'vw_reserva'            => ['Reserva con su monto y consumos calculados por funciones.', 'Todas las pantallas que muestran montos y saldos.'],
+        'vw_solicitud_reserva'  => ['Solicitud del sitio web con nacionalidad y ciudad en texto.', 'Solicitudes web y Nueva reserva (datos precargados).'],
+        'vw_tasa_historica'     => ['Tasas de cancelación y no-show calculadas a partir de los conteos.', 'Política de sobreventa (CU-17, CU-18).'],
+        'vw_historial_huesped'  => ['Historial de reservas y estadías de un huésped.', 'Huéspedes → detalle (CU-07).'],
+        'vw_ingresos_mensuales' => ['Ingresos por mes y categoría.', 'Reporte de ingresos (CU-23).'],
+        'vw_reporte_cancelaciones' => ['Cancelaciones con motivo, anticipación y huésped.', 'Reporte de cancelaciones (CU-24).'],
+    ];
+
+    public static function tablas(): array
+    {
+        $tablas = BaseDatos::filas(
+            "SELECT TABLE_NAME AS nombre FROM information_schema.TABLES
+              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME"
+        );
+        $claves = [];
+        foreach (BaseDatos::filas(
+            "SELECT TABLE_NAME AS tabla, COLUMN_NAME AS columna, REFERENCED_TABLE_NAME AS referencia
+               FROM information_schema.KEY_COLUMN_USAGE
+              WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL"
+        ) as $c) {
+            $claves[$c['tabla']][] = $c['columna'] . ' → ' . $c['referencia'];
+        }
+        foreach ($tablas as &$t) {
+            // Nombre leído de information_schema (no viene del usuario)
+            $t['filas'] = (int) BaseDatos::valor('SELECT COUNT(*) FROM `' . str_replace('`', '', $t['nombre']) . '`');
+            $t['columnas'] = (int) BaseDatos::valor('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$t['nombre']]);
+            $t['foraneas'] = $claves[$t['nombre']] ?? [];
+        }
+        return $tablas;
+    }
+
+    public static function vistas(): array
+    {
+        $vistas = BaseDatos::filas(
+            'SELECT TABLE_NAME AS nombre, VIEW_DEFINITION AS codigo FROM information_schema.VIEWS
+              WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME'
+        );
+        $bd = (string) BaseDatos::valor('SELECT DATABASE()');
+        foreach ($vistas as &$v) {
+            $v['codigo'] = self::formatear(str_replace(['`' . $bd . '`.', '`'], '', (string) $v['codigo']));
+        }
+        return self::conUso($vistas);
+    }
+
+    /** Funciones y procedimientos con sus parámetros. */
+    public static function rutinas(): array
+    {
+        $rutinas = BaseDatos::filas(
+            'SELECT ROUTINE_NAME AS nombre, ROUTINE_TYPE AS tipo, DTD_IDENTIFIER AS retorno, ROUTINE_DEFINITION AS codigo
+               FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() ORDER BY ROUTINE_TYPE, ROUTINE_NAME'
+        );
+        $parametros = [];
+        foreach (BaseDatos::filas(
+            'SELECT SPECIFIC_NAME AS rutina, PARAMETER_MODE AS modo, PARAMETER_NAME AS nombre, DTD_IDENTIFIER AS tipo
+               FROM information_schema.PARAMETERS
+              WHERE SPECIFIC_SCHEMA = DATABASE() AND PARAMETER_NAME IS NOT NULL ORDER BY SPECIFIC_NAME, ORDINAL_POSITION'
+        ) as $p) {
+            $parametros[$p['rutina']][] = trim(($p['modo'] ?? '') . ' ' . $p['nombre'] . ' ' . $p['tipo']);
+        }
+        foreach ($rutinas as &$r) {
+            $r['parametros'] = $parametros[$r['nombre']] ?? [];
+        }
+        return self::conUso($rutinas);
+    }
+
+    public static function disparadores(): array
+    {
+        return self::conUso(BaseDatos::filas(
+            'SELECT TRIGGER_NAME AS nombre, ACTION_TIMING AS momento, EVENT_MANIPULATION AS evento,
+                    EVENT_OBJECT_TABLE AS tabla, ACTION_STATEMENT AS codigo
+               FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE() ORDER BY EVENT_OBJECT_TABLE, TRIGGER_NAME'
+        ));
+    }
+
+    /** Lo último que escribieron los disparadores (evidencia de que se ejecutan). */
+    public static function actividad(): array
+    {
+        return [
+            'historial' => BaseDatos::filas(
+                'SELECT he.fecha, h.numero, he.estado_anterior, he.estado_nuevo, he.motivo, u.nombre_usuario
+                   FROM historial_estado_habitacion he JOIN habitacion h ON h.id_habitacion = he.id_habitacion
+                   LEFT JOIN usuario u ON u.id_usuario = he.id_usuario
+                  ORDER BY he.fecha DESC, he.id_historial DESC LIMIT 6'
+            ),
+            'pagos' => BaseDatos::filas(
+                "SELECT b.fecha, b.descripcion, u.nombre_usuario FROM bitacora b LEFT JOIN usuario u ON u.id_usuario = b.id_usuario
+                  WHERE b.modulo = 'Pagos' AND b.ip = 'BD' ORDER BY b.fecha DESC, b.id_bitacora DESC LIMIT 6"
+            ),
+            'cancelaciones' => BaseDatos::filas(
+                'SELECT ca.fecha, r.codigo, r.estado FROM cancelacion ca JOIN reserva r ON r.id_reserva = ca.id_reserva
+                  ORDER BY ca.fecha DESC LIMIT 6'
+            ),
+        ];
+    }
+
+    private static function conUso(array $objetos): array
+    {
+        foreach ($objetos as &$o) {
+            [$o['descripcion'], $o['uso']] = self::USOS[$o['nombre']] ?? ['', ''];
+        }
+        return $objetos;
+    }
+
+    /** Saltos de línea en las cláusulas principales para que la vista se lea mejor. */
+    private static function formatear(string $sql): string
+    {
+        return trim((string) preg_replace('/\s+(from|join|left join|where|group by|order by)\s+/i', "\n$1 ", $sql));
+    }
+}

@@ -929,3 +929,9 @@ a.item-lista:hover { background: var(--he-superficie-2); color: var(--he-texto);
 .segmentos label { margin: 0; }
 .segmentos label .btn { border: 0; color: var(--he-texto-suave); }
 .segmentos label .btn.active { background: var(--he-superficie); color: var(--he-texto); box-shadow: var(--he-sombra-sm); }
+
+/* Pantalla «Base de datos»: bloques de código SQL plegables */
+.codigo-sql { border: 1px solid var(--he-borde); border-radius: var(--he-radio-sm); background: var(--he-superficie-2); }
+.codigo-sql summary { cursor: pointer; padding: .45rem .8rem; font-size: .82rem; color: var(--he-texto-suave); user-select: none; }
+.codigo-sql summary:hover { color: var(--he-texto); }
+.codigo-sql pre { margin: 0; padding: .8rem 1rem; border-top: 1px solid var(--he-borde); font-size: .78rem; line-height: 1.5; max-height: 420px; overflow: auto; white-space: pre; color: var(--he-texto); }

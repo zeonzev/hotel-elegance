@@ -749,6 +749,105 @@ BEGIN
    WHERE id_reserva = NEW.id_reserva;
 END$$
 
+-- CU-10: cada cambio de estado de una habitación queda en el historial.
+-- El motivo y el usuario los deja el procedimiento sp_cambiar_estado_habitacion
+-- en las variables de sesión @motivo_estado y @id_usuario.
+CREATE TRIGGER trg_habitacion_historial
+AFTER UPDATE ON habitacion FOR EACH ROW
+BEGIN
+  IF NEW.estado <> OLD.estado THEN
+    INSERT INTO historial_estado_habitacion (id_habitacion, estado_anterior, estado_nuevo, motivo, id_usuario)
+    VALUES (NEW.id_habitacion, OLD.estado, NEW.estado, COALESCE(@motivo_estado, 'Cambio de estado'), @id_usuario);
+  END IF;
+END$$
+
+-- Auditoría: todo pago registrado queda en la bitácora, aunque se inserte por
+-- fuera del sistema. (@importando evita llenar la bitácora al importar los datos de prueba)
+CREATE TRIGGER trg_pago_bitacora
+AFTER INSERT ON pago FOR EACH ROW
+BEGIN
+  IF @importando IS NULL THEN
+    INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip)
+    SELECT NEW.id_usuario, 'Pagos', 'Registrar pago',
+           CONCAT('Bs ', FORMAT(NEW.monto, 2), ' (', LOWER(NEW.concepto), ') en la reserva ', r.codigo, ' · registrado por disparador'),
+           'BD'
+      FROM reserva r WHERE r.id_reserva = NEW.id_reserva;
+  END IF;
+END$$
+
+DELIMITER ;
+
+-- =====================================================================
+--  PROCEDIMIENTOS ALMACENADOS
+--  El backend los llama con CALL (BaseDatos::llamar). Los errores de negocio
+--  se devuelven con SIGNAL SQLSTATE '45000' y PHP los muestra al usuario.
+-- =====================================================================
+DELIMITER $$
+
+-- CU-17: calcula y guarda los conteos del mes; devuelve las tasas (vw_tasa_historica)
+CREATE PROCEDURE sp_calcular_tasa_mensual(IN p_anio SMALLINT UNSIGNED, IN p_mes TINYINT UNSIGNED)
+BEGIN
+  DECLARE v_inicio DATE;
+  DECLARE v_total INT DEFAULT 0;
+  DECLARE v_cancelaciones INT DEFAULT 0;
+  DECLARE v_no_show INT DEFAULT 0;
+  IF p_mes NOT BETWEEN 1 AND 12 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El mes debe estar entre 1 y 12.';
+  END IF;
+  SET v_inicio = MAKEDATE(p_anio, 1) + INTERVAL (p_mes - 1) MONTH;
+  SELECT COUNT(*), COALESCE(SUM(estado = 'CANCELADA'), 0), COALESCE(SUM(estado = 'NO_SHOW'), 0)
+    INTO v_total, v_cancelaciones, v_no_show
+    FROM reserva
+   WHERE fecha_ingreso >= v_inicio AND fecha_ingreso < v_inicio + INTERVAL 1 MONTH;
+  -- Flujo 2a: sin reservas en el mes no se calcula
+  IF v_total > 0 THEN
+    INSERT INTO tasa_historica (anio, mes, total_reservas, cancelaciones, no_show, fecha_calculo)
+    VALUES (p_anio, p_mes, v_total, v_cancelaciones, v_no_show, NOW())
+    ON DUPLICATE KEY UPDATE total_reservas = VALUES(total_reservas), cancelaciones = VALUES(cancelaciones),
+                            no_show = VALUES(no_show), fecha_calculo = NOW();
+  END IF;
+  SELECT anio, mes, total_reservas, cancelaciones, no_show, tasa_cancelacion, tasa_no_show
+    FROM vw_tasa_historica
+   WHERE anio = p_anio AND mes = p_mes AND v_total > 0;
+END$$
+
+-- CU-10: valida y cambia el estado de una habitación. El historial lo escribe
+-- el disparador trg_habitacion_historial. Devuelve cambiado = 0 si el estado
+-- elegido es igual al actual (flujo 2a).
+CREATE PROCEDURE sp_cambiar_estado_habitacion(
+  IN p_id_habitacion INT UNSIGNED, IN p_estado VARCHAR(20), IN p_motivo VARCHAR(255),
+  IN p_id_usuario INT UNSIGNED, IN p_desde_recepcion TINYINT)
+BEGIN
+  DECLARE v_actual VARCHAR(20);
+  DECLARE v_numero VARCHAR(10);
+  DECLARE v_alojados INT DEFAULT 0;
+  DECLARE v_mensaje VARCHAR(255);
+  IF p_estado NOT IN ('DISPONIBLE', 'OCUPADA', 'LIMPIEZA', 'MANTENIMIENTO') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Seleccione un estado válido.';
+  END IF;
+  SELECT estado, numero INTO v_actual, v_numero FROM habitacion WHERE id_habitacion = p_id_habitacion FOR UPDATE;
+  IF v_actual IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La habitación no existe.';
+  END IF;
+  IF v_actual = p_estado THEN
+    SELECT 0 AS cambiado;
+  ELSE
+    IF p_desde_recepcion = 0 AND v_actual = 'OCUPADA' THEN
+      SELECT COUNT(*) INTO v_alojados
+        FROM detalle_reserva d JOIN reserva r ON r.id_reserva = d.id_reserva
+       WHERE d.id_habitacion = p_id_habitacion AND r.estado = 'EN_CURSO';
+      IF v_alojados > 0 THEN
+        SET v_mensaje = CONCAT('La habitación ', v_numero, ' tiene un huésped alojado. Registre primero su check-out.');
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_mensaje;
+      END IF;
+    END IF;
+    SET @motivo_estado = p_motivo, @id_usuario = p_id_usuario;
+    UPDATE habitacion SET estado = p_estado WHERE id_habitacion = p_id_habitacion;
+    SET @motivo_estado = NULL;
+    SELECT 1 AS cambiado;
+  END IF;
+END$$
+
 DELIMITER ;
 
 -- =====================================================================
@@ -818,6 +917,10 @@ USE `hotel_elegance`;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+-- Los disparadores de auditoría no escriben en la bitácora mientras se importan los datos de prueba
+
+SET @importando = 1;
+
 INSERT INTO empleado (id_empleado, ci, nombres, apellidos, id_cargo, telefono, correo, direccion, fecha_contratacion, estado) VALUES
  (1, '4785123', 'Patricia', 'Villarroel Aguilar', 1, '+591 71523480', 'patricia.villarroel@hotelelegance.bo', 'Calle 21 de Calacoto N.º 820', CURDATE() + INTERVAL -2900 DAY, 'ACTIVO'),
  (2, '6034871', 'Carla', 'Mendoza Rojas', 2, '+591 72018845', 'carla.mendoza@hotelelegance.bo', 'Av. Busch N.º 1520, Miraflores', CURDATE() + INTERVAL -1850 DAY, 'ACTIVO'),
@@ -829,10 +932,10 @@ INSERT INTO empleado (id_empleado, ci, nombres, apellidos, id_cargo, telefono, c
  (8, '5412987', 'Gabriela', 'Rocha Salinas', 3, '+591 72284511', 'gabriela.rocha@hotelelegance.bo', 'Av. 6 de Agosto N.º 2210', CURDATE() + INTERVAL -1300 DAY, 'ACTIVO');
 
 INSERT INTO usuario (id_usuario, id_empleado, id_rol, nombre_usuario, contrasena_hash, estado, cambiar_contrasena, ultimo_acceso, creado_en) VALUES
- (1, 2, 1, 'admin', '$2y$10$WIYiPabgiWHAAmrVbUjHY.4N6qD69aa5ZTU7kjW0xTQyz0mKqpKa6', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:10:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (2, 3, 2, 'recepcion', '$2y$10$0QD.qgdafqK2Z1Z/ddgg1OP5u/RKM2W517.fM3QMfgVyaoYVrtRO2', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (3, 1, 3, 'gerente', '$2y$10$du50V6XkHK9ua/fkeHWYUOPpJBKRdLf6sL1uYFDN8i6K5xXLTbkE.', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (4, 4, 2, 'rcondori', '$2y$10$Cm/WhvMYfGF/uI2Ll9Z0eeS7Tl.1TUbD8L.sT/hHUWniYl5aRpQRu', 'ACTIVO', 1, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00'));
+ (1, 2, 1, 'admin', '$2y$10$S3k8JApMi29eoYVe/MdPEOiFbk5iVP.IWZczk8kQDYyyn6WQNMqOK', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:10:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (2, 3, 2, 'recepcion', '$2y$10$S5emPCCKrQy5B/.tBfwjku8wUXiqoiQZ0i.C5aou6ayC0Aelk6DXq', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (3, 1, 3, 'gerente', '$2y$10$OoRCL/O3MV1BxwpDLVAc4O9WZoJA23h0hcyOiyzr1mShAEED2GnVu', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (4, 4, 2, 'rcondori', '$2y$10$U.iK7AnQI1tqZzSTY1.b1OgBaCSf56duQMtSqjoB.BYwLF6ShS3Cu', 'ACTIVO', 1, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00'));
 
 INSERT INTO categoria_habitacion (id_categoria, nombre, descripcion, capacidad, tarifa_base, camas, superficie_m2, imagen, estado) VALUES
  (1, 'Simple', 'Refugio sereno para el viajero de negocios: cama amplia, escritorio de trabajo y vista a la ciudad de La Paz.', 1, 320.00, '1 cama de 1½ plazas', 18, 'simple-1.jpg', 1),
@@ -15269,5 +15372,7 @@ SELECT YEAR(fecha_ingreso), MONTH(fecha_ingreso), COUNT(*),
  WHERE fecha_ingreso >= DATE_FORMAT(CURDATE() - INTERVAL 12 MONTH, '%Y-%m-01')
    AND fecha_ingreso <  DATE_FORMAT(CURDATE(), '%Y-%m-01')
  GROUP BY YEAR(fecha_ingreso), MONTH(fecha_ingreso);
+
+SET @importando = NULL;
 
 SET FOREIGN_KEY_CHECKS = 1;

@@ -45,36 +45,21 @@ final class SobreventaServicio
 
     /**
      * CU-17: tasa_cancelacion = cancelaciones / reservas ; tasa_no_show = no_show / reservas
-     * del mes (según la fecha de ingreso). Se guarda en tasa_historica.
+     * del mes (según la fecha de ingreso). El cálculo lo hace el procedimiento
+     * almacenado sp_calcular_tasa_mensual, que guarda los conteos en tasa_historica
+     * y devuelve las tasas. Sin reservas en el mes devuelve null (flujo 2a).
      */
     public static function calcularTasa(int $anio, int $mes): ?array
     {
-        $inicio = sprintf('%04d-%02d-01', $anio, $mes);
-        $fin = (new DateTimeImmutable($inicio))->modify('first day of next month')->format('Y-m-d');
-        $fila = BaseDatos::fila(
-            "SELECT COUNT(*) AS total, COALESCE(SUM(estado = 'CANCELADA'), 0) AS cancelaciones, COALESCE(SUM(estado = 'NO_SHOW'), 0) AS no_show
-               FROM reserva WHERE fecha_ingreso >= :inicio AND fecha_ingreso < :fin",
-            ['inicio' => $inicio, 'fin' => $fin]
-        );
-        $total = (int) $fila['total'];
-        if ($total === 0) {
-            return null; // flujo 2a: sin reservas no se calcula
+        $fila = BaseDatos::llamar('sp_calcular_tasa_mensual', [$anio, $mes])[0] ?? null;
+        if ($fila === null) {
+            return null;
         }
-        $datos = [
-            'anio' => $anio, 'mes' => $mes, 'total_reservas' => $total,
+        return [
+            'anio' => (int) $fila['anio'], 'mes' => (int) $fila['mes'], 'total_reservas' => (int) $fila['total_reservas'],
             'cancelaciones' => (int) $fila['cancelaciones'], 'no_show' => (int) $fila['no_show'],
-            'tasa_cancelacion' => round((int) $fila['cancelaciones'] / $total, 4),
-            'tasa_no_show' => round((int) $fila['no_show'] / $total, 4),
+            'tasa_cancelacion' => (float) $fila['tasa_cancelacion'], 'tasa_no_show' => (float) $fila['tasa_no_show'],
         ];
-        // Solo se guardan los conteos: las tasas las calcula la vista vw_tasa_historica (3FN)
-        BaseDatos::consulta(
-            'INSERT INTO tasa_historica (anio, mes, total_reservas, cancelaciones, no_show, fecha_calculo)
-             VALUES (:anio, :mes, :total_reservas, :cancelaciones, :no_show, NOW())
-             ON DUPLICATE KEY UPDATE total_reservas = VALUES(total_reservas), cancelaciones = VALUES(cancelaciones),
-                 no_show = VALUES(no_show), fecha_calculo = NOW()',
-            array_diff_key($datos, ['tasa_cancelacion' => 1, 'tasa_no_show' => 1])
-        );
-        return $datos;
     }
 
     /** Recalcula los últimos N meses cerrados. Devuelve cuántos meses se calcularon. */

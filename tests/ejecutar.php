@@ -23,6 +23,7 @@ use App\Servicios\CadenaMarkov;
 use App\Servicios\CuentaServicio;
 use App\Servicios\DemandaServicio;
 use App\Servicios\DisponibilidadServicio;
+use App\Servicios\HabitacionServicio;
 use App\Servicios\MarkovServicio;
 use App\Servicios\ModeloDecision;
 use App\Servicios\ReservaServicio;
@@ -382,6 +383,29 @@ prueba('Montos derivados: la vista vw_reserva suma el detalle y los consumos con
     cerca((float) $r['cargos_extra'], 45.0, 0.01);
     afirmar(BaseDatos::valor('SELECT concepto FROM consumo WHERE id_reserva = ?', [$id]) === 'Minibar');
     cerca(ReservaServicio::pagado($id), $subtotal + 45, 0.01);
+});
+
+// --- Procedimientos almacenados y disparadores ---
+prueba('sp_cambiar_estado_habitacion cambia el estado y el disparador escribe el historial', function () {
+    $id = (int) BaseDatos::valor("SELECT id_habitacion FROM habitacion WHERE estado = 'DISPONIBLE' LIMIT 1");
+    $antes = (int) BaseDatos::valor('SELECT COUNT(*) FROM historial_estado_habitacion WHERE id_habitacion = ?', [$id]);
+    afirmar(HabitacionServicio::cambiarEstado($id, 'MANTENIMIENTO', 'Prueba del procedimiento') === true);
+    afirmar(HabitacionServicio::cambiarEstado($id, 'MANTENIMIENTO') === false, 'Mismo estado: no hay cambio (flujo 2a)');
+    $h = BaseDatos::fila('SELECT * FROM historial_estado_habitacion WHERE id_habitacion = ? ORDER BY id_historial DESC LIMIT 1', [$id]);
+    afirmar((int) BaseDatos::valor('SELECT COUNT(*) FROM historial_estado_habitacion WHERE id_habitacion = ?', [$id]) === $antes + 1);
+    afirmar($h['estado_anterior'] === 'DISPONIBLE' && $h['estado_nuevo'] === 'MANTENIMIENTO' && $h['motivo'] === 'Prueba del procedimiento');
+    lanza(fn () => HabitacionServicio::cambiarEstado($id, 'DEMOLIDA'));
+});
+prueba('sp_cambiar_estado_habitacion no libera una habitación con huésped alojado', function () {
+    $id = (int) BaseDatos::valor("SELECT d.id_habitacion FROM detalle_reserva d JOIN reserva r ON r.id_reserva = d.id_reserva WHERE r.estado = 'EN_CURSO' AND d.id_habitacion IS NOT NULL LIMIT 1");
+    $e = lanza(fn () => HabitacionServicio::cambiarEstado($id, 'DISPONIBLE'));
+    afirmar(str_contains($e->getMessage(), 'huésped alojado'));
+});
+prueba('trg_pago_bitacora: un pago insertado por fuera del sistema queda en la bitácora', function () {
+    $idReserva = (int) BaseDatos::valor("SELECT id_reserva FROM reserva WHERE estado = 'CONFIRMADA' LIMIT 1");
+    $antes = (int) BaseDatos::valor("SELECT COUNT(*) FROM bitacora WHERE modulo = 'Pagos' AND ip = 'BD'");
+    BaseDatos::consulta("INSERT INTO pago (id_reserva, id_metodo_pago, concepto, monto) VALUES (?, 1, 'ANTICIPO', 10)", [$idReserva]);
+    afirmar((int) BaseDatos::valor("SELECT COUNT(*) FROM bitacora WHERE modulo = 'Pagos' AND ip = 'BD'") === $antes + 1);
 });
 
 // --- Sesiones (CU-04) ---

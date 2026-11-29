@@ -19,6 +19,7 @@ return [
     'usuarios.gestionar'      => [$adm],
     'bitacora.ver'            => [$adm],
     'configuracion.gestionar' => [$adm],
+    'basedatos.ver'           => [$adm, $ger],
 
     // Gestión de huéspedes (Sprint 2)
     'huespedes.ver'           => [$adm, $rec],

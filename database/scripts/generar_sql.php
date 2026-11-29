@@ -90,6 +90,8 @@ $salida[] = "--  Todas las fechas son relativas a CURDATE(): se recalculan al im
 $salida[] = "-- =====================================================================";
 $salida[] = 'USE `hotel_elegance`;';
 $salida[] = 'SET FOREIGN_KEY_CHECKS = 0;';
+$salida[] = '-- Los disparadores de auditoría no escriben en la bitácora mientras se importan los datos de prueba';
+$salida[] = 'SET @importando = 1;';
 
 // ---------------------------------------------------------------------
 // Personal y cuentas de usuario (CU-01, CU-02, CU-03)
@@ -628,6 +630,7 @@ SELECT YEAR(fecha_ingreso), MONTH(fecha_ingreso), COUNT(*),
  GROUP BY YEAR(fecha_ingreso), MONTH(fecha_ingreso);
 SQL;
 
+$salida[] = 'SET @importando = NULL;';
 $salida[] = 'SET FOREIGN_KEY_CHECKS = 1;';
 
 // ---------------------------------------------------------------------

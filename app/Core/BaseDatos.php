@@ -108,6 +108,34 @@ final class BaseDatos
     }
 
     /**
+     * Ejecuta un procedimiento almacenado (CALL) y devuelve las filas de su
+     * primer resultado. Los errores de negocio que el procedimiento lanza con
+     * SIGNAL SQLSTATE '45000' se convierten en un error de validación para el
+     * usuario, asociado al campo indicado.
+     */
+    public static function llamar(string $procedimiento, array $parametros = [], string $campo = 'general'): array
+    {
+        if (!preg_match('/^sp_[a-z_]+$/', $procedimiento)) {
+            throw new \InvalidArgumentException("Nombre de procedimiento no válido: $procedimiento");
+        }
+        $marcas = implode(', ', array_fill(0, count($parametros), '?'));
+        try {
+            $sentencia = self::consulta("CALL $procedimiento($marcas)", array_values($parametros));
+            $filas = $sentencia->columnCount() > 0 ? $sentencia->fetchAll() : [];
+            // Un CALL devuelve además un resultado de estado: se consumen todos
+            while ($sentencia->nextRowset()) {
+            }
+            $sentencia->closeCursor();
+            return $filas;
+        } catch (\PDOException $e) {
+            if (($e->errorInfo[0] ?? '') === '45000') {
+                throw ExcepcionValidacion::campo($campo, (string) ($e->errorInfo[2] ?? $e->getMessage()));
+            }
+            throw $e;
+        }
+    }
+
+    /**
      * Ejecuta la función dentro de una transacción. Si ya hay una transacción
      * abierta (por ejemplo en las pruebas), sólo ejecuta la función.
      */

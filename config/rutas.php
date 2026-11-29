@@ -4,6 +4,7 @@
  */
 
 use App\Controllers\AutenticacionController;
+use App\Controllers\BaseDatosController;
 use App\Controllers\BitacoraController;
 use App\Controllers\BusquedaController;
 use App\Controllers\CategoriaController;
@@ -83,6 +84,9 @@ return static function (Enrutador $r): void {
             $r->post('/usuarios/{id}/estado', [UsuarioController::class, 'cambiarEstado']);
         });
         $r->get('/bitacora', [BitacoraController::class, 'index'], ['permiso:bitacora.ver']);
+        // Procedimientos almacenados, funciones, disparadores y vistas de MySQL
+        $r->get('/base-datos', [BaseDatosController::class, 'index'], ['permiso:basedatos.ver']);
+        $r->post('/base-datos/tasa', [BaseDatosController::class, 'probarTasa'], ['permiso:sobreventa.calcular']);
         $r->get('/configuracion', [ConfiguracionController::class, 'index'], ['permiso:configuracion.gestionar']);
         $r->post('/configuracion', [ConfiguracionController::class, 'guardar'], ['permiso:configuracion.gestionar']);
 

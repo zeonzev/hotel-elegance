@@ -22,28 +22,12 @@ final class HabitacionServicio
      */
     public static function cambiarEstado(int $idHabitacion, string $nuevo, ?string $motivo = null, bool $desdeRecepcion = false): bool
     {
-        if (!in_array($nuevo, self::ESTADOS, true)) {
-            throw new ExcepcionValidacion(['estado' => 'Seleccione un estado válido.']);
-        }
-        $habitacion = BaseDatos::fila('SELECT id_habitacion, numero, estado FROM habitacion WHERE id_habitacion = ? FOR UPDATE', [$idHabitacion]);
-        if (!$habitacion) {
-            throw new ExcepcionValidacion(['estado' => 'La habitación no existe.']);
-        }
-        if ($habitacion['estado'] === $nuevo) {
-            return false;
-        }
-        if (!$desdeRecepcion && $habitacion['estado'] === 'OCUPADA' && self::estadiaAbierta($idHabitacion)) {
-            throw new ExcepcionValidacion(['estado' => "La habitación {$habitacion['numero']} tiene un huésped alojado. Registre primero su check-out."]);
-        }
-        BaseDatos::actualizar('habitacion', ['estado' => $nuevo], 'id_habitacion = :id', ['id' => $idHabitacion]);
-        BaseDatos::insertar('historial_estado_habitacion', [
-            'id_habitacion'   => $idHabitacion,
-            'estado_anterior' => $habitacion['estado'],
-            'estado_nuevo'    => $nuevo,
-            'motivo'          => $motivo ? mb_substr($motivo, 0, 255) : null,
-            'id_usuario'      => Autenticacion::id(),
-        ]);
-        return true;
+        // Las validaciones y el cambio los hace el procedimiento almacenado;
+        // el historial lo escribe el disparador trg_habitacion_historial.
+        $resultado = BaseDatos::llamar('sp_cambiar_estado_habitacion', [
+            $idHabitacion, $nuevo, $motivo ? mb_substr($motivo, 0, 255) : null, Autenticacion::id(), $desdeRecepcion ? 1 : 0,
+        ], 'estado');
+        return (int) ($resultado[0]['cambiado'] ?? 0) === 1;
     }
 
     public static function estadiaAbierta(int $idHabitacion): ?array
