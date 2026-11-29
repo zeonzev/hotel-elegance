@@ -20,6 +20,7 @@ return [
     'bitacora.ver'            => [$adm],
     'configuracion.gestionar' => [$adm],
     'basedatos.ver'           => [$adm, $ger],
+    'respaldo.descargar'      => [$adm],
 
     // Gestión de huéspedes (Sprint 2)
     'huespedes.ver'           => [$adm, $rec],

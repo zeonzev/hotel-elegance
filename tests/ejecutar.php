@@ -28,6 +28,7 @@ use App\Servicios\HabitacionServicio;
 use App\Servicios\MarkovServicio;
 use App\Servicios\ModeloDecision;
 use App\Servicios\ReservaServicio;
+use App\Servicios\RespaldoServicio;
 use App\Servicios\SobreventaServicio;
 use App\Servicios\TarifaServicio;
 
@@ -476,6 +477,14 @@ prueba('Eliminar pago: se permite en una reserva activa y el disparador lo bloqu
     $e = lanza(fn () => FacturaServicio::eliminarPago($idFinalizada));
     afirmar(str_contains($e->getMessage(), 'finalizada'));
     lanza(fn () => BaseDatos::consulta('DELETE FROM pago WHERE id_pago = ?', [$idFinalizada]), PDOException::class);
+});
+
+prueba('El respaldo incluye tablas, datos, funciones, vistas, procedimientos y disparadores', function () {
+    $sql = RespaldoServicio::generar();
+    foreach (['CREATE TABLE `reserva`', 'INSERT INTO `factura`', 'FUNCTION `fn_monto_reserva`', 'VIEW `vw_reserva`', 'PROCEDURE `sp_emitir_factura`', 'TRIGGER `trg_factura_proteger`'] as $parte) {
+        afirmar(str_contains($sql, $parte), "Falta $parte");
+    }
+    afirmar(!str_contains($sql, 'DEFINER='));
 });
 
 // --- Sesiones (CU-04) ---

@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Respuesta;
 use App\Servicios\EsquemaServicio;
+use App\Servicios\RespaldoServicio;
 use App\Servicios\SobreventaServicio;
 
 /**
@@ -57,5 +58,13 @@ final class BaseDatosController extends Controlador
             'CALL sp_calcular_tasa_mensual(%d, %d) → %d reservas, %d cancelaciones (%.1f %%) y %d no-show (%.1f %%).',
             $t['anio'], $t['mes'], $t['total_reservas'], $t['cancelaciones'], $t['tasa_cancelacion'] * 100, $t['no_show'], $t['tasa_no_show'] * 100
         ));
+    }
+
+    public function respaldo(): Respuesta
+    {
+        $archivo = RespaldoServicio::archivo();
+        $contenido = RespaldoServicio::generar();
+        $this->bitacora('Base de datos', 'Descargar respaldo', $archivo . ' (' . number_format(strlen($contenido) / 1048576, 1) . ' MB)');
+        return Respuesta::descarga($contenido, $archivo, 'application/sql; charset=UTF-8');
     }
 }

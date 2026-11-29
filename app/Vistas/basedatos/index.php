@@ -6,6 +6,7 @@ echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Base de datos',
     'descripcion' => 'Procedimientos almacenados, funciones, disparadores y vistas que existen en MySQL, leídos en vivo desde information_schema, con el lugar del sistema donde se usa cada uno.',
     'migas' => [['Administración', null], ['Base de datos', null]],
+    'acciones' => puede('respaldo.descargar') ? '<a class="btn btn-primary" href="' . url('/panel/base-datos/respaldo') . '"><i class="bi bi-download"></i> Descargar respaldo</a>' : '',
 ]);
 
 /** Bloque de código SQL plegable. */
