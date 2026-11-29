@@ -524,6 +524,28 @@ CREATE TABLE solicitud_reserva (
   CONSTRAINT fk_solicitud_ciudad    FOREIGN KEY (id_ciudad) REFERENCES ciudad (id_ciudad)
 ) ENGINE=InnoDB;
 
+-- Huéspedes que esperan habitación en fechas sin disponibilidad
+CREATE TABLE lista_espera (
+  id_espera          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_huesped         INT UNSIGNED NOT NULL,
+  id_categoria       SMALLINT UNSIGNED NOT NULL,
+  fecha_ingreso      DATE         NOT NULL,
+  fecha_salida       DATE         NOT NULL,
+  cantidad_personas  TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  estado             ENUM('EN_ESPERA','AVISAR','ATENDIDA','DESCARTADA') NOT NULL DEFAULT 'EN_ESPERA',
+  observaciones      VARCHAR(255) NULL,
+  id_reserva         INT UNSIGNED NULL,
+  id_usuario         INT UNSIGNED NULL,
+  fecha_registro     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_espera),
+  KEY idx_espera_estado (estado, fecha_ingreso),
+  CONSTRAINT fk_espera_huesped   FOREIGN KEY (id_huesped)   REFERENCES huesped (id_huesped) ON DELETE CASCADE,
+  CONSTRAINT fk_espera_categoria FOREIGN KEY (id_categoria) REFERENCES categoria_habitacion (id_categoria),
+  CONSTRAINT fk_espera_reserva   FOREIGN KEY (id_reserva)   REFERENCES reserva (id_reserva) ON DELETE SET NULL,
+  CONSTRAINT fk_espera_usuario   FOREIGN KEY (id_usuario)   REFERENCES usuario (id_usuario) ON DELETE SET NULL,
+  CONSTRAINT chk_espera_fechas CHECK (fecha_salida > fecha_ingreso)
+) ENGINE=InnoDB;
+
 CREATE TABLE mensaje_contacto (
   id_mensaje  INT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombre      VARCHAR(120) NOT NULL,
@@ -783,6 +805,18 @@ BEGIN
   UPDATE reserva
      SET estado = 'CANCELADA', fecha_modificacion = NEW.fecha
    WHERE id_reserva = NEW.id_reserva;
+END$$
+
+-- Una cancelación libera habitaciones: los que esperan esa categoría en fechas que se cruzan pasan a AVISAR
+CREATE TRIGGER trg_cancelacion_lista_espera
+AFTER INSERT ON cancelacion FOR EACH ROW
+BEGIN
+  UPDATE lista_espera le
+    JOIN reserva r ON r.id_reserva = NEW.id_reserva
+     SET le.estado = 'AVISAR'
+   WHERE le.estado = 'EN_ESPERA'
+     AND le.fecha_ingreso < r.fecha_salida AND le.fecha_salida > r.fecha_ingreso
+     AND le.id_categoria IN (SELECT d.id_categoria FROM detalle_reserva d WHERE d.id_reserva = NEW.id_reserva);
 END$$
 
 -- CU-10: cada cambio de estado de una habitación queda en el historial.

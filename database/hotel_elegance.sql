@@ -531,6 +531,28 @@ CREATE TABLE solicitud_reserva (
   CONSTRAINT fk_solicitud_ciudad    FOREIGN KEY (id_ciudad) REFERENCES ciudad (id_ciudad)
 ) ENGINE=InnoDB;
 
+-- Huéspedes que esperan habitación en fechas sin disponibilidad
+CREATE TABLE lista_espera (
+  id_espera          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_huesped         INT UNSIGNED NOT NULL,
+  id_categoria       SMALLINT UNSIGNED NOT NULL,
+  fecha_ingreso      DATE         NOT NULL,
+  fecha_salida       DATE         NOT NULL,
+  cantidad_personas  TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  estado             ENUM('EN_ESPERA','AVISAR','ATENDIDA','DESCARTADA') NOT NULL DEFAULT 'EN_ESPERA',
+  observaciones      VARCHAR(255) NULL,
+  id_reserva         INT UNSIGNED NULL,
+  id_usuario         INT UNSIGNED NULL,
+  fecha_registro     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_espera),
+  KEY idx_espera_estado (estado, fecha_ingreso),
+  CONSTRAINT fk_espera_huesped   FOREIGN KEY (id_huesped)   REFERENCES huesped (id_huesped) ON DELETE CASCADE,
+  CONSTRAINT fk_espera_categoria FOREIGN KEY (id_categoria) REFERENCES categoria_habitacion (id_categoria),
+  CONSTRAINT fk_espera_reserva   FOREIGN KEY (id_reserva)   REFERENCES reserva (id_reserva) ON DELETE SET NULL,
+  CONSTRAINT fk_espera_usuario   FOREIGN KEY (id_usuario)   REFERENCES usuario (id_usuario) ON DELETE SET NULL,
+  CONSTRAINT chk_espera_fechas CHECK (fecha_salida > fecha_ingreso)
+) ENGINE=InnoDB;
+
 CREATE TABLE mensaje_contacto (
   id_mensaje  INT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombre      VARCHAR(120) NOT NULL,
@@ -790,6 +812,18 @@ BEGIN
   UPDATE reserva
      SET estado = 'CANCELADA', fecha_modificacion = NEW.fecha
    WHERE id_reserva = NEW.id_reserva;
+END$$
+
+-- Una cancelación libera habitaciones: los que esperan esa categoría en fechas que se cruzan pasan a AVISAR
+CREATE TRIGGER trg_cancelacion_lista_espera
+AFTER INSERT ON cancelacion FOR EACH ROW
+BEGIN
+  UPDATE lista_espera le
+    JOIN reserva r ON r.id_reserva = NEW.id_reserva
+     SET le.estado = 'AVISAR'
+   WHERE le.estado = 'EN_ESPERA'
+     AND le.fecha_ingreso < r.fecha_salida AND le.fecha_salida > r.fecha_ingreso
+     AND le.id_categoria IN (SELECT d.id_categoria FROM detalle_reserva d WHERE d.id_reserva = NEW.id_reserva);
 END$$
 
 -- CU-10: cada cambio de estado de una habitación queda en el historial.
@@ -1178,10 +1212,10 @@ INSERT INTO empleado (id_empleado, ci, nombres, apellidos, id_cargo, telefono, c
  (8, '5412987', 'Gabriela', 'Rocha Salinas', 3, '+591 72284511', 'gabriela.rocha@hotelelegance.bo', 'Av. 6 de Agosto N.º 2210', CURDATE() + INTERVAL -1300 DAY, 'ACTIVO');
 
 INSERT INTO usuario (id_usuario, id_empleado, id_rol, nombre_usuario, contrasena_hash, estado, cambiar_contrasena, ultimo_acceso, creado_en) VALUES
- (1, 2, 1, 'admin', '$2y$10$3gqYmUH66AfF3WV.EnqDS.fZFEaFh7P/lJxJNphzK36i6M19mbbEi', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:10:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (2, 3, 2, 'recepcion', '$2y$10$V1q3dj3SdnveIFxMaUzRdO/CqPKV4z.bcgK8g6pGcWFlLwLIIp5pq', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (3, 1, 3, 'gerente', '$2y$10$NB2VYFEAOcrtg.it9rUkTe80TUOamVCggpBosaOAmTG/w.Y2XFGgO', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (4, 4, 2, 'rcondori', '$2y$10$j706Td1Cqdzael8otFhhneMYYXTAAttp7DeikzSok0H4KLXK.YO1W', 'ACTIVO', 1, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00'));
+ (1, 2, 1, 'admin', '$2y$10$.Kdx7JJAXYhUeXWMHoRfhewuhUKFyoqGVEAlg3FCujH9kKj/CSI9S', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:10:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (2, 3, 2, 'recepcion', '$2y$10$3Q4nqffcg2bvfFMi4RSsg.hbwPq7JmKsROEQl..yjkGQupYgjWpLW', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (3, 1, 3, 'gerente', '$2y$10$S5Nj030Qtai2pCAqffOgl.eYZ7GMlUo.fqsOyEtcTHNywfTwdmkfa', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (4, 4, 2, 'rcondori', '$2y$10$CKwnmmSF60l.vCLWXN7KQOKhXtsrkoE/PV5E1Q.IRdqaGZbu3wlLK', 'ACTIVO', 1, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00'));
 
 INSERT INTO categoria_habitacion (id_categoria, nombre, descripcion, capacidad, tarifa_base, camas, superficie_m2, imagen, estado) VALUES
  (1, 'Simple', 'Refugio sereno para el viajero de negocios: cama amplia, escritorio de trabajo y vista a la ciudad de La Paz.', 1, 320.00, '1 cama de 1½ plazas', 18, 'simple-1.jpg', 1),
@@ -18231,9 +18265,16 @@ INSERT INTO solicitud_reserva (nombres, apellidos, id_tipo_documento, nro_docume
  ('Diego', 'Arancibia Terrazas', 1, '5512347', 1, 8, 'diego.arancibia@gmail.com', '+591 72958841', 2, CURDATE() + INTERVAL 7 DAY, CURDATE() + INTERVAL 9 DAY, 2, NULL, 920.00, 'NUEVA', '190.104.12.36', TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '07:35:00')),
  ('Camille', 'Dubois', 2, 'FR3398127', 7, 30, 'camille.dubois@gmail.com', '+33 612345678', 3, CURDATE() + INTERVAL 26 DAY, CURDATE() + INTERVAL 30 DAY, 2, 'Nous aimerions une chambre calme. ¡Gracias!', 2180.00, 'NUEVA', '190.104.12.250', TIMESTAMP(CURDATE() + INTERVAL -4 DAY, '12:20:00'));
 
+INSERT INTO lista_espera (id_huesped, id_categoria, fecha_ingreso, fecha_salida, cantidad_personas, estado, observaciones, id_usuario, fecha_registro) VALUES
+ (25, 3, CURDATE() + INTERVAL 3 DAY, CURDATE() + INTERVAL 6 DAY, 2, 'EN_ESPERA', 'Pareja de Cochabamba, flexible con el piso.', 2, TIMESTAMP(CURDATE() + INTERVAL -2 DAY, '18:35:00')),
+ (41, 4, CURDATE() + INTERVAL 4 DAY, CURDATE() + INTERVAL 6 DAY, 3, 'EN_ESPERA', 'Prefiere la suite con vista al Illimani.', 4, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '19:05:00')),
+ (7, 2, CURDATE() + INTERVAL 10 DAY, CURDATE() + INTERVAL 12 DAY, 2, 'AVISAR', 'Se liberó una habitación doble por una cancelación.', 2, TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '18:25:00')),
+ (63, 1, CURDATE() + INTERVAL 5 DAY, CURDATE() + INTERVAL 6 DAY, 1, 'EN_ESPERA', NULL, 4, TIMESTAMP(CURDATE(), '14:20:00')),
+ (88, 3, CURDATE() + INTERVAL 12 DAY, CURDATE() + INTERVAL 14 DAY, 2, 'EN_ESPERA', 'Viene por un congreso, puede cambiar de fechas.', 4, TIMESTAMP(CURDATE(), '15:25:00'));
+
 INSERT INTO mensaje_contacto (nombre, correo, telefono, asunto, mensaje, leido, fecha) VALUES
- ('Rodrigo Paredes', 'rparedes@empresa.com.bo', '+591 71234567', 'Convenio corporativo', 'Buenas tardes, representamos a una empresa minera y quisiéramos un convenio de tarifas corporativas para nuestros ejecutivos que viajan a La Paz cada mes.', 0, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '09:15:00')),
- ('Lucía Fernández', 'lucia.fdez@gmail.com', NULL, 'Estacionamiento', '¿El hotel cuenta con estacionamiento privado para una vagoneta? Llegamos desde Cochabamba por carretera.', 0, TIMESTAMP(CURDATE(), '21:25:00')),
+ ('Rodrigo Paredes', 'rparedes@empresa.com.bo', '+591 71234567', 'Convenio corporativo', 'Buenas tardes, representamos a una empresa minera y quisiéramos un convenio de tarifas corporativas para nuestros ejecutivos que viajan a La Paz cada mes.', 0, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:55:00')),
+ ('Lucía Fernández', 'lucia.fdez@gmail.com', NULL, 'Estacionamiento', '¿El hotel cuenta con estacionamiento privado para una vagoneta? Llegamos desde Cochabamba por carretera.', 0, TIMESTAMP(CURDATE(), '19:10:00')),
  ('Kevin Miller', 'kevin.miller@gmail.com', '+1 3055550199', 'Airport transfer', 'Hello! Do you offer airport transfer from El Alto International Airport? Thanks.', 1, TIMESTAMP(CURDATE() + INTERVAL -4 DAY, '11:05:00'));
 
 INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip, fecha) VALUES
@@ -18253,6 +18294,7 @@ INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip, fecha) VALUES
  (2, 'Reservas', 'Check-out', 'Salida del huésped y emisión de recibo', '192.168.1.12', TIMESTAMP(CURDATE() + INTERVAL -14 DAY, '18:50:00')),
  (3, 'Reportes', 'Exportar reporte', 'Reporte de ocupación exportado a Excel', '192.168.1.20', TIMESTAMP(CURDATE() + INTERVAL -14 DAY, '20:20:00')),
  (3, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.14', TIMESTAMP(CURDATE() + INTERVAL -14 DAY, '22:05:00')),
+ (3, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.12', TIMESTAMP(CURDATE() + INTERVAL -15 DAY, '13:45:00')),
  (3, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.12', TIMESTAMP(CURDATE() + INTERVAL -15 DAY, '19:05:00')),
  (1, 'Sobreventa', 'Calcular tasas', 'Tasas históricas de cancelación y no-show recalculadas', '192.168.1.26', TIMESTAMP(CURDATE() + INTERVAL -16 DAY, '10:45:00')),
  (3, 'Reportes', 'Exportar reporte', 'Reporte de ocupación exportado a Excel', '192.168.1.39', TIMESTAMP(CURDATE() + INTERVAL -16 DAY, '22:45:00')),
@@ -18262,15 +18304,14 @@ INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip, fecha) VALUES
  (2, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.21', TIMESTAMP(CURDATE() + INTERVAL -17 DAY, '16:15:00')),
  (2, 'Reservas', 'Check-out', 'Salida del huésped y emisión de recibo', '192.168.1.17', TIMESTAMP(CURDATE() + INTERVAL -18 DAY, '09:05:00')),
  (2, 'Reservas', 'Registrar reserva', 'Nueva reserva registrada desde recepción', '192.168.1.13', TIMESTAMP(CURDATE() + INTERVAL -18 DAY, '11:25:00')),
+ (1, 'Sobreventa', 'Calcular tasas', 'Tasas históricas de cancelación y no-show recalculadas', '192.168.1.13', TIMESTAMP(CURDATE() + INTERVAL -18 DAY, '17:00:00')),
  (1, 'Sobreventa', 'Calcular tasas', 'Tasas históricas de cancelación y no-show recalculadas', '192.168.1.35', TIMESTAMP(CURDATE() + INTERVAL -18 DAY, '21:25:00')),
- (3, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.33', TIMESTAMP(CURDATE() + INTERVAL -19 DAY, '08:30:00')),
  (3, 'Reportes', 'Exportar reporte', 'Reporte de ocupación exportado a Excel', '192.168.1.16', TIMESTAMP(CURDATE() + INTERVAL -2 DAY, '08:30:00')),
  (3, 'Reportes', 'Exportar reporte', 'Reporte de ocupación exportado a Excel', '192.168.1.24', TIMESTAMP(CURDATE() + INTERVAL -2 DAY, '10:40:00')),
  (1, 'Sobreventa', 'Calcular tasas', 'Tasas históricas de cancelación y no-show recalculadas', '192.168.1.15', TIMESTAMP(CURDATE() + INTERVAL -2 DAY, '13:10:00')),
  (2, 'Reservas', 'Check-out', 'Salida del huésped y emisión de recibo', '192.168.1.25', TIMESTAMP(CURDATE() + INTERVAL -20 DAY, '10:35:00')),
  (3, 'Reportes', 'Exportar reporte', 'Reporte de ocupación exportado a Excel', '192.168.1.15', TIMESTAMP(CURDATE() + INTERVAL -20 DAY, '11:25:00')),
  (2, 'Habitaciones', 'Cambio de estado', 'Habitación enviada a limpieza', '192.168.1.22', TIMESTAMP(CURDATE() + INTERVAL -20 DAY, '11:45:00')),
- (3, 'Reportes', 'Exportar reporte', 'Reporte de ocupación exportado a Excel', '192.168.1.12', TIMESTAMP(CURDATE() + INTERVAL -20 DAY, '16:40:00')),
  (2, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.37', TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '14:20:00')),
  (2, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.27', TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '17:05:00')),
  (2, 'Reservas', 'Registrar reserva', 'Nueva reserva registrada desde recepción', '192.168.1.20', TIMESTAMP(CURDATE() + INTERVAL -4 DAY, '19:00:00')),
@@ -18279,6 +18320,7 @@ INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip, fecha) VALUES
  (2, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.20', TIMESTAMP(CURDATE() + INTERVAL -5 DAY, '19:10:00')),
  (1, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.22', TIMESTAMP(CURDATE() + INTERVAL -5 DAY, '19:55:00')),
  (1, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.23', TIMESTAMP(CURDATE() + INTERVAL -6 DAY, '10:40:00')),
+ (3, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.17', TIMESTAMP(CURDATE() + INTERVAL -6 DAY, '11:45:00')),
  (1, 'Tarifas', 'Configurar temporada', 'Tarifas por temporada actualizadas', '192.168.1.10', TIMESTAMP(CURDATE() + INTERVAL -6 DAY, '16:00:00')),
  (2, 'Reservas', 'Check-in', 'Ingreso del huésped registrado', '192.168.1.11', TIMESTAMP(CURDATE() + INTERVAL -6 DAY, '17:20:00')),
  (2, 'Reservas', 'Check-out', 'Salida del huésped y emisión de recibo', '192.168.1.34', TIMESTAMP(CURDATE() + INTERVAL -6 DAY, '18:10:00')),
@@ -18288,7 +18330,6 @@ INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip, fecha) VALUES
  (2, 'Reservas', 'Check-in', 'Ingreso del huésped registrado', '192.168.1.19', TIMESTAMP(CURDATE() + INTERVAL -7 DAY, '21:00:00')),
  (1, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.36', TIMESTAMP(CURDATE() + INTERVAL -8 DAY, '10:25:00')),
  (1, 'Sesiones', 'Inicio de sesión', 'Ingreso al sistema', '192.168.1.39', TIMESTAMP(CURDATE() + INTERVAL -8 DAY, '16:40:00')),
- (2, 'Reservas', 'Registrar reserva', 'Nueva reserva registrada desde recepción', '192.168.1.20', TIMESTAMP(CURDATE() + INTERVAL -8 DAY, '21:05:00')),
  (1, 'Sobreventa', 'Calcular tasas', 'Tasas históricas de cancelación y no-show recalculadas', '192.168.1.17', TIMESTAMP(CURDATE() + INTERVAL -9 DAY, '12:00:00')),
  (2, 'Reservas', 'Registrar reserva', 'Nueva reserva registrada desde recepción', '192.168.1.27', TIMESTAMP(CURDATE() + INTERVAL -9 DAY, '12:55:00')),
  (2, 'Reservas', 'Registrar reserva', 'Nueva reserva registrada desde recepción', '192.168.1.23', TIMESTAMP(CURDATE() + INTERVAL -9 DAY, '15:40:00')),

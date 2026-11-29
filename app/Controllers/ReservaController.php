@@ -47,6 +47,7 @@ final class ReservaController extends Controlador
         }
         return $this->vista('reservas/crear', [
             'titulo' => 'Nueva reserva', 'huesped' => $huesped, 'solicitud' => $solicitud,
+            'espera' => $this->entero('espera') ?: (int) anterior('id_espera', 0),
             'canales' => ReservaRepositorio::canales(), 'metodos' => ReservaRepositorio::metodosPago(),
             'categorias' => BaseDatos::filas('SELECT id_categoria, nombre, capacidad FROM categoria_habitacion WHERE estado = 1 ORDER BY tarifa_base'),
             'tipos' => HuespedRepositorio::tiposDocumento(),

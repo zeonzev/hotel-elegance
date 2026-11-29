@@ -13,6 +13,7 @@ $grupos = [
     ],
     'Reservas' => [
         ['/panel/reservas', 'bi-journal-bookmark', 'Reservas', 'reservas.ver'],
+        ['/panel/lista-espera', 'bi-hourglass-split', 'Lista de espera', 'reservas.ver'],
         ['/panel/cobros', 'bi-cash-coin', 'Cobros pendientes', 'recepcion.operar'],
         ['/panel/pagos', 'bi-wallet2', 'Pagos', 'pagos.ver'],
         ['/panel/facturas', 'bi-receipt', 'Facturas', 'pagos.ver'],

@@ -487,6 +487,17 @@ prueba('El respaldo incluye tablas, datos, funciones, vistas, procedimientos y d
     afirmar(!str_contains($sql, 'DEFINER='));
 });
 
+prueba('Lista de espera: una cancelación avisa a quien espera esa categoría y la reserva la marca atendida', function () use ($idHuesped) {
+    $r = BaseDatos::fila("SELECT r.id_reserva, r.fecha_ingreso, r.fecha_salida, d.id_categoria FROM reserva r JOIN detalle_reserva d ON d.id_reserva = r.id_reserva WHERE r.estado = 'CONFIRMADA' AND r.fecha_ingreso > CURDATE() AND d.id_habitacion IS NOT NULL LIMIT 1");
+    $id = BaseDatos::insertar('lista_espera', ['id_huesped' => $idHuesped, 'id_categoria' => (int) $r['id_categoria'], 'fecha_ingreso' => $r['fecha_ingreso'], 'fecha_salida' => $r['fecha_salida']]);
+    ReservaServicio::cancelar((int) $r['id_reserva'], 'CAMBIO_DE_PLANES', 'Prueba de lista de espera');
+    afirmar(BaseDatos::valor('SELECT estado FROM lista_espera WHERE id_espera = ?', [$id]) === 'AVISAR');
+    $libre = DisponibilidadServicio::habitacionesDisponibles($r['fecha_ingreso'], $r['fecha_salida'], (int) $r['id_categoria'])[0];
+    $nueva = ReservaServicio::registrar(['fecha_ingreso' => $r['fecha_ingreso'], 'fecha_salida' => $r['fecha_salida'], 'cantidad_personas' => 1, 'id_canal' => 1, 'id_huesped' => $idHuesped, 'habitaciones' => [(int) $libre['id_habitacion']], 'id_espera' => $id]);
+    $e = BaseDatos::fila('SELECT estado, id_reserva FROM lista_espera WHERE id_espera = ?', [$id]);
+    afirmar($e['estado'] === 'ATENDIDA' && (int) $e['id_reserva'] === $nueva);
+});
+
 // --- Sesiones (CU-04) ---
 prueba('Inicio de sesión correcto con usuario y contraseña', function () {
     $u = CuentaServicio::iniciarSesion('admin', 'Admin123*', '127.0.0.1');

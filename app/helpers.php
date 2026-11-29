@@ -179,6 +179,8 @@ function estado_info(string $estado): array
         'BAJA'          => ['Baja', 'azul', 'bi-graph-down-arrow'],
         'ESPECIAL'      => ['Especial', 'oro', 'bi-stars'],
         'VIGENTE'       => ['Vigente', 'verde', 'bi-receipt'],
+        'EN_ESPERA'     => ['En espera', 'ambar', 'bi-hourglass-split'],
+        'AVISAR'        => ['Avisar', 'oro', 'bi-bell'],
         'ANULADA'       => ['Anulada', 'rojo', 'bi-slash-circle'],
         default         => [ucfirst(strtolower(str_replace('_', ' ', $estado))), 'gris', 'bi-dot'],
     };

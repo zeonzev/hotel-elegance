@@ -31,6 +31,7 @@ echo $this->parcial('parciales/encabezado', [
     <input type="hidden" name="id_huesped" id="id_huesped" value="<?= $datosJs['idHuesped'] ?: ($huesped['id_huesped'] ?? '') ?>">
     <input type="hidden" name="alerta_vista" id="alerta_vista" value="">
     <?php if ($solicitud): ?><input type="hidden" name="id_solicitud" value="<?= (int) $solicitud['id_solicitud'] ?>"><?php endif; ?>
+    <?php if ($espera): ?><input type="hidden" name="id_espera" value="<?= (int) $espera ?>"><?php endif; ?>
 
     <div class="row g-4-5">
         <div class="col-xl-8">

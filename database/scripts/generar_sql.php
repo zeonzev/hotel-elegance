@@ -602,6 +602,20 @@ foreach ($solicitudes as $i => $s) {
 }
 insertar($salida, 'solicitud_reserva', ['nombres', 'apellidos', 'id_tipo_documento', 'nro_documento', 'id_pais', 'id_ciudad', 'correo', 'telefono', 'id_categoria', 'fecha_ingreso', 'fecha_salida', 'cantidad_personas', 'mensaje', 'monto_estimado', 'estado', 'ip', 'fecha'], $filas);
 
+// Lista de espera para el fin de semana con el hotel lleno
+$espera = [
+    [25, 3, 3, 6, 2, 'EN_ESPERA', 'Pareja de Cochabamba, flexible con el piso.', -2],
+    [41, 4, 4, 6, 3, 'EN_ESPERA', 'Prefiere la suite con vista al Illimani.', -1],
+    [7, 2, 10, 12, 2, 'AVISAR', 'Se liberó una habitación doble por una cancelación.', -3],
+    [63, 1, 5, 6, 1, 'EN_ESPERA', null, 0],
+    [88, 3, 12, 14, 2, 'EN_ESPERA', 'Viene por un congreso, puede cambiar de fechas.', 0],
+];
+$filas = [];
+foreach ($espera as [$hu, $cat, $ing, $sal, $pers, $estadoEspera, $obs, $reg]) {
+    $filas[] = [(string) $hu, (string) $cat, d($ing), d($sal), (string) $pers, q($estadoEspera), q($obs), (string) al([2, 4]), dt($reg, hora(9, 19))];
+}
+insertar($salida, 'lista_espera', ['id_huesped', 'id_categoria', 'fecha_ingreso', 'fecha_salida', 'cantidad_personas', 'estado', 'observaciones', 'id_usuario', 'fecha_registro'], $filas);
+
 $mensajes = [
     ['Rodrigo Paredes', 'rparedes@empresa.com.bo', '+591 71234567', 'Convenio corporativo', 'Buenas tardes, representamos a una empresa minera y quisiéramos un convenio de tarifas corporativas para nuestros ejecutivos que viajan a La Paz cada mes.', 0, -1],
     ['Lucía Fernández', 'lucia.fdez@gmail.com', null, 'Estacionamiento', '¿El hotel cuenta con estacionamiento privado para una vagoneta? Llegamos desde Cochabamba por carretera.', 0, 0],

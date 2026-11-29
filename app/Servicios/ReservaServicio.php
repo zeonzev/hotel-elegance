@@ -93,6 +93,12 @@ final class ReservaServicio
                 if ($evaluacion !== null) {
                     SobreventaServicio::guardarEvaluacion($evaluacion, 'RESERVA', $idReserva, 'CONTINUAR');
                 }
+                if (!empty($d['id_espera'])) {
+                    BaseDatos::consulta(
+                        "UPDATE lista_espera SET estado = 'ATENDIDA', id_reserva = ? WHERE id_espera = ? AND estado IN ('EN_ESPERA', 'AVISAR')",
+                        [$idReserva, (int) $d['id_espera']]
+                    );
+                }
                 if (!empty($d['id_solicitud'])) {
                     BaseDatos::actualizar('solicitud_reserva', ['estado' => 'ATENDIDA', 'id_reserva' => $idReserva], 'id_solicitud = :id', ['id' => (int) $d['id_solicitud']]);
                 }
