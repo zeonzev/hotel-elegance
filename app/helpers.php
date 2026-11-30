@@ -91,6 +91,17 @@ function bs(mixed $monto, int $decimales = 2): string
     return "Bs\u{00A0}" . number_format((float) $monto, $decimales, ',', '.');
 }
 
+// Monto en bolivianos expresado en dólares al tipo de cambio del día
+function usd(mixed $bolivianos, int $decimales = 2): string
+{
+    return usd_texto(\App\Servicios\TipoCambioServicio::aDolares((float) $bolivianos), $decimales);
+}
+
+function usd_texto(float $dolares, int $decimales = 2): string
+{
+    return "\$us\u{00A0}" . number_format($dolares, $decimales, ',', '.');
+}
+
 function numero(mixed $valor, int $decimales = 0): string
 {
     return number_format((float) $valor, $decimales, ',', '.');

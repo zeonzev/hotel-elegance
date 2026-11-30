@@ -349,19 +349,24 @@ final class ReservaServicio
         });
     }
 
-    public static function registrarPago(int $idReserva, float $monto, int $idMetodo, string $concepto, ?string $referencia): int
+    // $monto va en la moneda elegida; si es USD se convierte a Bs con el tipo de cambio del día
+    public static function registrarPago(int $idReserva, float $monto, int $idMetodo, string $concepto, ?string $referencia, string $moneda = 'BOB'): int
     {
         self::obtener($idReserva);
+        if ($moneda === 'USD') {
+            $tc = TipoCambioServicio::actual()['valor'];
+            return self::insertarPago($idReserva, round($monto * $tc, 2), $idMetodo, $concepto, $referencia, null, ['USD', round($monto, 2), $tc]);
+        }
         return self::insertarPago($idReserva, $monto, $idMetodo, $concepto, $referencia);
     }
 
-    private static function insertarPago(int $idReserva, float $monto, int $idMetodo, string $concepto, ?string $referencia, ?float $tope = null): int
+    private static function insertarPago(int $idReserva, float $monto, int $idMetodo, string $concepto, ?string $referencia, ?float $tope = null, array $divisa = ['BOB', null, null]): int
     {
         if ($tope !== null && $monto > $tope) {
             throw ExcepcionValidacion::campo('anticipo', 'El anticipo no puede superar el monto total (' . bs($tope) . ').');
         }
         $fila = BaseDatos::llamar('sp_registrar_pago', [
-            $idReserva, $idMetodo, $concepto, round($monto, 2), $referencia ? mb_substr(trim($referencia), 0, 80) : null, Autenticacion::id(),
+            $idReserva, $idMetodo, $concepto, round($monto, 2), $referencia ? mb_substr(trim($referencia), 0, 80) : null, Autenticacion::id(), ...$divisa,
         ], $tope !== null ? 'anticipo' : 'monto');
         return (int) ($fila[0]['id_pago'] ?? 0);
     }

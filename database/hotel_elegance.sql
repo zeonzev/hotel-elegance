@@ -338,6 +338,9 @@ CREATE TABLE pago (
   concepto        ENUM('ANTICIPO','HOSPEDAJE','CONSUMO','PENALIDAD') NOT NULL DEFAULT 'HOSPEDAJE',
   monto           DECIMAL(10,2) NOT NULL,
   referencia      VARCHAR(80)   NULL,
+  moneda          CHAR(3)       NOT NULL DEFAULT 'BOB' COMMENT 'Moneda en que pagó el cliente: BOB o USD',
+  monto_moneda    DECIMAL(10,2) NULL COMMENT 'Monto en la moneda original (si pagó en USD)',
+  tipo_cambio     DECIMAL(8,4)  NULL COMMENT 'Bs por 1 USD usado en la conversión',
   fecha           DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   id_usuario      INT UNSIGNED  NULL,
   eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
@@ -348,7 +351,21 @@ CREATE TABLE pago (
   CONSTRAINT fk_pago_reserva FOREIGN KEY (id_reserva)     REFERENCES reserva (id_reserva) ON DELETE CASCADE,
   CONSTRAINT fk_pago_metodo  FOREIGN KEY (id_metodo_pago) REFERENCES metodo_pago (id_metodo_pago),
   CONSTRAINT fk_pago_usuario FOREIGN KEY (id_usuario)     REFERENCES usuario (id_usuario) ON DELETE SET NULL,
-  CONSTRAINT chk_pago_monto CHECK (monto > 0)
+  CONSTRAINT chk_pago_monto CHECK (monto > 0),
+  CONSTRAINT chk_pago_moneda CHECK (moneda IN ('BOB', 'USD'))
+) ENGINE=InnoDB;
+
+-- Tipo de cambio oficial del dólar (Banco Central de Bolivia), uno por día
+CREATE TABLE tipo_cambio (
+  id_tipo_cambio  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  fecha           DATE          NOT NULL,
+  moneda          CHAR(3)       NOT NULL DEFAULT 'USD',
+  valor           DECIMAL(8,4)  NOT NULL COMMENT 'Bolivianos por 1 unidad de la moneda',
+  fuente          VARCHAR(120)  NOT NULL,
+  consultado_en   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_tipo_cambio),
+  UNIQUE KEY uq_tipo_cambio_fecha (fecha, moneda),
+  CONSTRAINT chk_tipo_cambio_valor CHECK (valor > 0)
 ) ENGINE=InnoDB;
 
 -- Factura de la estadía (CU-16)
@@ -1020,7 +1037,8 @@ END$$
 
 CREATE PROCEDURE sp_registrar_pago(
   IN p_id_reserva INT UNSIGNED, IN p_id_metodo TINYINT UNSIGNED, IN p_concepto VARCHAR(20),
-  IN p_monto DECIMAL(10,2), IN p_referencia VARCHAR(80), IN p_id_usuario INT UNSIGNED)
+  IN p_monto DECIMAL(10,2), IN p_referencia VARCHAR(80), IN p_id_usuario INT UNSIGNED,
+  IN p_moneda CHAR(3), IN p_monto_moneda DECIMAL(10,2), IN p_tipo_cambio DECIMAL(8,4))
 BEGIN
   DECLARE v_estado VARCHAR(20);
   DECLARE v_saldo DECIMAL(12,2);
@@ -1052,8 +1070,17 @@ BEGIN
   IF v_requiere_ref = 1 AND (p_referencia IS NULL OR TRIM(p_referencia) = '') THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Este método de pago requiere el número de referencia.';
   END IF;
-  INSERT INTO pago (id_reserva, id_metodo_pago, concepto, monto, referencia, id_usuario)
-  VALUES (p_id_reserva, p_id_metodo, p_concepto, ROUND(p_monto, 2), NULLIF(TRIM(p_referencia), ''), p_id_usuario);
+  -- Pago en dólares: el monto en Bs debe ser el monto en USD por el tipo de cambio
+  IF COALESCE(p_moneda, 'BOB') NOT IN ('BOB', 'USD') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Moneda no válida: solo bolivianos (BOB) o dólares (USD).';
+  END IF;
+  IF p_moneda = 'USD' AND (p_tipo_cambio IS NULL OR p_tipo_cambio <= 0 OR p_monto_moneda IS NULL OR p_monto_moneda <= 0
+                           OR ABS(ROUND(p_monto_moneda * p_tipo_cambio, 2) - p_monto) > 0.01) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El monto en bolivianos no coincide con el monto en dólares por el tipo de cambio.';
+  END IF;
+  INSERT INTO pago (id_reserva, id_metodo_pago, concepto, monto, referencia, moneda, monto_moneda, tipo_cambio, id_usuario)
+  VALUES (p_id_reserva, p_id_metodo, p_concepto, ROUND(p_monto, 2), NULLIF(TRIM(p_referencia), ''),
+          COALESCE(p_moneda, 'BOB'), IF(p_moneda = 'USD', p_monto_moneda, NULL), IF(p_moneda = 'USD', p_tipo_cambio, NULL), p_id_usuario);
   SELECT LAST_INSERT_ID() AS id_pago;
 END$$
 
@@ -1242,7 +1269,12 @@ INSERT INTO configuracion (clave, valor, descripcion) VALUES
  ('tarifa_meta_ocupacion','70', 'Ocupación objetivo (%) para la tarifa sugerida'),
  ('tarifa_sensibilidad','0.80', 'Sensibilidad α del factor de ajuste de tarifa'),
  ('tarifa_factor_min', '0.85', 'Factor mínimo de ajuste'),
- ('tarifa_factor_max', '1.40', 'Factor máximo de ajuste');
+ ('tarifa_factor_max', '1.40', 'Factor máximo de ajuste'),
+ ('tc_modo',           'automatico', 'Tipo de cambio: automatico (Banco Central de Bolivia) o manual'),
+ ('tc_manual',         '11.90', 'Tipo de cambio manual (Bs por 1 USD); también se usa si no hay internet');
+
+-- Dato inicial del tipo de cambio por si el equipo no tiene internet (el sistema consulta el BCB cada día)
+INSERT INTO tipo_cambio (fecha, moneda, valor, fuente) VALUES (CURDATE() - INTERVAL 1 DAY, 'USD', 11.9000, 'Banco Central de Bolivia (dato inicial de la instalación)');
 
 INSERT INTO configuracion_sobreventa (umbral_ocupacion, costo_reubicacion, max_reservas_extra, meses_historial, incluir_cancelaciones, vigente)
 VALUES (90.00, 650.00, 3, 12, 0, 1);
@@ -1269,10 +1301,10 @@ INSERT INTO empleado (id_empleado, ci, nombres, apellidos, id_cargo, telefono, c
  (8, '5412987', 'Gabriela', 'Rocha Salinas', 3, '+591 72284511', 'gabriela.rocha@hotelelegance.bo', 'Av. 6 de Agosto N.º 2210', CURDATE() + INTERVAL -1300 DAY, 'ACTIVO');
 
 INSERT INTO usuario (id_usuario, id_empleado, id_rol, nombre_usuario, contrasena_hash, estado, cambiar_contrasena, ultimo_acceso, creado_en) VALUES
- (1, 2, 1, 'admin', '$2y$10$1ByrcJEchzLMI0Hu8Kyn..Jx.bPKMzrFRlMA7GaL1ukx4J2.jxgI.', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:10:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (2, 3, 2, 'recepcion', '$2y$10$jinm9gqGs5e9TGFfoA5UeOAGnR6VZUGfbBNvwBIqeeyIu8Bzzo4cu', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (3, 1, 3, 'gerente', '$2y$10$NUEBQ/vgGl9E82vVBvdgUejUMvDoiGVqj.Hx5mauBZeZNQ2XgYNmK', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (4, 4, 2, 'rcondori', '$2y$10$95mtSsyibk59UV.WnDJH4OzPRzwgU9uA6jhusUNLB27HbxRyEdjHO', 'ACTIVO', 1, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00'));
+ (1, 2, 1, 'admin', '$2y$10$62rE84TZ.6f8xvtkFBWOo.Pm9g86tJ/CRsrrsU2REpEgON0wGXJv.', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:10:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (2, 3, 2, 'recepcion', '$2y$10$rroyGGcW99kv814PackqcOXcXt0cIFnvGZknZo8RsKaidBD/wmM1W', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (3, 1, 3, 'gerente', '$2y$10$vGOc1WuJaBbev9YdoLHHv.OXhYDmdamMFtW3Ks8gtIRNgJdRy/xWG', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (4, 4, 2, 'rcondori', '$2y$10$XRZPHW0JK06ccwZoatfgve6p37f4ghkNK..t5YbTvp7SD1ni3MywW', 'ACTIVO', 1, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00'));
 
 INSERT INTO categoria_habitacion (id_categoria, nombre, descripcion, capacidad, tarifa_base, camas, superficie_m2, imagen, estado) VALUES
  (1, 'Simple', 'Refugio sereno para el viajero de negocios: cama amplia, escritorio de trabajo y vista a la ciudad de La Paz.', 1, 320.00, '1 cama de 1½ plazas', 18, 'simple-1.jpg', 1),
@@ -18405,8 +18437,8 @@ SELECT YEAR(fecha_ingreso), MONTH(fecha_ingreso), COUNT(*),
  GROUP BY YEAR(fecha_ingreso), MONTH(fecha_ingreso);
 
 INSERT INTO cuenta_cliente (id_huesped, correo, contrasena_hash, ultimo_acceso, creado_en) VALUES
- (10, 'gonzalo.terrazas19@gmail.com', '$2y$10$5Zm8beNVAxXwuuQLBuQaJekJivpDcPoaI9DjvQ5KCDYqnojLRNxTa', TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '20:15:00'), TIMESTAMP(CURDATE() + INTERVAL -200 DAY, '18:00:00')),
- (13, 'beatrizsouza@gmail.com', '$2y$10$VQ.zziBLes/mkAg9wUK.TenT.YjwYmSz9rVcQ2f5ge8R/IrHn/lna', TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '20:15:00'), TIMESTAMP(CURDATE() + INTERVAL -200 DAY, '18:00:00'));
+ (10, 'gonzalo.terrazas19@gmail.com', '$2y$10$QlgJWlbwkCRjykeQ4zWryOvgBfDgNYTJOb6bymxVYdf7mShAM1gt.', TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '20:15:00'), TIMESTAMP(CURDATE() + INTERVAL -200 DAY, '18:00:00')),
+ (13, 'beatrizsouza@gmail.com', '$2y$10$Relqu5.0QJGxHLU3TT7GdedjrDvQd9iySsCt53FtfG4SYaLytkwWa', TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '20:15:00'), TIMESTAMP(CURDATE() + INTERVAL -200 DAY, '18:00:00'));
 
 SET @importando = NULL;
 

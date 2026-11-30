@@ -125,9 +125,10 @@ final class ReservaController extends Controlador
 
     public function registrarPago(string $id): Respuesta
     {
-        $d = $this->validar(['monto' => 'requerido|numero|mayor:0', 'id_metodo_pago' => 'requerido|entero', 'concepto' => 'requerido', 'referencia' => 'opcional|max:80'], ['id_metodo_pago' => 'método de pago']);
-        ReservaServicio::registrarPago((int) $id, (float) $d['monto'], (int) $d['id_metodo_pago'], (string) $d['concepto'], $d['referencia']);
-        return $this->volver('Pago de ' . bs($d['monto']) . ' registrado.');
+        $d = $this->validar(['monto' => 'requerido|numero|mayor:0', 'id_metodo_pago' => 'requerido|entero', 'concepto' => 'requerido', 'referencia' => 'opcional|max:80', 'moneda' => 'opcional|en:BOB,USD'], ['id_metodo_pago' => 'método de pago']);
+        $moneda = (string) ($d['moneda'] ?? 'BOB');
+        ReservaServicio::registrarPago((int) $id, (float) $d['monto'], (int) $d['id_metodo_pago'], (string) $d['concepto'], $d['referencia'], $moneda);
+        return $this->volver('Pago de ' . ($moneda === 'USD' ? usd_texto((float) $d['monto']) : bs($d['monto'])) . ' registrado.');
     }
 
     public function asignarHabitacion(string $id): Respuesta

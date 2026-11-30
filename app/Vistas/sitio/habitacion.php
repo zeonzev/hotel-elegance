@@ -23,7 +23,7 @@
             <div class="col-lg-5">
                 <form class="panel-reserva" action="<?= url('/reservar') ?>" method="get">
                     <input type="hidden" name="categoria" value="<?= (int) $c['id_categoria'] ?>">
-                    <div class="d-flex align-items-baseline gap-2 mb-3"><span class="serif fs-1 fw-semibold"><?= e(bs($c['hoy']['precio'], 0)) ?></span><span class="texto-suave">/ noche hoy</span></div>
+                    <div class="d-flex align-items-baseline gap-2 mb-3"><span class="serif fs-1 fw-semibold"><?= e(bs($c['hoy']['precio'], 0)) ?></span><span class="texto-suave">/ noche hoy · ≈ <?= e(usd($c['hoy']['precio'], 0)) ?></span></div>
                     <div class="row g-2 mb-3">
                         <div class="col-6"><label class="form-label">Llegada</label><input type="date" class="form-control" name="ingreso" value="<?= date('Y-m-d', strtotime('+7 days')) ?>" min="<?= hoy() ?>" required></div>
                         <div class="col-6"><label class="form-label">Salida</label><input type="date" class="form-control" name="salida" value="<?= date('Y-m-d', strtotime('+9 days')) ?>" required></div>

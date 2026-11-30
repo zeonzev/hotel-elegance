@@ -8,7 +8,7 @@
             <div class="row g-5 align-items-center mb-5 pb-4 revelar<?= $i % 2 ? ' flex-row-reverse' : '' ?>">
                 <div class="col-lg-6"><div class="imagen-marco" style="height: 420px"><img src="<?= asset('img/habitaciones/' . $c['galeria'][0]) ?>" alt="Habitación <?= e($c['nombre']) ?>" loading="lazy"></div></div>
                 <div class="col-lg-6">
-                    <span class="sobretitulo">Desde <?= e(bs($c['hoy']['precio'], 0)) ?> por noche</span>
+                    <span class="sobretitulo">Desde <?= e(bs($c['hoy']['precio'], 0)) ?> (≈ <?= e(usd($c['hoy']['precio'], 0)) ?>) por noche</span>
                     <h2 class="display-5 mt-2"><?= e($c['nombre']) ?></h2>
                     <div class="rasgos fs-6"><span><i class="bi bi-people"></i> Hasta <?= (int) $c['capacidad'] ?> personas</span><span><i class="bi bi-arrows-angle-expand"></i> <?= (int) $c['superficie_m2'] ?> m²</span><span><i class="bi bi-moon"></i> <?= e($c['camas']) ?></span></div>
                     <p class="texto-suave fs-5"><?= e($c['descripcion']) ?></p>

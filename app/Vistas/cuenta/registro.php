@@ -40,7 +40,8 @@
                         <ul class="lista-limpia texto-suave fs-sm mb-0">
                             <li class="mb-2"><i class="bi bi-calendar2-week texto-oro"></i> Sus reservas próximas y el historial de estadías.</li>
                             <li class="mb-2"><i class="bi bi-receipt texto-oro"></i> Sus pagos (transacciones) y facturas para imprimir.</li>
-                            <li><i class="bi bi-send texto-oro"></i> El estado de las solicitudes que envía desde la web.</li>
+                            <li class="mb-2"><i class="bi bi-send texto-oro"></i> El estado de las solicitudes que envía desde la web.</li>
+                            <li><i class="bi bi-currency-exchange texto-oro"></i> Los montos también en dólares al tipo de cambio oficial del día.</li>
                         </ul>
                     </div>
                     <p class="text-center mt-3 texto-suave">¿Ya tiene cuenta? <a href="<?= url('/cuenta/ingresar') ?>" class="fw-semibold">Ingresar</a></p>

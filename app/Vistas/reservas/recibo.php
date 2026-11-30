@@ -32,7 +32,7 @@
             <?php $total = (float) $r['monto_total'] + (float) $r['cargos_extra']; ?>
             <div class="d-flex justify-content-between py-1"><span style="color:#5E6675">Total</span><strong><?= e(bs($total)) ?></strong></div>
             <?php foreach ($pagos as $p): ?>
-                <div class="d-flex justify-content-between py-1 fs-sm"><span style="color:#5E6675"><?= e(ucfirst(strtolower($p['concepto']))) ?> · <?= e($p['metodo']) ?> · <?= e(fecha($p['fecha'])) ?></span><span>− <?= e(bs($p['monto'])) ?></span></div>
+                <div class="d-flex justify-content-between py-1 fs-sm"><span style="color:#5E6675"><?= e(ucfirst(strtolower($p['concepto']))) ?> · <?= e($p['metodo']) ?> · <?= e(fecha($p['fecha'])) ?></span><span>− <?= e(bs($p['monto'])) ?><?= $p['moneda'] === 'USD' ? ' (' . e(usd_texto((float) $p['monto_moneda'])) . ')' : '' ?></span></div>
             <?php endforeach; ?>
             <div class="d-flex justify-content-between align-items-baseline pt-2 mt-2" style="border-top:2px solid #1A2230"><span class="fw-semibold">Saldo</span><span class="serif fw-semibold" style="font-size:1.8rem"><?= e(bs(max(0, $total - $pagado))) ?></span></div>
         </div>

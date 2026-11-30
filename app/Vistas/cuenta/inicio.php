@@ -7,7 +7,7 @@ $fila = function (array $r) {
         . '<td><div class="celda-principal">' . e($r['codigo']) . '</div><div class="celda-secundaria">' . e($r['categorias'] ?? '') . '</div></td>'
         . '<td class="tabular">' . e(fecha($r['fecha_ingreso'])) . ' → ' . e(fecha($r['fecha_salida'])) . '<div class="celda-secundaria">' . (int) $r['noches'] . ' noche(s)</div></td>'
         . '<td>' . insignia($r['estado']) . '</td>'
-        . '<td class="text-end tabular">' . bs($total) . '</td>'
+        . '<td class="text-end tabular">' . bs($total) . '<div class="celda-secundaria">≈ ' . usd($total) . '</div></td>'
         . '<td class="text-end tabular">' . bs((float) $r['pagado']) . '</td>'
         . '<td class="text-end"><a class="btn btn-sm btn-claro" href="' . url('/cuenta/reservas/' . $r['codigo']) . '">Ver</a></td></tr>';
 };

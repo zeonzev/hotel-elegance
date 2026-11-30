@@ -195,7 +195,7 @@ final class ClienteServicio
     public static function pagos(int $idHuesped): array
     {
         return BaseDatos::filas(
-            'SELECT p.fecha, p.concepto, p.monto, p.referencia, m.nombre AS metodo, r.codigo
+            'SELECT p.fecha, p.concepto, p.monto, p.moneda, p.monto_moneda, p.tipo_cambio, p.referencia, m.nombre AS metodo, r.codigo
                FROM pago p JOIN reserva r ON r.id_reserva = p.id_reserva JOIN metodo_pago m ON m.id_metodo_pago = p.id_metodo_pago
               WHERE r.id_huesped = ? AND p.eliminado = 0 ORDER BY p.fecha DESC',
             [$idHuesped]

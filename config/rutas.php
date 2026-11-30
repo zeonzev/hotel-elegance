@@ -104,6 +104,7 @@ return static function (Enrutador $r): void {
         $r->post('/papelera/{tabla}/{id}/restaurar', [PapeleraController::class, 'restaurar'], ['permiso:papelera.gestionar']);
         $r->get('/configuracion', [ConfiguracionController::class, 'index'], ['permiso:configuracion.gestionar']);
         $r->post('/configuracion', [ConfiguracionController::class, 'guardar'], ['permiso:configuracion.gestionar']);
+        $r->post('/configuracion/tipo-cambio', [ConfiguracionController::class, 'actualizarTipoCambio'], ['permiso:configuracion.gestionar']);
 
         // Sprint 2 · Gestión de huéspedes (CU-05, CU-06, CU-07)
         $r->get('/huespedes', [HuespedController::class, 'index'], ['permiso:huespedes.ver']);

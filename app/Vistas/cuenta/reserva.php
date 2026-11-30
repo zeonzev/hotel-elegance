@@ -35,7 +35,7 @@ echo $this->parcial('cuenta/menu', ['cliente' => $cliente, 'encabezado' => 'Rese
                     <?php if ($r['pagos']): ?>
                         <div class="tabla-contenedor"><table class="tabla">
                             <thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th>Referencia</th><th class="text-end">Monto</th></tr></thead>
-                            <tbody><?php foreach ($r['pagos'] as $p): ?><tr><td class="tabular"><?= e(fecha($p['fecha'], 'hora')) ?></td><td><?= e(ucfirst(strtolower($p['concepto']))) ?></td><td><?= e($p['metodo']) ?></td><td class="font-monospace fs-xs"><?= e($p['referencia'] ?: '—') ?></td><td class="text-end tabular"><?= bs((float) $p['monto']) ?></td></tr><?php endforeach; ?></tbody>
+                            <tbody><?php foreach ($r['pagos'] as $p): ?><tr><td class="tabular"><?= e(fecha($p['fecha'], 'hora')) ?></td><td><?= e(ucfirst(strtolower($p['concepto']))) ?></td><td><?= e($p['metodo']) ?></td><td class="font-monospace fs-xs"><?= e($p['referencia'] ?: '—') ?></td><td class="text-end tabular"><?= bs((float) $p['monto']) ?><?php if ($p['moneda'] === 'USD'): ?><div class="celda-secundaria">pagó <?= e(usd_texto((float) $p['monto_moneda'])) ?></div><?php endif; ?></td></tr><?php endforeach; ?></tbody>
                         </table></div>
                     <?php else: ?>
                         <?= $this->parcial('parciales/vacio', ['icono' => 'bi-wallet2', 'titulo' => 'Sin pagos registrados', 'texto' => 'Puede pagar el anticipo por QR o transferencia; recepción lo registrará aquí.']) ?>
@@ -52,6 +52,7 @@ echo $this->parcial('cuenta/menu', ['cliente' => $cliente, 'encabezado' => 'Rese
                         <dt class="col-7 fw-normal texto-suave">Pagado</dt><dd class="col-5 text-end tabular"><?= bs((float) $r['pagado']) ?></dd>
                         <dt class="col-7">Saldo</dt><dd class="col-5 text-end tabular fw-semibold <?= $saldo > 0 ? 'texto-oro' : '' ?>"><?= bs($saldo) ?></dd>
                     </dl>
+                    <div class="fs-xs texto-tenue mt-2">En dólares: total ≈ <?= usd($total) ?> · saldo ≈ <?= usd($saldo) ?> (tipo de cambio oficial de hoy: Bs <?= e(number_format(\App\Servicios\TipoCambioServicio::actual()['valor'], 2, ',', '.')) ?>).</div>
                 </div></div>
                 <div class="tarjeta"><div class="tarjeta-cuerpo">
                     <h2 class="h5 mb-3">Facturas</h2>

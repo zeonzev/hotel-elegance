@@ -10,6 +10,7 @@
                 <div class="resumen-linea"><span class="texto-suave">Llegada</span><strong><?= e(fecha($solicitud['ingreso'], 'larga')) ?></strong></div>
                 <div class="resumen-linea"><span class="texto-suave">Salida</span><strong><?= e(fecha($solicitud['salida'], 'larga')) ?></strong></div>
                 <div class="resumen-total"><span class="texto-suave">Total estimado</span><strong><?= e(bs($solicitud['total'])) ?></strong></div>
+                <div class="text-end fs-sm texto-suave">≈ <?= e(usd($solicitud['total'])) ?> al tipo de cambio de hoy</div>
                 <p class="fs-sm texto-suave mt-3 mb-0">Enviaremos la confirmación a <strong><?= e($solicitud['correo']) ?></strong>. Si lo prefiere, escríbanos al <?= e(ajuste('hotel_whatsapp')) ?>.</p>
             </div>
         <?php endif; ?>

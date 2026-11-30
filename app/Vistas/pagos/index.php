@@ -47,7 +47,7 @@ $total = array_sum(array_map(fn ($m) => (float) $m['total'], $porMetodo));
                         <td><?= e(FacturaServicio::CONCEPTOS_PAGO[$p['concepto']] ?? $p['concepto']) ?></td>
                         <td><?= e($p['metodo']) ?></td>
                         <td class="font-monospace fs-xs"><?= e($p['referencia'] ?? '—') ?></td>
-                        <td class="text-end tabular fw-semibold"><?= e(bs($p['monto'])) ?></td>
+                        <td class="text-end tabular fw-semibold"><?= e(bs($p['monto'])) ?><?php if ($p['moneda'] === 'USD'): ?><div class="celda-secundaria fw-normal">pagó <?= e(usd_texto((float) $p['monto_moneda'])) ?> · TC <?= e(number_format((float) $p['tipo_cambio'], 2, ',', '.')) ?></div><?php endif; ?></td>
                         <td class="fs-sm texto-suave"><?= $p['nombre_usuario'] ? '@' . e($p['nombre_usuario']) : '—' ?></td>
                     </tr>
                 <?php endforeach; ?>

@@ -520,6 +520,35 @@ prueba('Huésped: rechaza CI con letras, nombres sin letras y fechas de nacimien
     lanza(fn () => HuespedRepositorio::validar(['telefono' => '555', 'telefono_pais' => '1'] + $base));
 });
 
+// --- Tipo de cambio Bs/USD ---
+\App\Servicios\TipoCambioServicio::guardar(11.90, 'Prueba');
+prueba('Tipo de cambio: lee la «Última cotización» de la página del BCB y el JSON de respaldo', function () {
+    $html = '<style>.x{color:red}</style><div class="vrd">Última cotización</div><strong>Bs 11,90/$us</strong><p>Compra (Bs/$us) 11,86</p>';
+    afirmar(\App\Servicios\TipoCambioServicio::leerPaginaBcb($html) === 11.9);
+    afirmar(\App\Servicios\TipoCambioServicio::leerPaginaBcb('<p>Página en mantenimiento</p>') === null);
+    $json = '{"bank":"bcbol","rates":[{"base":"EUR","quote":"BOB","value":13.7},{"base":"USD","quote":"BOB","type":"reference","value":11.9}]}';
+    afirmar(\App\Servicios\TipoCambioServicio::leerJson($json) === 11.9);
+    afirmar(\App\Servicios\TipoCambioServicio::leerJson('{"rates":[{"base":"USD","quote":"BOB","value":0.5}]}') === null, 'Un valor absurdo se descarta');
+});
+prueba('Tipo de cambio: se usa el del día y convierte bolivianos a dólares', function () {
+    $tc = \App\Servicios\TipoCambioServicio::actual();
+    afirmar($tc['valor'] === 11.9 && $tc['origen'] === 'hoy');
+    cerca(\App\Servicios\TipoCambioServicio::aDolares(1190), 100.0);
+    afirmar(usd(1190) === "\$us\u{00A0}100,00");
+});
+prueba('Pago en dólares: se guarda en USD con su tipo de cambio y se suma en Bs al saldo', function () {
+    $id = (int) BaseDatos::valor("SELECT r.id_reserva FROM vw_reserva r WHERE r.estado = 'CONFIRMADA' AND r.monto_total - fn_pagado_reserva(r.id_reserva) > 500 LIMIT 1");
+    $antes = (float) BaseDatos::valor('SELECT fn_pagado_reserva(?)', [$id]);
+    $idPago = ReservaServicio::registrarPago($id, 20, 1, 'ANTICIPO', null, 'USD');
+    $p = BaseDatos::fila('SELECT * FROM pago WHERE id_pago = ?', [$idPago]);
+    afirmar($p['moneda'] === 'USD' && (float) $p['monto_moneda'] === 20.0 && (float) $p['tipo_cambio'] === 11.9);
+    cerca((float) $p['monto'], 238.0, 0.001);
+    cerca((float) BaseDatos::valor('SELECT fn_pagado_reserva(?)', [$id]), $antes + 238, 0.001);
+    $e = lanza(fn () => BaseDatos::llamar('sp_registrar_pago', [$id, 1, 'ANTICIPO', 100, null, null, 'USD', 20, 11.9]));
+    afirmar(str_contains($e->getMessage(), 'no coincide'));
+    lanza(fn () => BaseDatos::llamar('sp_registrar_pago', [$id, 1, 'ANTICIPO', 10, null, null, 'EUR', null, null]));
+});
+
 // --- Portal del cliente («Mi cuenta») ---
 $ciudadLaPaz = (string) BaseDatos::valor("SELECT id_ciudad FROM ciudad WHERE nombre = 'La Paz' AND id_pais = 1");
 $registroCliente = fn (array $cambios = []) => $cambios + [

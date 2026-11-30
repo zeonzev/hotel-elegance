@@ -17,7 +17,7 @@ final class EsquemaServicio
         // Procedimientos
         'sp_calcular_tasa_mensual'     => ['CU-17: cuenta reservas, cancelaciones y no-show del mes, guarda los conteos y devuelve las tasas.', 'SobreventaServicio::calcularTasa() · botón «Recalcular tasas» en Política de sobreventa y la prueba de esta pantalla.'],
         'sp_cambiar_estado_habitacion' => ['CU-10: valida y cambia el estado de una habitación (no deja liberar una habitación con huésped alojado).', 'HabitacionServicio::cambiarEstado() · Habitaciones, check-in y check-out.'],
-        'sp_registrar_pago'            => ['Registra un pago validando el estado de la reserva, el saldo pendiente y la referencia que pide el método de pago.', 'ReservaServicio::insertarPago() · anticipo al reservar, «Registrar pago» en la reserva y cobro del check-out.'],
+        'sp_registrar_pago'            => ['Registra un pago (en Bs o en USD con su tipo de cambio) validando el estado de la reserva, el saldo pendiente y la referencia que pide el método de pago.', 'ReservaServicio::insertarPago() · anticipo al reservar, «Registrar pago» en la reserva y cobro del check-out.'],
         'sp_emitir_factura'            => ['CU-16: emite la factura de una reserva finalizada (una sola vigente) copiando el hospedaje y los consumos.', 'FacturaServicio::emitir() · check-out y «Emitir factura» en la reserva.'],
         'sp_anular_factura'            => ['Anula una factura vigente con su motivo.', 'FacturaServicio::anular() · botón «Anular factura» en la reserva.'],
         'sp_eliminar_huesped'          => ['Borrado lógico de un huésped registrado por error, solo si no tiene reservas.', 'HuespedController::eliminar() · botón «Eliminar» en la ficha del huésped.'],

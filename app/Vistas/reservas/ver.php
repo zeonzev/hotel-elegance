@@ -94,7 +94,7 @@ echo $this->parcial('parciales/encabezado', [
 
         <div class="tarjeta mb-4">
             <div class="tarjeta-encabezado">
-                <div><h2>Pagos</h2><div class="subtitulo">Anticipos, hospedaje y consumos en bolivianos</div></div>
+                <div><h2>Pagos</h2><div class="subtitulo">Anticipos, hospedaje y consumos en bolivianos (los pagos en dólares se convierten al tipo de cambio del día)</div></div>
                 <?php if (!in_array($r['estado'], ['CANCELADA', 'FINALIZADA', 'NO_SHOW'], true) && $saldo > 0 && puede('reservas.gestionar')): ?>
                     <button class="btn btn-sm btn-claro" type="button" data-bs-toggle="modal" data-bs-target="#modal-pago"><i class="bi bi-plus-lg"></i> Registrar pago</button>
                 <?php endif; ?>
@@ -103,7 +103,7 @@ echo $this->parcial('parciales/encabezado', [
                 <div class="tabla-contenedor"><table class="tabla tabla-compacta">
                     <thead><tr><th>Fecha</th><th>Concepto</th><th>Método</th><th>Referencia</th><th class="text-end">Monto</th><?php if ($borrarPagos = puede('pagos.eliminar') && $r['estado'] !== 'FINALIZADA'): ?><th></th><?php endif; ?></tr></thead>
                     <tbody><?php foreach ($pagos as $p): ?>
-                        <tr><td class="tabular"><?= e(fecha($p['fecha'], 'hora')) ?></td><td><?= e(ucfirst(strtolower($p['concepto']))) ?></td><td><?= e($p['metodo']) ?></td><td class="font-monospace fs-xs"><?= e($p['referencia'] ?? '—') ?></td><td class="text-end tabular fw-semibold"><?= e(bs($p['monto'])) ?></td><?php if ($borrarPagos): ?><td class="text-end"><form class="d-inline" method="post" action="<?= url('/panel/pagos/' . $p['id_pago'] . '/eliminar') ?>" data-confirmar="¿Eliminar este pago de <?= e(bs($p['monto'])) ?>?" data-confirmar-texto="Úselo solo si el pago se registró por error. Pasa a la Papelera y queda constancia en la bitácora." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-accion btn-peligro-suave" type="submit" data-bs-toggle="tooltip" title="Eliminar"><i class="bi bi-trash3"></i></button></form></td><?php endif; ?></tr>
+                        <tr><td class="tabular"><?= e(fecha($p['fecha'], 'hora')) ?></td><td><?= e(ucfirst(strtolower($p['concepto']))) ?></td><td><?= e($p['metodo']) ?></td><td class="font-monospace fs-xs"><?= e($p['referencia'] ?? '—') ?></td><td class="text-end tabular fw-semibold"><?= e(bs($p['monto'])) ?><?php if ($p['moneda'] === 'USD'): ?><div class="celda-secundaria fw-normal">pagó <?= e(usd_texto((float) $p['monto_moneda'])) ?> · TC <?= e(number_format((float) $p['tipo_cambio'], 2, ',', '.')) ?></div><?php endif; ?></td><?php if ($borrarPagos): ?><td class="text-end"><form class="d-inline" method="post" action="<?= url('/panel/pagos/' . $p['id_pago'] . '/eliminar') ?>" data-confirmar="¿Eliminar este pago de <?= e(bs($p['monto'])) ?>?" data-confirmar-texto="Úselo solo si el pago se registró por error. Pasa a la Papelera y queda constancia en la bitácora." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-accion btn-peligro-suave" type="submit" data-bs-toggle="tooltip" title="Eliminar"><i class="bi bi-trash3"></i></button></form></td><?php endif; ?></tr>
                     <?php endforeach; ?></tbody>
                 </table></div>
             <?php else: ?><div class="tarjeta-cuerpo texto-suave fs-sm">Todavía no se registraron pagos.</div><?php endif; ?>
@@ -193,14 +193,43 @@ echo $this->parcial('parciales/encabezado', [
             <?= csrf_campo() ?>
             <div class="modal-header"><h5 class="modal-title"><i class="bi bi-cash-coin texto-oro"></i> Registrar pago</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
             <div class="modal-body row g-3">
-                <div class="col-6"><label class="form-label" for="monto">Monto (Bs)</label><input type="number" step="0.01" min="0.01" max="<?= $saldo ?>" class="form-control" id="monto" name="monto" value="<?= $saldo ?>" required></div>
+                <?php $tc = \App\Servicios\TipoCambioServicio::actual(); ?>
+                <div class="col-12">
+                    <label class="form-label" for="moneda">Moneda en que paga el huésped</label>
+                    <select class="form-select" id="moneda" name="moneda" data-tc="<?= $tc['valor'] ?>" data-saldo="<?= $saldo ?>">
+                        <option value="BOB">Bolivianos (Bs)</option>
+                        <option value="USD">Dólares ($us) · se convierte a Bs <?= e(number_format($tc['valor'], 2, ',', '.')) ?> por dólar</option>
+                    </select>
+                </div>
+                <div class="col-6"><label class="form-label" for="monto" id="etiqueta-monto">Monto (Bs)</label><input type="number" step="0.01" min="0.01" max="<?= $saldo ?>" class="form-control" id="monto" name="monto" value="<?= $saldo ?>" required></div>
                 <div class="col-6"><label class="form-label" for="concepto">Concepto</label><select class="form-select" id="concepto" name="concepto"><option value="ANTICIPO">Anticipo</option><option value="HOSPEDAJE">Hospedaje</option><option value="CONSUMO">Consumo</option></select></div>
                 <div class="col-6"><label class="form-label" for="metodo">Método</label><select class="form-select" id="metodo" name="id_metodo_pago"><?php foreach ($metodos as $m): ?><option value="<?= $m['id_metodo_pago'] ?>"><?= e($m['nombre']) ?></option><?php endforeach; ?></select></div>
                 <div class="col-6"><label class="form-label" for="ref">Referencia</label><input class="form-control" id="ref" name="referencia" maxlength="80" placeholder="QR, POS o transferencia"></div>
-                <div class="col-12 fs-xs texto-tenue">Saldo pendiente: <?= e(bs($saldo)) ?></div>
+                <div class="col-12 fs-xs texto-tenue">Saldo pendiente: <?= e(bs($saldo)) ?> (≈ <?= e(usd($saldo)) ?>) · <span id="conversion-pago"></span><br>Tipo de cambio: <?= e($tc['fuente']) ?>, <?= e(fecha($tc['fecha'])) ?>.</div>
             </div>
             <div class="modal-footer"><button type="button" class="btn btn-claro" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i> Registrar</button></div>
         </form>
     </div>
 </div>
+<script>
+// Pago en dólares: el monto máximo y la conversión a Bs se calculan con el tipo de cambio del día
+(function () {
+    const moneda = document.getElementById('moneda'), monto = document.getElementById('monto');
+    const tc = parseFloat(moneda.dataset.tc), saldo = parseFloat(moneda.dataset.saldo);
+    const formato = (n) => n.toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const mostrar = () => {
+        const v = parseFloat(monto.value) || 0;
+        document.getElementById('conversion-pago').textContent = moneda.value === 'USD' ? '$us ' + formato(v) + ' = Bs ' + formato(Math.round(v * tc * 100) / 100) : '';
+    };
+    moneda.addEventListener('change', () => {
+        const usd = moneda.value === 'USD';
+        const tope = usd ? Math.floor(saldo / tc * 100) / 100 : saldo;
+        document.getElementById('etiqueta-monto').textContent = usd ? 'Monto ($us)' : 'Monto (Bs)';
+        monto.max = tope;
+        monto.value = tope.toFixed(2);
+        mostrar();
+    });
+    monto.addEventListener('input', mostrar);
+})();
+</script>
 <?php endif; ?>

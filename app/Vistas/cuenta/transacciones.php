@@ -1,6 +1,6 @@
 <?php
 /** @var \App\Core\Vista $this */
-echo $this->parcial('cuenta/menu', ['cliente' => $cliente, 'encabezado' => 'Pagos y facturas', 'bajada' => count($pagos) . ' pago(s) por un total de ' . bs($total)]);
+echo $this->parcial('cuenta/menu', ['cliente' => $cliente, 'encabezado' => 'Pagos y facturas', 'bajada' => count($pagos) . ' pago(s) por un total de ' . bs($total) . ' (≈ ' . usd($total) . ')']);
 ?>
 <section class="seccion pt-5">
     <div class="contenedor">
@@ -18,7 +18,7 @@ echo $this->parcial('cuenta/menu', ['cliente' => $cliente, 'encabezado' => 'Pago
                                     <td><a href="<?= url('/cuenta/reservas/' . $p['codigo']) ?>"><?= e($p['codigo']) ?></a></td>
                                     <td><?= e(ucfirst(strtolower($p['concepto']))) ?></td>
                                     <td><?= e($p['metodo']) ?><?= $p['referencia'] ? '<div class="celda-secundaria font-monospace">' . e($p['referencia']) . '</div>' : '' ?></td>
-                                    <td class="text-end tabular"><?= bs((float) $p['monto']) ?></td>
+                                    <td class="text-end tabular"><?= bs((float) $p['monto']) ?><?php if ($p['moneda'] === 'USD'): ?><div class="celda-secundaria">pagó <?= e(usd_texto((float) $p['monto_moneda'])) ?> · TC <?= e(number_format((float) $p['tipo_cambio'], 2, ',', '.')) ?></div><?php endif; ?></td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>

@@ -53,7 +53,8 @@ foreach ($categorias as $c) {
                         <div class="resumen-linea"><span class="texto-suave">Noches</span><strong id="p-noches">—</strong></div>
                         <div class="resumen-linea"><span class="texto-suave">Habitación</span><strong id="p-hab">Sin elegir</strong></div>
                         <div class="resumen-total"><span class="texto-suave">Total estimado</span><strong id="p-total">—</strong></div>
-                        <p class="fs-xs texto-tenue mt-2">Tarifa calculada noche por noche según la temporada. No se realiza ningún cobro en línea.</p>
+                        <div class="text-end fs-sm texto-suave" id="p-total-usd" data-tc="<?= \App\Servicios\TipoCambioServicio::actual()['valor'] ?>"></div>
+                        <p class="fs-xs texto-tenue mt-2">Tarifa calculada noche por noche según la temporada. No se realiza ningún cobro en línea. Huéspedes extranjeros pueden pagar en dólares al tipo de cambio oficial del día (Bs <?= e(number_format(\App\Servicios\TipoCambioServicio::actual()['valor'], 2, ',', '.')) ?> por dólar, Banco Central de Bolivia).</p>
                         <button class="btn btn-oro btn-lg w-100 mt-2" type="submit">Enviar solicitud</button>
                     </div>
                 </div>
@@ -76,6 +77,8 @@ foreach ($categorias as $c) {
         document.getElementById('p-noches').textContent = datos ? datos.noches : '—';
         document.getElementById('p-hab').textContent = c ? c.nombre : 'Sin elegir';
         document.getElementById('p-total').textContent = c ? HE.bs(c.total) : '—';
+        var usd = document.getElementById('p-total-usd');
+        usd.textContent = c ? '≈ $us ' + (c.total / parseFloat(usd.dataset.tc)).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
     }
     async function consultar() {
         if (!ingreso.value || !salida.value || salida.value <= ingreso.value) { caja.innerHTML = '<div class="aviso aviso-oro"><i class="bi bi-calendar-x"></i><div><strong>La salida debe ser posterior a la llegada.</strong></div></div>'; datos = null; resumen(); return; }

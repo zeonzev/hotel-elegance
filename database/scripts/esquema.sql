@@ -335,6 +335,9 @@ CREATE TABLE pago (
   concepto        ENUM('ANTICIPO','HOSPEDAJE','CONSUMO','PENALIDAD') NOT NULL DEFAULT 'HOSPEDAJE',
   monto           DECIMAL(10,2) NOT NULL,
   referencia      VARCHAR(80)   NULL,
+  moneda          CHAR(3)       NOT NULL DEFAULT 'BOB' COMMENT 'Moneda en que pagó el cliente: BOB o USD',
+  monto_moneda    DECIMAL(10,2) NULL COMMENT 'Monto en la moneda original (si pagó en USD)',
+  tipo_cambio     DECIMAL(8,4)  NULL COMMENT 'Bs por 1 USD usado en la conversión',
   fecha           DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   id_usuario      INT UNSIGNED  NULL,
   eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
@@ -345,7 +348,21 @@ CREATE TABLE pago (
   CONSTRAINT fk_pago_reserva FOREIGN KEY (id_reserva)     REFERENCES reserva (id_reserva) ON DELETE CASCADE,
   CONSTRAINT fk_pago_metodo  FOREIGN KEY (id_metodo_pago) REFERENCES metodo_pago (id_metodo_pago),
   CONSTRAINT fk_pago_usuario FOREIGN KEY (id_usuario)     REFERENCES usuario (id_usuario) ON DELETE SET NULL,
-  CONSTRAINT chk_pago_monto CHECK (monto > 0)
+  CONSTRAINT chk_pago_monto CHECK (monto > 0),
+  CONSTRAINT chk_pago_moneda CHECK (moneda IN ('BOB', 'USD'))
+) ENGINE=InnoDB;
+
+-- Tipo de cambio oficial del dólar (Banco Central de Bolivia), uno por día
+CREATE TABLE tipo_cambio (
+  id_tipo_cambio  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  fecha           DATE          NOT NULL,
+  moneda          CHAR(3)       NOT NULL DEFAULT 'USD',
+  valor           DECIMAL(8,4)  NOT NULL COMMENT 'Bolivianos por 1 unidad de la moneda',
+  fuente          VARCHAR(120)  NOT NULL,
+  consultado_en   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_tipo_cambio),
+  UNIQUE KEY uq_tipo_cambio_fecha (fecha, moneda),
+  CONSTRAINT chk_tipo_cambio_valor CHECK (valor > 0)
 ) ENGINE=InnoDB;
 
 -- Factura de la estadía (CU-16)
@@ -1017,7 +1034,8 @@ END$$
 
 CREATE PROCEDURE sp_registrar_pago(
   IN p_id_reserva INT UNSIGNED, IN p_id_metodo TINYINT UNSIGNED, IN p_concepto VARCHAR(20),
-  IN p_monto DECIMAL(10,2), IN p_referencia VARCHAR(80), IN p_id_usuario INT UNSIGNED)
+  IN p_monto DECIMAL(10,2), IN p_referencia VARCHAR(80), IN p_id_usuario INT UNSIGNED,
+  IN p_moneda CHAR(3), IN p_monto_moneda DECIMAL(10,2), IN p_tipo_cambio DECIMAL(8,4))
 BEGIN
   DECLARE v_estado VARCHAR(20);
   DECLARE v_saldo DECIMAL(12,2);
@@ -1049,8 +1067,17 @@ BEGIN
   IF v_requiere_ref = 1 AND (p_referencia IS NULL OR TRIM(p_referencia) = '') THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Este método de pago requiere el número de referencia.';
   END IF;
-  INSERT INTO pago (id_reserva, id_metodo_pago, concepto, monto, referencia, id_usuario)
-  VALUES (p_id_reserva, p_id_metodo, p_concepto, ROUND(p_monto, 2), NULLIF(TRIM(p_referencia), ''), p_id_usuario);
+  -- Pago en dólares: el monto en Bs debe ser el monto en USD por el tipo de cambio
+  IF COALESCE(p_moneda, 'BOB') NOT IN ('BOB', 'USD') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Moneda no válida: solo bolivianos (BOB) o dólares (USD).';
+  END IF;
+  IF p_moneda = 'USD' AND (p_tipo_cambio IS NULL OR p_tipo_cambio <= 0 OR p_monto_moneda IS NULL OR p_monto_moneda <= 0
+                           OR ABS(ROUND(p_monto_moneda * p_tipo_cambio, 2) - p_monto) > 0.01) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El monto en bolivianos no coincide con el monto en dólares por el tipo de cambio.';
+  END IF;
+  INSERT INTO pago (id_reserva, id_metodo_pago, concepto, monto, referencia, moneda, monto_moneda, tipo_cambio, id_usuario)
+  VALUES (p_id_reserva, p_id_metodo, p_concepto, ROUND(p_monto, 2), NULLIF(TRIM(p_referencia), ''),
+          COALESCE(p_moneda, 'BOB'), IF(p_moneda = 'USD', p_monto_moneda, NULL), IF(p_moneda = 'USD', p_tipo_cambio, NULL), p_id_usuario);
   SELECT LAST_INSERT_ID() AS id_pago;
 END$$
 
@@ -1239,7 +1266,12 @@ INSERT INTO configuracion (clave, valor, descripcion) VALUES
  ('tarifa_meta_ocupacion','70', 'Ocupación objetivo (%) para la tarifa sugerida'),
  ('tarifa_sensibilidad','0.80', 'Sensibilidad α del factor de ajuste de tarifa'),
  ('tarifa_factor_min', '0.85', 'Factor mínimo de ajuste'),
- ('tarifa_factor_max', '1.40', 'Factor máximo de ajuste');
+ ('tarifa_factor_max', '1.40', 'Factor máximo de ajuste'),
+ ('tc_modo',           'automatico', 'Tipo de cambio: automatico (Banco Central de Bolivia) o manual'),
+ ('tc_manual',         '11.90', 'Tipo de cambio manual (Bs por 1 USD); también se usa si no hay internet');
+
+-- Dato inicial del tipo de cambio por si el equipo no tiene internet (el sistema consulta el BCB cada día)
+INSERT INTO tipo_cambio (fecha, moneda, valor, fuente) VALUES (CURDATE() - INTERVAL 1 DAY, 'USD', 11.9000, 'Banco Central de Bolivia (dato inicial de la instalación)');
 
 INSERT INTO configuracion_sobreventa (umbral_ocupacion, costo_reubicacion, max_reservas_extra, meses_historial, incluir_cancelaciones, vigente)
 VALUES (90.00, 650.00, 3, 12, 0, 1);
