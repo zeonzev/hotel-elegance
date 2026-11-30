@@ -133,6 +133,16 @@ DB_CLAVE=su_contraseña
 
 En la pantalla de acceso hay botones para completar estas credenciales con un clic.
 Tras **5 intentos fallidos** la cuenta queda **BLOQUEADA** y solo el administrador puede desbloquearla (*Usuarios y roles*).
+La excepción es el único administrador activo: no se bloquea, para que el sistema nunca se quede sin administrador (el intento queda en la bitácora).
+
+**Clientes (portal «Mi cuenta» del sitio web)** · se ingresa desde el ícono de persona del menú del sitio o en `/cuenta/ingresar`:
+
+| Cliente | Correo | Contraseña | Qué tiene |
+|---|---|---|---|
+| Gonzalo Terrazas Poma (boliviano) | `gonzalo.terrazas19@gmail.com` | `Cliente123*` | Historial largo de estadías, reservas próximas, pagos y facturas |
+| Beatriz Souza (brasileña) | `beatrizsouza@gmail.com` | `Cliente123*` | Huésped extranjera con reservas pendientes y confirmadas |
+
+También se puede crear una cuenta nueva desde *Crear mi cuenta*.
 
 ---
 
@@ -158,12 +168,21 @@ Tras **5 intentos fallidos** la cuenta queda **BLOQUEADA** y solo el administrad
 | **Cobros pendientes**: saldo de cada reserva, alojados con saldo y llegadas sin anticipo, con exportación CSV | Reservas → Cobros pendientes (`/panel/cobros`) |
 | **Procedencia de huéspedes** por país y ciudad: nacionales frente a extranjeros, estancia promedio e ingreso por origen | Inteligencia → Reportes → Procedencia |
 | **Pagos y facturas**: lista de pagos con totales por método, factura con NIT/CI y razón social en el check-out, impresión y anulación | Reservas → Pagos (`/panel/pagos`) y Facturas (`/panel/facturas`) |
-| **Eliminaciones** con confirmación y registro en la bitácora: huéspedes sin reservas, pagos por error, personal, cuentas sin uso, solicitudes y mensajes | Ficha del huésped, detalle de la reserva, Personal, Usuarios y Solicitudes web |
+| **Eliminaciones** con confirmación y registro en la bitácora: huéspedes sin reservas, pagos por error, personal, cuentas, habitaciones, categorías, temporadas, solicitudes y mensajes (todas con borrado lógico) | Ficha del huésped, detalle de la reserva, Personal, Usuarios y Solicitudes web |
 | **Tablero de limpieza**: habitaciones por limpiar (primero las que reciben huéspedes hoy), salidas del día y habitaciones listas | Operación → Limpieza (`/panel/limpieza`) |
 | **Lista de espera**: huéspedes que esperan fechas sin disponibilidad; una cancelación los marca «Avisar» y se reserva con un clic | Reservas → Lista de espera (`/panel/lista-espera`) |
 | **Pronóstico de ocupación** de 14, 30 o 60 noches por el método de pickup (reservas en libros + lo que llegó el año anterior con la misma anticipación) | Inteligencia → Pronóstico (`/panel/pronostico`) |
 | **Respaldo de la base de datos**: descarga un `.sql` con tablas, datos, vistas, funciones, procedimientos y disparadores | Administración → Base de datos → «Descargar respaldo» |
 | **Base de datos**: procedimientos almacenados, funciones, disparadores y vistas con su código, dónde se usan, su actividad y la normalización | Administración → Base de datos (`/panel/base-datos`) |
+
+**Sugerencias del docente (revisión de noviembre 2026):**
+
+| Sugerencia | Qué se hizo | Dónde está |
+|---|---|---|
+| **Cuenta del cliente** | Registro, ingreso y «Mi cuenta» en el sitio web: reservas próximas e historial, detalle de cada reserva con habitaciones, consumos y pagos, todas sus transacciones, facturas para imprimir, solicitudes web (se pueden cancelar si aún no se atendieron) y cambio de datos y contraseña. Si el cliente ya se hospedó, la cuenta se une a su historial solo si el documento **y** el correo coinciden con los de recepción. 5 intentos fallidos bloquean la cuenta 15 minutos | Sitio web → «Mi cuenta» (`/cuenta`). En el panel, la ficha del huésped muestra si tiene cuenta |
+| **Tipo de cambio Bs/USD** | El sistema consulta una vez al día la «Última cotización» oficial del **Banco Central de Bolivia** (bcb.gob.bo) y la guarda en la tabla `tipo_cambio`; si la página no responde usa un servicio JSON con las mismas tasas del BCB, y sin internet el último valor guardado o el valor manual. Los precios del sitio y del portal se muestran también en dólares y en *Registrar pago* se puede cobrar en dólares: se guarda el monto en USD, el tipo de cambio usado y el equivalente en Bs | Administración → Configuración (valor, fuente, historial y «Consultar ahora») · detalle de la reserva → Registrar pago |
+| **Validación de los datos** | Nacionalidad y ciudad en **listas desplegables** (se acabó «boliviano / boliviana / bolivia»); teléfono con **código de país** y cantidad de dígitos según el país (Bolivia: 8 dígitos que empiezan con 2, 3, 4, 6 o 7; un número de 3 dígitos ya no pasa) y se guarda siempre como `+591 71523480`; CI de 5 a 10 dígitos con complemento opcional (`4785123-1A`), pasaporte y DNI de 6 a 12 caracteres; nombres solo con letras; fecha de nacimiento entre 16 y 110 años; «Otra ciudad» se guarda con mayúscula inicial y sin duplicarse | Huéspedes, Nueva reserva (registro rápido), Personal, Mi perfil, sitio web (Reservar, Contacto y Mi cuenta) |
+| **Borrado lógico y protección de cuentas** | Ningún «Eliminar» borra filas: se marca `eliminado = 1` (procedimiento `sp_borrado_logico`) y el registro se puede restaurar desde la **Papelera**. Los disparadores `trg_*_sin_borrado` rechazan cualquier `DELETE`, incluso desde phpMyAdmin. Nadie puede eliminar, deshabilitar, bloquear ni cambiar el rol de **su propia cuenta**, y el disparador `trg_usuario_ultimo_admin` impide que el sistema se quede sin un administrador activo | Administración → Papelera (`/panel/papelera`) · Usuarios y roles (su cuenta aparece «Protegida») |
 
 **Extras:** dashboard ejecutivo (ocupación, ADR, RevPAR, canales, alertas), sitio público conectado a la misma base (las solicitudes llegan a recepción),
 instalador web, búsqueda global (Ctrl + K), bitácora de auditoría, notificaciones, modo claro/oscuro y diseño responsive.
@@ -238,7 +257,8 @@ encabezados de seguridad, campo trampa anti-bots en el sitio público y páginas
 
 ## Modelo de datos
 
-34 tablas normalizadas hasta la **tercera forma normal**, 8 vistas, 4 funciones, 7 procedimientos almacenados y 13 disparadores.
+36 tablas normalizadas hasta la **tercera forma normal**, 8 vistas, 4 funciones, 8 procedimientos almacenados y 25 disparadores.
+Las tablas que el usuario puede «eliminar» tienen las columnas `eliminado` y `fecha_eliminacion` (borrado lógico).
 
 ```mermaid
 erDiagram
@@ -250,6 +270,8 @@ erDiagram
     PAIS ||--o{ HUESPED : nacionalidad
     CIUDAD ||--o{ HUESPED : procedencia
     HUESPED ||--o{ RESERVA : realiza
+    HUESPED ||--o| CUENTA_CLIENTE : "cuenta en línea"
+    CUENTA_CLIENTE ||--o{ SOLICITUD_RESERVA : envia
     CANAL_RESERVA ||--o{ RESERVA : origina
     RESERVA ||--|{ DETALLE_RESERVA : contiene
     CATEGORIA_HABITACION ||--o{ HABITACION : agrupa
@@ -275,7 +297,7 @@ erDiagram
     USUARIO ||--o{ BITACORA : audita
 ```
 
-Otras tablas: `tasa_historica`, `configuracion_sobreventa`, `mensaje_contacto`, `configuracion`.
+Otras tablas: `tasa_historica`, `configuracion_sobreventa`, `mensaje_contacto`, `configuracion`, `tipo_cambio`.
 
 ### Normalización
 
@@ -296,10 +318,10 @@ Todos se usan desde el sistema (el backend los llama con `CALL` mediante `BaseDa
 
 | Tipo | Objetos | Dónde se usan |
 |---|---|---|
-| Procedimientos | `sp_registrar_pago`, `sp_emitir_factura`, `sp_anular_factura`, `sp_eliminar_pago`, `sp_eliminar_huesped`, `sp_cambiar_estado_habitacion`, `sp_calcular_tasa_mensual` | Pagos, check-out, facturas, eliminaciones, estado de habitaciones (CU-10) y tasas de sobreventa (CU-17) |
+| Procedimientos | `sp_registrar_pago` (en Bs o USD), `sp_emitir_factura`, `sp_anular_factura`, `sp_eliminar_pago`, `sp_eliminar_huesped`, `sp_borrado_logico`, `sp_cambiar_estado_habitacion`, `sp_calcular_tasa_mensual` | Pagos, check-out, facturas, borrado lógico y Papelera, estado de habitaciones (CU-10) y tasas de sobreventa (CU-17) |
 | Funciones | `fn_monto_reserva`, `fn_consumos_reserva`, `fn_pagado_reserva`, `fn_total_factura` | Montos, saldos y totales en todas las pantallas |
 | Vistas | `vw_huesped`, `vw_reserva`, `vw_solicitud_reserva`, `vw_factura`, `vw_tasa_historica`, `vw_historial_huesped` (CU-07), `vw_ingresos_mensuales` (CU-23), `vw_reporte_cancelaciones` (CU-24) | Listados, reportes e historial |
-| Disparadores | 3 anti-traslape, `trg_cancelacion_reserva` (CU-14), `trg_cancelacion_lista_espera`, `trg_habitacion_historial`, `trg_pago_bitacora`, `trg_pago_validar_eliminacion`, `trg_pago_eliminado_bitacora`, `trg_huesped_eliminado_bitacora`, `trg_factura_no_eliminar`, `trg_factura_proteger`, `trg_factura_anulada_bitacora` | Doble reserva, historial de habitaciones, auditoría en la bitácora y protección de facturas |
+| Disparadores | 3 anti-traslape, `trg_cancelacion_reserva` (CU-14), `trg_cancelacion_lista_espera`, `trg_habitacion_historial`, `trg_pago_bitacora`, `trg_pago_validar_eliminacion`, `trg_pago_eliminado_bitacora`, `trg_huesped_eliminado_bitacora`, `trg_factura_no_eliminar`, `trg_factura_proteger`, `trg_factura_anulada_bitacora`, `trg_usuario_ultimo_admin` y 11 `trg_*_sin_borrado` | Doble reserva, historial de habitaciones, auditoría en la bitácora, protección de facturas, borrado lógico y nunca quedarse sin administrador |
 
 **Datos de prueba:** 24 habitaciones en 4 pisos (Simple, Doble, Matrimonial y Suite), 8 empleados, 320 huéspedes con nombres
 y procedencias realistas (Bolivia, Perú, Argentina, Chile, Europa...) y unas 2 650 reservas en los últimos 12 meses y los
@@ -409,7 +431,7 @@ reserva se calcula noche por noche. Una sugerencia puede **aplicarse** con un cl
 
 ## Pruebas
 
-**Pruebas automatizadas** (62 casos: modelo binomial, tarifa sugerida, Cadenas de Markov y criterios de decisión, validación, doble reserva, normalización, procedimientos almacenados, disparadores, pagos, facturas, eliminaciones, lista de espera, pronóstico, respaldo,
+**Pruebas automatizadas** (79 casos: modelo binomial, tarifa sugerida, Cadenas de Markov y criterios de decisión, validación de teléfonos, documentos, nacionalidad y ciudad, doble reserva, normalización, procedimientos almacenados, disparadores, pagos en Bs y USD, tipo de cambio del BCB, facturas, borrado lógico y Papelera, protección del último administrador y de la cuenta propia, portal del cliente, lista de espera, pronóstico, respaldo,
 disparadores, cancelación, prioridad de tarifas, tasas CU-17, inicio de sesión y bloqueo, permisos por rol). Se ejecutan dentro de una
 transacción que se revierte, así que no modifican los datos:
 
@@ -523,6 +545,8 @@ Los archivos de pruebas también fueron subidos al repositorio de GitHub para qu
 | **Página en blanco o error 500** | Revise `storage/logs/errores.log`. Para ver el detalle, cree `.env` con `APP_DEBUG=true`. |
 | **La importación falla en phpMyAdmin** | Importe sin seleccionar una base (el script crea `hotel_elegance`), use el instalador web o la opción por consola. |
 | **No aparecen llegadas "de hoy"** | Los datos son relativos a la fecha de importación; vuelva a importar el SQL (o reinstale desde `/instalar`) para regenerarlos. |
+| **El tipo de cambio no se actualiza** | El equipo no tiene internet o el BCB no respondió: el sistema sigue con el último valor guardado (o el manual) y vuelve a intentar a los 30 minutos. En *Configuración* se puede elegir el modo manual o pulsar «Consultar ahora». |
+| **MySQL se detiene apenas inicia (`Incorrect file format 'db'` en el log)** | Una tabla interna de MariaDB se dañó (le pasa a XAMPP tras un apagado brusco). Con MySQL detenido, haga una copia de `C:\xampp\mysql\data\mysql`, abra una consola en `C:\xampp\mysql\data` y ejecute `..\bin\aria_chk.exe -r mysql\db` (si sigue fallando, copie antes `C:\xampp\mysql\backup\mysql\db.MAI` sobre el dañado). |
 | **`vendor\bin\phpunit` no existe** | Falta instalar las dependencias: ejecute `composer install` en la carpeta del proyecto. Si Composer pide la extensión zip, actívela en `C:\xampp\php\php.ini` (`extension=zip`). |
 
 ---
