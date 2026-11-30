@@ -38,7 +38,7 @@ $permisosRol = array_keys(array_filter(\App\Core\Autenticacion::permisos(), fn (
                 <div class="tarjeta-cuerpo row g-3">
                     <div class="col-md-6"><label class="form-label">Nombres</label><input class="form-control" value="<?= e($u['nombres'] . ' ' . $u['apellidos']) ?>" disabled></div>
                     <div class="col-md-6"><label class="form-label">Cargo</label><input class="form-control" value="<?= e($u['cargo']) ?>" disabled></div>
-                    <div class="col-md-6"><label class="form-label" for="telefono">Teléfono</label><input class="form-control<?= clase_error('telefono') ?>" id="telefono" name="telefono" value="<?= e(anterior('telefono', $u['telefono'])) ?>"><?= mensaje_error('telefono') ?></div>
+                    <div class="col-md-6"><?= $this->parcial('parciales/campo-telefono', ['valor' => $u['telefono']]) ?></div>
                     <div class="col-md-6"><label class="form-label" for="correo">Correo</label><input type="email" class="form-control<?= clase_error('correo') ?>" id="correo" name="correo" value="<?= e(anterior('correo', $u['correo'])) ?>"><?= mensaje_error('correo') ?></div>
                 </div>
                 <div class="tarjeta-pie text-end"><button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i> Guardar</button></div>

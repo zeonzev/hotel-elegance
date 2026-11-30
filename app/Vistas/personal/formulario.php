@@ -21,7 +21,7 @@ echo $this->parcial('parciales/encabezado', [
                         <div class="row g-3">
                             <div class="col-md-4">
                                 <label class="form-label" for="ci">CI *</label>
-                                <input class="form-control<?= clase_error('ci') ?>" id="ci" name="ci" value="<?= e($v('ci')) ?>" required maxlength="20" pattern="[A-Za-z0-9\-]{4,20}" placeholder="6034871">
+                                <input class="form-control<?= clase_error('ci') ?>" id="ci" name="ci" value="<?= e($v('ci')) ?>" required maxlength="13" pattern="\d{5,10}(-[0-9A-Za-z]{1,2})?" placeholder="6034871 o 6034871-1A">
                                 <?= mensaje_error('ci') ?><div class="invalid-feedback">Ingrese un CI válido.</div>
                             </div>
                             <div class="col-md-4">
@@ -46,9 +46,7 @@ echo $this->parcial('parciales/encabezado', [
                         <p>Medios para comunicarse con el empleado.</p>
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label" for="telefono">Teléfono <span class="opcional">(opcional)</span></label>
-                                <div class="con-icono"><i class="bi bi-telephone"></i><input class="form-control<?= clase_error('telefono') ?>" id="telefono" name="telefono" value="<?= e($v('telefono')) ?>" maxlength="25" placeholder="+591 7xxxxxxx"></div>
-                                <?= mensaje_error('telefono') ?>
+                                <?= $this->parcial('parciales/campo-telefono', ['valor' => $empleado['telefono'] ?? '']) ?>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" for="correo">Correo <span class="opcional">(opcional)</span></label>

@@ -86,7 +86,7 @@ final class PersonalController extends Controlador
     private function datosValidados(int $excluir): array
     {
         $d = $this->validar([
-            'ci'                 => 'requerido|documento',
+            'ci'                 => 'requerido|ci',
             'nombres'            => 'requerido|nombre|max:80',
             'apellidos'          => 'requerido|nombre|max:80',
             'id_cargo'           => 'requerido|entero',
@@ -114,6 +114,7 @@ final class PersonalController extends Controlador
             throw new ExcepcionValidacion($errores);
         }
         $d['correo'] = $d['correo'] ? mb_strtolower((string) $d['correo']) : null;
+        $d['ci'] = strtoupper((string) $d['ci']);
         $d['id_cargo'] = (int) $d['id_cargo'];
         return $d;
     }

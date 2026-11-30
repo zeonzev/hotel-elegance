@@ -16,8 +16,11 @@ final class HuespedRepositorio
         'nro_documento'      => 'requerido|documento',
         'nombres'            => 'requerido|nombre|max:80',
         'apellidos'          => 'requerido|nombre|max:80',
-        'nacionalidad'       => 'requerido|max:60',
-        'ciudad_procedencia' => 'requerido|max:80',
+        'id_pais'            => 'opcional|entero',
+        'id_ciudad'          => 'opcional|max:10',
+        'ciudad_otra'        => 'opcional|max:80',
+        'nacionalidad'       => 'opcional|max:60',
+        'ciudad_procedencia' => 'opcional|max:80',
         'telefono'           => 'opcional|telefono',
         'correo'             => 'opcional|correo|max:120',
         'fecha_nacimiento'   => 'opcional|fecha',
@@ -114,8 +117,14 @@ final class HuespedRepositorio
         if (!BaseDatos::valor('SELECT 1 FROM tipo_documento WHERE id_tipo_documento = ?', [$d['id_tipo_documento']])) {
             throw ExcepcionValidacion::campo('id_tipo_documento', 'Seleccione el tipo de documento.');
         }
+        if ($error = Validador::documentoPorTipo($d['id_tipo_documento'], $d['nro_documento'])) {
+            throw ExcepcionValidacion::campo('nro_documento', $error);
+        }
         if ($d['fecha_nacimiento'] && $d['fecha_nacimiento'] > date('Y-m-d', strtotime('-16 years'))) {
             throw ExcepcionValidacion::campo('fecha_nacimiento', 'El titular de la reserva debe ser mayor de 16 años.');
+        }
+        if ($d['fecha_nacimiento'] && $d['fecha_nacimiento'] < date('Y-m-d', strtotime('-110 years'))) {
+            throw ExcepcionValidacion::campo('fecha_nacimiento', 'Revise la fecha de nacimiento: no puede tener más de 110 años.');
         }
         $existente = self::porDocumento($d['id_tipo_documento'], $d['nro_documento']);
         if ($existente && (int) $existente['id_huesped'] !== $excluir) {

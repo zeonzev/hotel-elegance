@@ -91,6 +91,9 @@ CREATE TABLE pais (
   id_pais     SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
   nombre      VARCHAR(60) NOT NULL,
   gentilicio  VARCHAR(60) NOT NULL COMMENT 'Nacionalidad: Boliviana, Peruana...',
+  prefijo_telefono VARCHAR(5) NOT NULL COMMENT 'Código de país: +591',
+  digitos_min TINYINT UNSIGNED NOT NULL COMMENT 'Dígitos del número sin el código',
+  digitos_max TINYINT UNSIGNED NOT NULL,
   PRIMARY KEY (id_pais),
   UNIQUE KEY uq_pais_nombre (nombre),
   UNIQUE KEY uq_pais_gentilicio (gentilicio)
@@ -1169,14 +1172,24 @@ INSERT INTO tipo_documento (id_tipo_documento, nombre, sigla) VALUES
  (1, 'Cédula de Identidad', 'CI'), (2, 'Pasaporte', 'PAS'), (3, 'DNI extranjero', 'DNI');
 
 -- Bolivia debe ser el país 1 (las vistas lo usan para mostrar «ciudad» sin el país)
-INSERT INTO pais (id_pais, nombre, gentilicio) VALUES
- (1, 'Bolivia', 'Boliviana'), (2, 'Perú', 'Peruana'), (3, 'Argentina', 'Argentina'), (4, 'Chile', 'Chilena'),
- (5, 'Brasil', 'Brasileña'), (6, 'España', 'Española'), (7, 'Francia', 'Francesa'), (8, 'Alemania', 'Alemana'),
- (9, 'Estados Unidos', 'Estadounidense'), (10, 'Colombia', 'Colombiana'), (11, 'México', 'Mexicana'),
- (12, 'Ecuador', 'Ecuatoriana'), (13, 'Paraguay', 'Paraguaya'), (14, 'Uruguay', 'Uruguaya'), (15, 'Venezuela', 'Venezolana'),
- (16, 'Italia', 'Italiana'), (17, 'Reino Unido', 'Británica'), (18, 'Países Bajos', 'Neerlandesa'), (19, 'Suiza', 'Suiza'),
- (20, 'Canadá', 'Canadiense'), (21, 'China', 'China'), (22, 'Japón', 'Japonesa'), (23, 'Corea del Sur', 'Surcoreana'),
- (24, 'Israel', 'Israelí'), (25, 'Australia', 'Australiana');
+-- Código telefónico y cantidad de dígitos válidos del número (sin el código) para validar teléfonos
+INSERT INTO pais (id_pais, nombre, gentilicio, prefijo_telefono, digitos_min, digitos_max) VALUES
+ (1, 'Bolivia', 'Boliviana', '+591', 8, 8), (2, 'Perú', 'Peruana', '+51', 8, 9), (3, 'Argentina', 'Argentina', '+54', 10, 11),
+ (4, 'Chile', 'Chilena', '+56', 9, 9), (5, 'Brasil', 'Brasileña', '+55', 10, 11), (6, 'España', 'Española', '+34', 9, 9),
+ (7, 'Francia', 'Francesa', '+33', 9, 9), (8, 'Alemania', 'Alemana', '+49', 7, 12), (9, 'Estados Unidos', 'Estadounidense', '+1', 10, 10),
+ (10, 'Colombia', 'Colombiana', '+57', 10, 10), (11, 'México', 'Mexicana', '+52', 10, 10), (12, 'Ecuador', 'Ecuatoriana', '+593', 8, 9),
+ (13, 'Paraguay', 'Paraguaya', '+595', 7, 9), (14, 'Uruguay', 'Uruguaya', '+598', 8, 8), (15, 'Venezuela', 'Venezolana', '+58', 10, 10),
+ (16, 'Italia', 'Italiana', '+39', 9, 11), (17, 'Reino Unido', 'Británica', '+44', 10, 10), (18, 'Países Bajos', 'Neerlandesa', '+31', 9, 9),
+ (19, 'Suiza', 'Suiza', '+41', 9, 9), (20, 'Canadá', 'Canadiense', '+1', 10, 10), (21, 'China', 'China', '+86', 10, 11),
+ (22, 'Japón', 'Japonesa', '+81', 9, 10), (23, 'Corea del Sur', 'Surcoreana', '+82', 9, 10), (24, 'Israel', 'Israelí', '+972', 8, 9),
+ (25, 'Australia', 'Australiana', '+61', 9, 9), (26, 'Portugal', 'Portuguesa', '+351', 9, 9), (27, 'Panamá', 'Panameña', '+507', 7, 8),
+ (28, 'Costa Rica', 'Costarricense', '+506', 8, 8), (29, 'Cuba', 'Cubana', '+53', 8, 8), (30, 'República Dominicana', 'Dominicana', '+1', 10, 10),
+ (31, 'Guatemala', 'Guatemalteca', '+502', 8, 8), (32, 'Honduras', 'Hondureña', '+504', 8, 8), (33, 'El Salvador', 'Salvadoreña', '+503', 8, 8),
+ (34, 'Nicaragua', 'Nicaragüense', '+505', 8, 8), (35, 'Bélgica', 'Belga', '+32', 8, 9), (36, 'Austria', 'Austriaca', '+43', 7, 13),
+ (37, 'Suecia', 'Sueca', '+46', 7, 10), (38, 'Noruega', 'Noruega', '+47', 8, 8), (39, 'Dinamarca', 'Danesa', '+45', 8, 8),
+ (40, 'Irlanda', 'Irlandesa', '+353', 7, 9), (41, 'Polonia', 'Polaca', '+48', 9, 9), (42, 'Rusia', 'Rusa', '+7', 10, 10),
+ (43, 'India', 'India', '+91', 10, 10), (44, 'Turquía', 'Turca', '+90', 10, 10), (45, 'Nueva Zelanda', 'Neozelandesa', '+64', 8, 10),
+ (46, 'Sudáfrica', 'Sudafricana', '+27', 9, 9), (47, 'Grecia', 'Griega', '+30', 10, 10), (48, 'Finlandia', 'Finlandesa', '+358', 6, 10);
 
 INSERT INTO canal_reserva (id_canal, nombre, icono) VALUES
  (1, 'Presencial', 'bi-person-badge'), (2, 'Teléfono', 'bi-telephone'), (3, 'WhatsApp', 'bi-whatsapp'),

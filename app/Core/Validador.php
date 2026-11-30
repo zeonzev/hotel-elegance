@@ -47,6 +47,19 @@ final class Validador
                 if ($nombre === 'opcional' || $vacio) {
                     continue;
                 }
+                // El teléfono se valida con el país elegido en «<campo>_pais» y se guarda normalizado
+                if ($nombre === 'telefono') {
+                    [$ok, $resultado] = Telefono::validar((string) $valor, $datos[$campo . '_pais'] ?? null);
+                    if (!$ok) {
+                        $errores[$campo] = $resultado;
+                        break;
+                    }
+                    $valor = $resultado;
+                    continue;
+                }
+                if ($nombre === 'nombre' && is_string($valor)) {
+                    $valor = preg_replace('/\s+/u', ' ', $valor);
+                }
                 $mensaje = self::aplicar($nombre, $parametro, $valor, $datos, $etiqueta);
                 if ($mensaje !== null) {
                     $errores[$campo] = $mensaje;
@@ -98,12 +111,15 @@ final class Validador
                 return in_array($texto, explode(',', (string) $p), true) ? null : "El valor de $etiqueta no es válido.";
             case 'regex':
                 return preg_match((string) $p, $texto) ? null : "El formato de $etiqueta no es válido.";
-            case 'telefono':
-                return preg_match('/^\+?[0-9\s\-()]{6,20}$/', $texto) ? null : 'Ingrese un teléfono válido (sólo números, espacios y +).';
             case 'documento':
                 return preg_match('/^[A-Za-z0-9\-]{4,20}$/', $texto) ? null : 'El documento sólo admite letras, números y guiones (4 a 20 caracteres).';
+            case 'ci':
+                return self::documentoPorTipo(self::DOC_CI, $texto);
             case 'nombre':
-                return preg_match("/^[\p{L}\s'.\-]{2,80}$/u", $texto) ? null : "El campo $etiqueta sólo admite letras y espacios.";
+                if (!preg_match("/^[\p{L}\s'.\-]{2,80}$/u", $texto)) {
+                    return "El campo $etiqueta sólo admite letras y espacios.";
+                }
+                return preg_match_all('/\p{L}/u', $texto) >= 2 ? null : "El campo $etiqueta debe tener al menos 2 letras.";
             case 'confirmado':
                 return ($datos[$p ?? ''] ?? null) === $valor ? null : 'La confirmación de la contraseña no coincide.';
             case 'contrasena':
@@ -112,6 +128,25 @@ final class Validador
                 return preg_match('/^#[0-9A-Fa-f]{6}$/', $texto) ? null : 'Seleccione un color válido.';
         }
         return null;
+    }
+
+    public const DOC_CI = 1;
+    public const DOC_PASAPORTE = 2;
+    public const DOC_DNI = 3;
+
+    // Formato del documento según su tipo (tabla tipo_documento)
+    public static function documentoPorTipo(int $tipo, string $numero): ?string
+    {
+        $numero = strtoupper(trim($numero));
+        return match ($tipo) {
+            self::DOC_CI => preg_match('/^\d{5,10}(-[0-9A-Z]{1,2})?$/', $numero) ? null
+                : 'El CI debe tener de 5 a 10 dígitos y, si tiene complemento, va con guion (ej.: 4785123-1A).',
+            self::DOC_PASAPORTE => preg_match('/^(?=.*\d)[A-Z0-9]{6,12}$/', $numero) ? null
+                : 'El pasaporte debe tener de 6 a 12 letras y números (sin espacios ni guiones).',
+            self::DOC_DNI => preg_match('/^(?=.*\d)[A-Z0-9]{6,12}$/', $numero) ? null
+                : 'El DNI debe tener de 6 a 12 letras y números (sin espacios ni guiones).',
+            default => 'Seleccione el tipo de documento.',
+        };
     }
 
     public static function contrasenaSegura(string $clave): ?string

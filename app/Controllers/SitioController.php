@@ -67,8 +67,8 @@ final class SitioController extends Controlador
             'fecha_ingreso' => 'requerido|fecha', 'fecha_salida' => 'requerido|fecha|despues:fecha_ingreso',
             'cantidad_personas' => 'requerido|entero|minimo:1|maximo:8', 'id_categoria' => 'requerido|entero',
             'nombres' => 'requerido|nombre|max:80', 'apellidos' => 'requerido|nombre|max:80',
-            'id_tipo_documento' => 'requerido|entero', 'nro_documento' => 'requerido|documento',
-            'nacionalidad' => 'requerido|max:60', 'ciudad_procedencia' => 'requerido|max:80',
+            'id_tipo_documento' => 'requerido|entero|en:1,2,3', 'nro_documento' => 'requerido|documento',
+            'id_pais' => 'requerido|entero', 'id_ciudad' => 'requerido|max:10', 'ciudad_otra' => 'opcional|max:80',
             'correo' => 'requerido|correo|max:120', 'telefono' => 'requerido|telefono', 'mensaje' => 'opcional|max:600',
         ], ['id_categoria' => 'habitación']);
         if ($d['fecha_ingreso'] < date('Y-m-d')) {
@@ -86,7 +86,10 @@ final class SitioController extends Controlador
         if ((int) $d['cantidad_personas'] > $disponible['capacidad'] * $disponible['libres']) {
             throw ExcepcionValidacion::campo('cantidad_personas', 'La cantidad de personas supera la capacidad disponible de esa categoría.');
         }
-        $ubicacion = UbicacionRepositorio::resolver(['nacionalidad' => $d['nacionalidad'], 'ciudad_procedencia' => $d['ciudad_procedencia']]);
+        if ($error = Validador::documentoPorTipo((int) $d['id_tipo_documento'], (string) $d['nro_documento'])) {
+            throw ExcepcionValidacion::campo('nro_documento', $error);
+        }
+        $ubicacion = UbicacionRepositorio::resolver(['id_pais' => $d['id_pais'], 'id_ciudad' => $d['id_ciudad'], 'ciudad_otra' => $d['ciudad_otra']]);
         $id = BaseDatos::insertar('solicitud_reserva', [
             'nombres' => $d['nombres'], 'apellidos' => $d['apellidos'], 'id_tipo_documento' => (int) $d['id_tipo_documento'],
             'nro_documento' => strtoupper((string) $d['nro_documento']),

@@ -470,6 +470,56 @@ prueba('Eliminar pago: se permite en una reserva activa y el disparador lo bloqu
     lanza(fn () => BaseDatos::consulta('DELETE FROM pago WHERE id_pago = ?', [$idFinalizada]), PDOException::class);
 });
 
+// --- Validaciones de los campos (teléfono, documento, nacionalidad, ciudad) ---
+prueba('Teléfono: se valida la cantidad de dígitos según el país y se guarda normalizado', function () {
+    $t = fn (string $n, ?int $pais = null) => \App\Core\Telefono::validar($n, $pais);
+    afirmar($t('123')[0] === false, 'Un teléfono de 3 dígitos no debe pasar');
+    afirmar($t('7152348', 1)[0] === false && $t('715234801', 1)[0] === false);
+    afirmar($t('91523480', 1)[0] === false, 'En Bolivia no empieza con 9');
+    afirmar($t('77777777', 1)[0] === false, 'Un solo dígito repetido no es válido');
+    afirmar($t('715-234-80', 1) === [true, '+591 71523480']);
+    afirmar($t('+591 2 222 1845') === [true, '+591 22221845']);
+    afirmar($t('987654321', 2) === [true, '+51 987654321']);
+    afirmar($t('+1 305 555 0199', 1) === [true, '+1 3055550199'], 'El código escrito manda sobre el desplegable');
+    afirmar($t('71a23480', 1)[0] === false);
+    afirmar(\App\Core\Telefono::separar('+51 987654321') === [2, '987654321']);
+    $e = lanza(fn () => Validador::validar(['telefono' => '123', 'telefono_pais' => '1'], ['telefono' => 'opcional|telefono']));
+    afirmar(str_contains($e->errores()['telefono'], '8 dígitos'));
+});
+prueba('Todos los teléfonos y documentos de los datos de prueba cumplen las reglas nuevas', function () {
+    foreach (BaseDatos::filas('SELECT telefono, id_pais FROM huesped WHERE telefono IS NOT NULL UNION ALL SELECT telefono, 1 FROM empleado WHERE telefono IS NOT NULL') as $f) {
+        [$ok, $r] = \App\Core\Telefono::validar($f['telefono'], $f['id_pais']);
+        afirmar($ok && $r === $f['telefono'], "Teléfono no válido en los datos: {$f['telefono']}");
+    }
+    foreach (BaseDatos::filas('SELECT id_tipo_documento, nro_documento FROM huesped') as $f) {
+        afirmar(Validador::documentoPorTipo((int) $f['id_tipo_documento'], $f['nro_documento']) === null, "Documento no válido: {$f['nro_documento']}");
+    }
+});
+prueba('Documento según su tipo: CI con complemento, pasaporte y DNI', function () {
+    afirmar(Validador::documentoPorTipo(1, '4785123') === null && Validador::documentoPorTipo(1, '4785123-1a') === null);
+    afirmar(Validador::documentoPorTipo(1, '123') !== null && Validador::documentoPorTipo(1, 'ABC1234') !== null);
+    afirmar(Validador::documentoPorTipo(2, 'PE1234567') === null && Validador::documentoPorTipo(2, 'ABCDEFG') !== null);
+    afirmar(Validador::documentoPorTipo(3, '12') !== null);
+});
+prueba('Nacionalidad y ciudad: se eligen de la lista; «Otra ciudad» se normaliza y no se duplica', function () {
+    $d = \App\Repositorios\UbicacionRepositorio::resolver(['id_pais' => 2, 'id_ciudad' => 'otra', 'ciudad_otra' => '  tacna  ']);
+    afirmar($d['id_pais'] === 2 && BaseDatos::valor('SELECT nombre FROM ciudad WHERE id_ciudad = ?', [$d['id_ciudad']]) === 'Tacna');
+    $otra = \App\Repositorios\UbicacionRepositorio::resolver(['id_pais' => 2, 'id_ciudad' => 'otra', 'ciudad_otra' => 'TACNA']);
+    afirmar($otra['id_ciudad'] === $d['id_ciudad'], 'La misma ciudad escrita distinto no se duplica');
+    lanza(fn () => \App\Repositorios\UbicacionRepositorio::resolver(['id_pais' => 999, 'id_ciudad' => '1']));
+    lanza(fn () => \App\Repositorios\UbicacionRepositorio::resolver(['id_pais' => 1, 'id_ciudad' => 'otra', 'ciudad_otra' => 'L4 P4z']));
+    lanza(fn () => \App\Repositorios\UbicacionRepositorio::resolver(['id_pais' => 1, 'id_ciudad' => '']));
+    afirmar(\App\Repositorios\UbicacionRepositorio::normalizarCiudad('santa cruz de la sierra') === 'Santa Cruz de la Sierra');
+});
+prueba('Huésped: rechaza CI con letras, nombres sin letras y fechas de nacimiento imposibles', function () {
+    $base = ['id_tipo_documento' => 1, 'nro_documento' => '99300001', 'nombres' => 'Ana', 'apellidos' => 'Rojas', 'id_pais' => 1, 'id_ciudad' => (string) BaseDatos::valor('SELECT id_ciudad FROM ciudad WHERE id_pais = 1 LIMIT 1')];
+    afirmar(HuespedRepositorio::validar($base)['id_pais'] === 1);
+    lanza(fn () => HuespedRepositorio::validar(['nro_documento' => 'ABC123X'] + $base));
+    lanza(fn () => HuespedRepositorio::validar(['nombres' => '.-'] + $base));
+    lanza(fn () => HuespedRepositorio::validar(['fecha_nacimiento' => '1890-01-01'] + $base));
+    lanza(fn () => HuespedRepositorio::validar(['telefono' => '555', 'telefono_pais' => '1'] + $base));
+});
+
 // --- Borrado lógico y protección de cuentas ---
 prueba('Borrado lógico: ningún DELETE pasa en las 10 tablas protegidas, ni desde phpMyAdmin', function () {
     foreach (\App\Servicios\PapeleraServicio::TIPOS as $tabla => [$clave]) {

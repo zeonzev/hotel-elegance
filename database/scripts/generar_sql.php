@@ -253,6 +253,9 @@ for ($i = 1; $i <= $totalHuespedes; $i++) {
     } while (isset($documentos[$tipoDoc . $doc]));
     $documentos[$tipoDoc . $doc] = true;
     $tel = $p[6] === '+591' ? '+591 ' . al(['7', '6']) . mt_rand(1000000, 9999999) : $p[6] . ' ' . mt_rand(100000000, 999999999);
+    if (in_array($p[6], ['+54', '+55', '+1', '+57', '+52'], true)) {
+        $tel = $p[6] . ' 3' . substr($tel, strlen($p[6]) + 1);
+    }
     $primerNombre = explode(' ', $nombre)[0];
     $primerApellido = explode(' ', $apellidos)[0];
     $correo = prob(0.88) ? sinAcentos($primerNombre) . al(['.', '_', '']) . sinAcentos($primerApellido) . (prob(0.4) ? (string) mt_rand(1, 99) : '') . '@' . elegir($dominios) : null;

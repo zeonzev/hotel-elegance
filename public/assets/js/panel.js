@@ -360,3 +360,62 @@
   });
   window.addEventListener('resize', sincronizarTooltipsMenu);
 })();
+
+/* Campos con reglas: teléfono con código de país, procedencia y documento según su tipo */
+(function () {
+  'use strict';
+
+  function ajustarTelefono(select) {
+    const op = select.selectedOptions[0];
+    const entrada = document.getElementById(select.dataset.telPais);
+    if (!op || !entrada) return;
+    const min = +op.dataset.min, max = +op.dataset.max;
+    entrada.maxLength = max + 3;
+    entrada.pattern = '[0-9 \-]{' + min + ',' + (max + 3) + '}';
+    entrada.placeholder = min === max ? min + ' dígitos' : min + ' a ' + max + ' dígitos';
+    const ayuda = document.getElementById(select.dataset.telPais + '-ayuda');
+    if (ayuda) ayuda.textContent = 'Número sin el código ' + op.dataset.prefijo + ' (' + entrada.placeholder + ').';
+  }
+
+  function ajustarCiudad(select) {
+    const otra = document.getElementById(select.dataset.ciudad + '-otra');
+    if (!otra) return;
+    const visible = select.value === 'otra';
+    otra.closest('.campo-ciudad-otra').classList.toggle('d-none', !visible);
+    otra.required = visible && otra.hasAttribute('name');
+  }
+
+  const reglasDocumento = {
+    1: ['\d{5,10}(-[0-9A-Za-z]{1,2})?', 'Ej.: 4785123 o 4785123-1A (5 a 10 dígitos)'],
+    2: ['[A-Za-z0-9]{6,12}', '6 a 12 letras y números'],
+    3: ['[A-Za-z0-9]{6,12}', '6 a 12 letras y números'],
+  };
+  function ajustarDocumento(select) {
+    const entrada = document.getElementById(select.dataset.tipoDoc);
+    const regla = reglasDocumento[select.value];
+    if (!entrada || !regla) return;
+    entrada.pattern = regla[0];
+    entrada.placeholder = regla[1];
+  }
+
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.matches('select[data-tel-pais]')) ajustarTelefono(t);
+    if (t.matches('select[data-ciudad]')) ajustarCiudad(t);
+    if (t.matches('select[data-tipo-doc]')) ajustarDocumento(t);
+    // Al elegir la nacionalidad, el código del teléfono la sigue si el número está vacío
+    if (t.matches('select[data-nacionalidad]')) {
+      const tel = document.querySelector('select[data-tel-pais="' + t.dataset.nacionalidad + '"]');
+      const numero = tel && document.getElementById(tel.dataset.telPais);
+      if (tel && numero && numero.value.trim() === '') {
+        tel.value = t.value;
+        ajustarTelefono(tel);
+      }
+    }
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('select[data-tel-pais]').forEach(ajustarTelefono);
+    document.querySelectorAll('select[data-ciudad]').forEach(ajustarCiudad);
+    document.querySelectorAll('select[data-tipo-doc]').forEach(ajustarDocumento);
+  });
+})();
