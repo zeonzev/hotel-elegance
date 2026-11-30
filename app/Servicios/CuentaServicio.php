@@ -16,7 +16,7 @@ final class CuentaServicio
     {
         $generico = 'Usuario o contraseña incorrectos.';
         $usuario = BaseDatos::fila(
-            'SELECT u.*, r.nombre AS rol FROM usuario u JOIN rol r ON r.id_rol = u.id_rol WHERE u.nombre_usuario = ?',
+            'SELECT u.*, r.nombre AS rol FROM usuario u JOIN rol r ON r.id_rol = u.id_rol WHERE u.nombre_usuario = ? AND u.eliminado = 0',
             [mb_strtolower(trim($nombreUsuario))]
         );
         if (!$usuario) {
@@ -31,7 +31,7 @@ final class CuentaServicio
         if (!password_verify($clave, $usuario['contrasena_hash'])) {
             $intentos = (int) $usuario['intentos_fallidos'] + 1;
             $maximo = (int) Configuracion::obtener('sesion.intentos_maximos', 5);
-            $bloquear = $intentos >= $maximo;
+            $bloquear = $intentos >= $maximo && !self::esUltimoAdmin((int) $usuario['id_usuario']);
             BaseDatos::actualizar('usuario', [
                 'intentos_fallidos' => $intentos,
                 'estado' => $bloquear ? 'BLOQUEADO' : $usuario['estado'],
@@ -86,10 +86,22 @@ final class CuentaServicio
         if ($empleado['estado'] !== 'ACTIVO') {
             throw ExcepcionValidacion::campo('id_empleado', 'El empleado está inactivo.');
         }
-        if (BaseDatos::valor('SELECT 1 FROM usuario WHERE id_empleado = ?', [$idEmpleado])) {
+        $anterior = BaseDatos::fila('SELECT id_usuario, nombre_usuario, eliminado FROM usuario WHERE id_empleado = ?', [$idEmpleado]);
+        if ($anterior && !(int) $anterior['eliminado']) {
             throw ExcepcionValidacion::campo('id_empleado', 'El empleado ya tiene una cuenta de usuario.');
         }
         self::validarRol($idRol);
+        if ($anterior) {
+            // Tenía una cuenta en la papelera: se restaura con contraseña nueva en vez de duplicarla
+            $clave = self::generarClave();
+            BaseDatos::actualizar('usuario', [
+                'id_rol' => $idRol, 'contrasena_hash' => password_hash($clave, PASSWORD_DEFAULT), 'estado' => 'ACTIVO',
+                'cambiar_contrasena' => 1, 'intentos_fallidos' => 0, 'eliminado' => 0, 'fecha_eliminacion' => null,
+            ], 'id_usuario = :id', ['id' => (int) $anterior['id_usuario']]);
+            $rol = BaseDatos::valor('SELECT nombre FROM rol WHERE id_rol = ?', [$idRol]);
+            BitacoraServicio::registrar('Sesiones', 'Crear cuenta', "Cuenta @{$anterior['nombre_usuario']} restaurada para {$empleado['nombres']} {$empleado['apellidos']} con rol $rol");
+            return ['id_usuario' => (int) $anterior['id_usuario'], 'nombre_usuario' => $anterior['nombre_usuario'], 'clave' => $clave, 'empleado' => $empleado['nombres'] . ' ' . $empleado['apellidos'], 'rol' => $rol];
+        }
         $nombreUsuario = self::proponerNombreUsuario($empleado['nombres'], $empleado['apellidos']);
         $clave = self::generarClave();
         $id = BaseDatos::insertar('usuario', [
@@ -113,12 +125,10 @@ final class CuentaServicio
             throw ExcepcionValidacion::campo('id_rol', 'La cuenta no existe.');
         }
         $nuevoRol = BaseDatos::valor('SELECT nombre FROM rol WHERE id_rol = ?', [$idRol]);
-        if ($idUsuario === Autenticacion::id() && $usuario['rol'] === 'Administrador' && $nuevoRol !== 'Administrador') {
-            throw ExcepcionValidacion::campo('id_rol', 'No puede quitarse su propio rol de Administrador.');
-        }
         if ((int) $usuario['id_rol'] === $idRol) {
             return;
         }
+        self::protegerCuenta($idUsuario, 'cambiar el rol de');
         BaseDatos::actualizar('usuario', ['id_rol' => $idRol], 'id_usuario = :id', ['id' => $idUsuario]);
         BitacoraServicio::registrar('Sesiones', 'Asignar rol', "@{$usuario['nombre_usuario']}: {$usuario['rol']} → $nuevoRol");
     }
@@ -130,6 +140,41 @@ final class CuentaServicio
         }
     }
 
+    // Ningún usuario puede eliminar, deshabilitar ni cambiar el rol de su propia cuenta,
+    // y el sistema nunca se queda sin un administrador activo
+    public static function protegerCuenta(int $idUsuario, string $accion): void
+    {
+        if ($idUsuario === Autenticacion::id()) {
+            throw ExcepcionValidacion::campo('general', "No puede $accion su propia cuenta: otro administrador debe hacerlo.");
+        }
+        if (self::esUltimoAdmin($idUsuario)) {
+            throw ExcepcionValidacion::campo('general', "No se puede $accion la única cuenta de Administrador activa: el sistema se quedaría sin administrador.");
+        }
+    }
+
+    public static function esUltimoAdmin(int $idUsuario): bool
+    {
+        $u = BaseDatos::fila('SELECT id_rol, estado, eliminado FROM usuario WHERE id_usuario = ?', [$idUsuario]);
+        if (!$u || (int) $u['id_rol'] !== 1 || $u['estado'] !== 'ACTIVO' || (int) $u['eliminado'] === 1) {
+            return false;
+        }
+        return !BaseDatos::valor("SELECT 1 FROM usuario WHERE id_rol = 1 AND estado = 'ACTIVO' AND eliminado = 0 AND id_usuario <> ?", [$idUsuario]);
+    }
+
+    public static function eliminar(int $idUsuario): string
+    {
+        $u = BaseDatos::fila('SELECT nombre_usuario FROM usuario WHERE id_usuario = ? AND eliminado = 0', [$idUsuario]);
+        if (!$u) {
+            throw ExcepcionValidacion::campo('general', 'La cuenta no existe.');
+        }
+        self::protegerCuenta($idUsuario, 'eliminar');
+        BaseDatos::transaccion(function () use ($idUsuario, $u) {
+            BaseDatos::actualizar('usuario', ['estado' => 'INACTIVO'], 'id_usuario = :id', ['id' => $idUsuario]);
+            PapeleraServicio::eliminar('usuario', $idUsuario, '@' . $u['nombre_usuario']);
+        });
+        return $u['nombre_usuario'];
+    }
+
     public static function desbloquear(int $idUsuario): void
     {
         BaseDatos::actualizar('usuario', ['estado' => 'ACTIVO', 'intentos_fallidos' => 0], 'id_usuario = :id', ['id' => $idUsuario]);
@@ -138,9 +183,12 @@ final class CuentaServicio
 
     public static function restablecer(int $idUsuario): array
     {
-        $usuario = BaseDatos::fila('SELECT nombre_usuario FROM usuario WHERE id_usuario = ?', [$idUsuario]);
+        $usuario = BaseDatos::fila('SELECT nombre_usuario FROM usuario WHERE id_usuario = ? AND eliminado = 0', [$idUsuario]);
         if (!$usuario) {
             throw ExcepcionValidacion::campo('usuario', 'La cuenta no existe.');
+        }
+        if ($idUsuario === Autenticacion::id()) {
+            throw ExcepcionValidacion::campo('general', 'Su propia contraseña se cambia en Mi perfil.');
         }
         $clave = self::generarClave();
         BaseDatos::actualizar('usuario', [
@@ -153,11 +201,11 @@ final class CuentaServicio
 
     public static function cambiarEstado(int $idUsuario, string $estado): void
     {
-        if ($idUsuario === Autenticacion::id()) {
-            throw ExcepcionValidacion::campo('estado', 'No puede deshabilitar su propia cuenta.');
-        }
         if (!in_array($estado, ['ACTIVO', 'INACTIVO'], true)) {
             throw ExcepcionValidacion::campo('estado', 'Estado no válido.');
+        }
+        if ($estado === 'INACTIVO') {
+            self::protegerCuenta($idUsuario, 'deshabilitar');
         }
         BaseDatos::actualizar('usuario', ['estado' => $estado, 'intentos_fallidos' => 0], 'id_usuario = :id', ['id' => $idUsuario]);
         BitacoraServicio::registrar('Sesiones', $estado === 'ACTIVO' ? 'Habilitar cuenta' : 'Deshabilitar cuenta', 'Cuenta #' . $idUsuario);

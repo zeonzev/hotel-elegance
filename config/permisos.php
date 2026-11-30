@@ -13,6 +13,7 @@ return [
     'configuracion.gestionar' => [$adm],
     'basedatos.ver'           => [$adm, $ger],
     'respaldo.descargar'      => [$adm],
+    'papelera.gestionar'      => [$adm],
 
     // Gestión de huéspedes (Sprint 2)
     'huespedes.ver'           => [$adm, $rec],

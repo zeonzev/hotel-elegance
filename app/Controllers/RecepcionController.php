@@ -18,7 +18,7 @@ final class RecepcionController extends Controlador
         ReservaServicio::procesarNoShowVencidos();
         $base = "SELECT r.*, CONCAT(h.nombres, ' ', h.apellidos) AS huesped, h.nro_documento, h.nacionalidad, h.ciudad_procedencia, h.telefono, td.sigla,
                         (SELECT GROUP_CONCAT(COALESCE(x.numero, 'Por asignar') ORDER BY x.numero SEPARATOR ', ') FROM detalle_reserva d LEFT JOIN habitacion x ON x.id_habitacion = d.id_habitacion WHERE d.id_reserva = r.id_reserva) AS habitaciones,
-                        (SELECT COALESCE(SUM(p.monto), 0) FROM pago p WHERE p.id_reserva = r.id_reserva) AS pagado,
+                        (SELECT COALESCE(SUM(p.monto), 0) FROM pago p WHERE p.id_reserva = r.id_reserva AND p.eliminado = 0) AS pagado,
                         (SELECT COUNT(*) FROM detalle_reserva d JOIN habitacion x ON x.id_habitacion = d.id_habitacion WHERE d.id_reserva = r.id_reserva AND x.estado = 'OCUPADA') AS ocupadas
                    FROM vw_reserva r JOIN vw_huesped h ON h.id_huesped = r.id_huesped JOIN tipo_documento td ON td.id_tipo_documento = h.id_tipo_documento";
         return $this->vista('recepcion/index', [
@@ -28,7 +28,7 @@ final class RecepcionController extends Controlador
             'alojados' => BaseDatos::filas("$base WHERE r.estado = 'EN_CURSO' AND r.fecha_salida > CURDATE() ORDER BY r.fecha_salida, h.apellidos"),
             'atrasadas' => BaseDatos::filas("$base WHERE r.estado = 'EN_CURSO' AND r.fecha_salida < CURDATE() ORDER BY r.fecha_salida"),
             'alertas' => SobreventaServicio::alertasProximas(7),
-            'limpieza' => BaseDatos::filas("SELECT id_habitacion, numero FROM habitacion WHERE estado = 'LIMPIEZA' ORDER BY numero"),
+            'limpieza' => BaseDatos::filas("SELECT id_habitacion, numero FROM habitacion WHERE estado = 'LIMPIEZA' AND eliminado = 0 ORDER BY numero"),
         ]);
     }
 

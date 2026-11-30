@@ -91,7 +91,7 @@ final class SobreventaServicio
 
     public static function ingresoReferencia(string $fecha): float
     {
-        $filas = BaseDatos::filas('SELECT id_categoria, COUNT(*) AS n FROM habitacion GROUP BY id_categoria');
+        $filas = BaseDatos::filas('SELECT id_categoria, COUNT(*) AS n FROM habitacion WHERE eliminado = 0 GROUP BY id_categoria');
         $suma = 0.0;
         $cantidad = 0;
         foreach ($filas as $f) {

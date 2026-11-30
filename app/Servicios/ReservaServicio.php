@@ -22,7 +22,7 @@ final class ReservaServicio
             throw ExcepcionValidacion::campo('fecha_ingreso', 'La fecha de ingreso no puede ser anterior a hoy.');
         }
         $idHuesped = (int) ($d['id_huesped'] ?? 0);
-        if (!$idHuesped || !BaseDatos::valor('SELECT 1 FROM huesped WHERE id_huesped = ?', [$idHuesped])) {
+        if (!$idHuesped || !BaseDatos::valor('SELECT 1 FROM huesped WHERE id_huesped = ? AND eliminado = 0', [$idHuesped])) {
             throw ExcepcionValidacion::campo('id_huesped', 'Seleccione o registre al huésped titular de la reserva.');
         }
         $idCanal = (int) ($d['id_canal'] ?? 0);
@@ -103,7 +103,7 @@ final class ReservaServicio
         $filas = BaseDatos::filas(
             "SELECT h.id_habitacion, h.numero, h.estado, h.id_categoria, c.capacidad
                FROM habitacion h JOIN categoria_habitacion c ON c.id_categoria = h.id_categoria
-              WHERE h.id_habitacion IN ($marcas) ORDER BY h.id_habitacion FOR UPDATE",
+              WHERE h.id_habitacion IN ($marcas) AND h.eliminado = 0 ORDER BY h.id_habitacion FOR UPDATE",
             $habitaciones
         );
         if (count($filas) !== count($habitaciones)) {
@@ -388,7 +388,7 @@ final class ReservaServicio
 
     private static function asignarLinea(int $idDetalle, int $idHabitacion, string $desde, string $hasta, int $idReserva): void
     {
-        $h = BaseDatos::fila('SELECT id_habitacion, numero, estado FROM habitacion WHERE id_habitacion = ? FOR UPDATE', [$idHabitacion]);
+        $h = BaseDatos::fila('SELECT id_habitacion, numero, estado FROM habitacion WHERE id_habitacion = ? AND eliminado = 0 FOR UPDATE', [$idHabitacion]);
         if (!$h || $h['estado'] === 'MANTENIMIENTO') {
             throw ExcepcionValidacion::campo('asignacion', 'La habitación elegida no está disponible.');
         }
@@ -465,14 +465,14 @@ final class ReservaServicio
             'SELECT p.*, m.nombre AS metodo, u.nombre_usuario FROM pago p
                JOIN metodo_pago m ON m.id_metodo_pago = p.id_metodo_pago
                LEFT JOIN usuario u ON u.id_usuario = p.id_usuario
-              WHERE p.id_reserva = ? ORDER BY p.fecha',
+              WHERE p.id_reserva = ? AND p.eliminado = 0 ORDER BY p.fecha',
             [$idReserva]
         );
     }
 
     public static function pagado(int $idReserva): float
     {
-        return (float) BaseDatos::valor('SELECT COALESCE(SUM(monto), 0) FROM pago WHERE id_reserva = ?', [$idReserva]);
+        return (float) BaseDatos::valor('SELECT COALESCE(SUM(monto), 0) FROM pago WHERE id_reserva = ? AND eliminado = 0', [$idReserva]);
     }
 
     public static function codigo(int $idReserva): string

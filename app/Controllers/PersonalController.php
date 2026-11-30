@@ -56,8 +56,9 @@ final class PersonalController extends Controlador
     {
         $empleado = EmpleadoRepositorio::buscar((int) $id) ?? throw new ExcepcionHttp(404);
         $nuevo = $empleado['estado'] === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
-        if ($nuevo === 'INACTIVO' && (int) BaseDatos::valor('SELECT id_usuario FROM usuario WHERE id_empleado = ?', [(int) $id]) === \App\Core\Autenticacion::id()) {
-            throw ExcepcionValidacion::campo('estado', 'No puede dar de baja su propio registro.');
+        $idCuenta = (int) BaseDatos::valor('SELECT id_usuario FROM usuario WHERE id_empleado = ? AND eliminado = 0', [(int) $id]);
+        if ($nuevo === 'INACTIVO' && $idCuenta) {
+            \App\Servicios\CuentaServicio::protegerCuenta($idCuenta, 'dar de baja');
         }
         BaseDatos::transaccion(function () use ($id, $nuevo) {
             BaseDatos::actualizar('empleado', ['estado' => $nuevo], 'id_empleado = :id', ['id' => (int) $id]);
@@ -72,12 +73,14 @@ final class PersonalController extends Controlador
     public function eliminar(string $id): Respuesta
     {
         $empleado = EmpleadoRepositorio::buscar((int) $id) ?? throw new ExcepcionHttp(404);
-        if (BaseDatos::valor('SELECT 1 FROM usuario WHERE id_empleado = ?', [(int) $id])) {
-            return $this->volver("{$empleado['nombres']} {$empleado['apellidos']} tiene una cuenta de usuario: elimine primero la cuenta o dé de baja al empleado para conservar su historial.", 'error');
+        if (BaseDatos::valor('SELECT 1 FROM usuario WHERE id_empleado = ? AND eliminado = 0', [(int) $id])) {
+            return $this->volver("{$empleado['nombres']} {$empleado['apellidos']} tiene una cuenta de usuario: elimine primero la cuenta en Usuarios y roles.", 'error');
         }
-        BaseDatos::consulta('DELETE FROM empleado WHERE id_empleado = ?', [(int) $id]);
-        $this->bitacora('Sesiones', 'Eliminar empleado', "{$empleado['nombres']} {$empleado['apellidos']} (CI {$empleado['ci']})");
-        return $this->redirigir('/panel/personal', 'Empleado eliminado.');
+        BaseDatos::transaccion(function () use ($id, $empleado) {
+            BaseDatos::actualizar('empleado', ['estado' => 'INACTIVO'], 'id_empleado = :id', ['id' => (int) $id]);
+            \App\Servicios\PapeleraServicio::eliminar('empleado', (int) $id, "{$empleado['nombres']} {$empleado['apellidos']} (CI {$empleado['ci']})");
+        });
+        return $this->redirigir('/panel/personal', 'Empleado eliminado. Se puede restaurar desde la Papelera.');
     }
 
     private function datosValidados(int $excluir): array
@@ -94,7 +97,9 @@ final class PersonalController extends Controlador
         ]);
         $errores = [];
         if (EmpleadoRepositorio::existeCi((string) $d['ci'], $excluir)) {
-            $errores['ci'] = 'Ya existe un empleado registrado con ese CI.';
+            $errores['ci'] = BaseDatos::valor('SELECT 1 FROM empleado WHERE ci = ? AND eliminado = 1', [$d['ci']])
+                ? 'Ese CI es de un empleado que está en la Papelera: restáurelo desde allí.'
+                : 'Ya existe un empleado registrado con ese CI.';
         }
         if ($d['correo'] && EmpleadoRepositorio::existeCorreo((string) $d['correo'], $excluir)) {
             $errores['correo'] = 'Ese correo ya pertenece a otro empleado.';

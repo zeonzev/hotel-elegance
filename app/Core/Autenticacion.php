@@ -23,7 +23,7 @@ final class Autenticacion
                        JOIN rol r ON r.id_rol = u.id_rol
                        JOIN empleado e ON e.id_empleado = u.id_empleado
                        JOIN cargo c ON c.id_cargo = e.id_cargo
-                      WHERE u.id_usuario = ?",
+                      WHERE u.id_usuario = ? AND u.eliminado = 0",
                     [(int) $id]
                 );
                 if ($fila && $fila['estado'] === 'ACTIVO') {

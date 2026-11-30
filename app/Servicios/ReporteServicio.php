@@ -15,7 +15,7 @@ final class ReporteServicio
         $diario = DisponibilidadServicio::ocupacionPorNoche($desde, $hasta, $total);
         $dias = count($diario);
         $categorias = [];
-        foreach (BaseDatos::filas('SELECT c.id_categoria, c.nombre, COUNT(h.id_habitacion) AS habitaciones FROM categoria_habitacion c LEFT JOIN habitacion h ON h.id_categoria = c.id_categoria GROUP BY c.id_categoria, c.nombre ORDER BY c.tarifa_base') as $c) {
+        foreach (BaseDatos::filas('SELECT c.id_categoria, c.nombre, COUNT(h.id_habitacion) AS habitaciones FROM categoria_habitacion c LEFT JOIN habitacion h ON h.id_categoria = c.id_categoria AND h.eliminado = 0 WHERE c.eliminado = 0 GROUP BY c.id_categoria, c.nombre ORDER BY c.tarifa_base') as $c) {
             $serie = DisponibilidadServicio::ocupacionPorNoche($desde, $hasta, max(1, (int) $c['habitaciones']), (int) $c['id_categoria']);
             $ocupadas = array_sum(array_column($serie, 'ocupadas'));
             $disponibles = (int) $c['habitaciones'] * $dias;
@@ -65,16 +65,16 @@ final class ReporteServicio
             $categorias[$e['categoria']]['ingreso'] += (float) $e['ingreso'];
         }
         $cobradosMes = BaseDatos::filas(
-            "SELECT DATE_FORMAT(fecha, '%Y-%m') AS mes, SUM(monto) AS total FROM pago WHERE fecha >= :d AND fecha < :h + INTERVAL 1 DAY GROUP BY DATE_FORMAT(fecha, '%Y-%m') ORDER BY mes",
+            "SELECT DATE_FORMAT(fecha, '%Y-%m') AS mes, SUM(monto) AS total FROM pago WHERE eliminado = 0 AND fecha >= :d AND fecha < :h + INTERVAL 1 DAY GROUP BY DATE_FORMAT(fecha, '%Y-%m') ORDER BY mes",
             ['d' => $desde, 'h' => $hasta]
         );
         $metodos = BaseDatos::filas(
             'SELECT m.nombre, COUNT(*) AS pagos, SUM(p.monto) AS total FROM pago p JOIN metodo_pago m ON m.id_metodo_pago = p.id_metodo_pago
-              WHERE p.fecha >= :d AND p.fecha < :h + INTERVAL 1 DAY GROUP BY m.id_metodo_pago, m.nombre ORDER BY total DESC',
+              WHERE p.eliminado = 0 AND p.fecha >= :d AND p.fecha < :h + INTERVAL 1 DAY GROUP BY m.id_metodo_pago, m.nombre ORDER BY total DESC',
             ['d' => $desde, 'h' => $hasta]
         );
         $conceptos = BaseDatos::filas(
-            'SELECT concepto, SUM(monto) AS total FROM pago WHERE fecha >= :d AND fecha < :h + INTERVAL 1 DAY GROUP BY concepto ORDER BY total DESC',
+            'SELECT concepto, SUM(monto) AS total FROM pago WHERE eliminado = 0 AND fecha >= :d AND fecha < :h + INTERVAL 1 DAY GROUP BY concepto ORDER BY total DESC',
             ['d' => $desde, 'h' => $hasta]
         );
         $canales = BaseDatos::filas(

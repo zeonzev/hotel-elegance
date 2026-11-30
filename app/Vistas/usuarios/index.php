@@ -50,12 +50,16 @@ $descripcionRol = ['Administrador' => 'bi-shield-fill-check', 'Recepcionista' =>
                         <tr>
                             <td><div class="persona"><span class="avatar avatar-sm"><?= e(iniciales($u['nombres'] . ' ' . $u['apellidos'])) ?></span><div><div class="celda-principal"><?= e($u['nombres'] . ' ' . $u['apellidos']) ?><?= $esYo ? ' <span class="insignia insignia-oro ms-1">Usted</span>' : '' ?></div><div class="celda-secundaria">@<?= e($u['nombre_usuario']) ?> · <?= e($u['cargo']) ?></div></div></div></td>
                             <td>
+                                <?php if ($esYo): ?>
+                                    <span class="fw-medio"><?= e($u['rol']) ?></span><div class="celda-secundaria">No puede cambiar su propio rol</div>
+                                <?php else: ?>
                                 <form method="post" action="<?= url('/panel/usuarios/' . $u['id_usuario'] . '/rol') ?>" class="d-flex gap-1">
                                     <?= csrf_campo() ?>
                                     <select class="form-select form-select-sm" name="id_rol" style="min-width:150px" onchange="this.form.requestSubmit()" aria-label="Rol">
                                         <?php foreach ($roles as $r): ?><option value="<?= $r['id_rol'] ?>"<?= seleccionado($u['id_rol'], $r['id_rol']) ?>><?= e($r['nombre']) ?></option><?php endforeach; ?>
                                     </select>
                                 </form>
+                                <?php endif; ?>
                             </td>
                             <td><?= $u['ultimo_acceso'] ? e(fecha($u['ultimo_acceso'], 'hora')) : '<span class="texto-tenue">Nunca</span>' ?><?php if ((int) $u['cambiar_contrasena']): ?><div class="celda-secundaria texto-oro"><i class="bi bi-exclamation-circle"></i> Debe cambiar su contraseña</div><?php endif; ?></td>
                             <td><?= insignia($u['estado']) ?><?php if ((int) $u['intentos_fallidos'] > 0 && $u['estado'] !== 'BLOQUEADO'): ?><div class="celda-secundaria"><?= (int) $u['intentos_fallidos'] ?> intento(s) fallido(s)</div><?php endif; ?></td>
@@ -63,14 +67,16 @@ $descripcionRol = ['Administrador' => 'bi-shield-fill-check', 'Recepcionista' =>
                                 <?php if ($u['estado'] === 'BLOQUEADO'): ?>
                                     <form class="d-inline" method="post" action="<?= url('/panel/usuarios/' . $u['id_usuario'] . '/desbloquear') ?>"><?= csrf_campo() ?><button class="btn btn-sm btn-oro" type="submit"><i class="bi bi-unlock"></i> Desbloquear</button></form>
                                 <?php endif; ?>
+                                <?php if ($esYo): ?>
+                                    <span class="insignia insignia-gris" data-bs-toggle="tooltip" title="Su propia cuenta no se puede eliminar, deshabilitar ni bloquear desde aquí. Su contraseña se cambia en Mi perfil."><i class="bi bi-shield-lock"></i> Protegida</span>
+                                <?php else: ?>
                                 <form class="d-inline" method="post" action="<?= url('/panel/usuarios/' . $u['id_usuario'] . '/restablecer') ?>" data-confirmar="¿Restablecer la contraseña?" data-confirmar-texto="Se generará una nueva contraseña por defecto y el usuario deberá cambiarla al ingresar." data-confirmar-boton="Restablecer" data-confirmar-tipo="normal" data-confirmar-icono="bi-key">
                                     <?= csrf_campo() ?><button class="btn btn-claro btn-accion" type="submit" data-bs-toggle="tooltip" title="Restablecer contraseña"><i class="bi bi-key"></i></button>
                                 </form>
-                                <?php if (!$esYo): ?>
                                     <form class="d-inline" method="post" action="<?= url('/panel/usuarios/' . $u['id_usuario'] . '/estado') ?>" data-confirmar="<?= $u['estado'] === 'INACTIVO' ? '¿Habilitar la cuenta?' : '¿Deshabilitar la cuenta?' ?>" data-confirmar-texto="<?= $u['estado'] === 'INACTIVO' ? 'El usuario podrá volver a ingresar.' : 'El usuario no podrá iniciar sesión hasta que se habilite.' ?>" data-confirmar-boton="Confirmar">
                                         <?= csrf_campo() ?><button class="btn btn-accion <?= $u['estado'] === 'INACTIVO' ? 'btn-claro' : 'btn-peligro-suave' ?>" type="submit" data-bs-toggle="tooltip" title="<?= $u['estado'] === 'INACTIVO' ? 'Habilitar' : 'Deshabilitar' ?>"><i class="bi <?= $u['estado'] === 'INACTIVO' ? 'bi-toggle-off' : 'bi-toggle-on' ?>"></i></button>
                                     </form>
-                                    <?php if (!$u['ultimo_acceso']): ?><form class="d-inline" method="post" action="<?= url('/panel/usuarios/' . $u['id_usuario'] . '/eliminar') ?>" data-confirmar="¿Eliminar la cuenta @<?= e($u['nombre_usuario']) ?>?" data-confirmar-texto="La cuenta nunca ingresó al sistema, así que puede eliminarse." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-accion btn-peligro-suave" type="submit" data-bs-toggle="tooltip" title="Eliminar"><i class="bi bi-trash3"></i></button></form><?php endif; ?>
+                                    <form class="d-inline" method="post" action="<?= url('/panel/usuarios/' . $u['id_usuario'] . '/eliminar') ?>" data-confirmar="¿Eliminar la cuenta @<?= e($u['nombre_usuario']) ?>?" data-confirmar-texto="Borrado lógico: la cuenta se deshabilita y pasa a la Papelera, desde donde se puede restaurar." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-accion btn-peligro-suave" type="submit" data-bs-toggle="tooltip" title="Eliminar"><i class="bi bi-trash3"></i></button></form>
                                 <?php endif; ?>
                             </td>
                         </tr>

@@ -77,6 +77,7 @@ final class FacturaServicio
     public static function pagos(array $f, int $pagina): array
     {
         [$where, $p] = self::filtroFechas($f, 'p.fecha');
+        $where .= ' AND p.eliminado = 0';
         if (!empty($f['metodo'])) {
             $where .= ' AND p.id_metodo_pago = :metodo';
             $p['metodo'] = (int) $f['metodo'];

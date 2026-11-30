@@ -66,7 +66,7 @@ echo $this->parcial('parciales/encabezado', [
             </div>
         </div>
         <?php if (puede('habitaciones.gestionar')): ?>
-            <form method="post" action="<?= url('/panel/habitaciones/' . $h['id_habitacion'] . '/eliminar') ?>" class="mt-4 text-end" data-confirmar="¿Eliminar la habitación <?= e($h['numero']) ?>?" data-confirmar-texto="Si tiene reservas asociadas, el sistema no lo permitirá y sugerirá ponerla en mantenimiento." data-confirmar-boton="Eliminar">
+            <form method="post" action="<?= url('/panel/habitaciones/' . $h['id_habitacion'] . '/eliminar') ?>" class="mt-4 text-end" data-confirmar="¿Eliminar la habitación <?= e($h['numero']) ?>?" data-confirmar-texto="Pasa a la Papelera (borrado lógico). No se permite si está ocupada o tiene reservas próximas." data-confirmar-boton="Eliminar">
                 <?= csrf_campo() ?><button class="btn btn-peligro-suave btn-sm" type="submit"><i class="bi bi-trash"></i> Eliminar habitación</button>
             </form>
         <?php endif; ?>

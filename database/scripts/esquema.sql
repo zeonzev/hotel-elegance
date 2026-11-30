@@ -47,6 +47,8 @@ CREATE TABLE empleado (
   estado             ENUM('ACTIVO','INACTIVO') NOT NULL DEFAULT 'ACTIVO',
   creado_en          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado_en     DATETIME     NULL ON UPDATE CURRENT_TIMESTAMP,
+  eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
+  fecha_eliminacion  DATETIME     NULL,
   PRIMARY KEY (id_empleado),
   UNIQUE KEY uq_empleado_ci (ci),
   UNIQUE KEY uq_empleado_correo (correo),
@@ -66,6 +68,8 @@ CREATE TABLE usuario (
   ultimo_acceso       DATETIME     NULL,
   creado_en           DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado_en      DATETIME     NULL ON UPDATE CURRENT_TIMESTAMP,
+  eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
+  fecha_eliminacion  DATETIME     NULL,
   PRIMARY KEY (id_usuario),
   UNIQUE KEY uq_usuario_nombre (nombre_usuario),
   UNIQUE KEY uq_usuario_empleado (id_empleado),
@@ -115,6 +119,8 @@ CREATE TABLE huesped (
   observaciones       TEXT         NULL,
   creado_en           DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado_en      DATETIME     NULL ON UPDATE CURRENT_TIMESTAMP,
+  eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
+  fecha_eliminacion  DATETIME     NULL,
   PRIMARY KEY (id_huesped),
   UNIQUE KEY uq_huesped_documento (id_tipo_documento, nro_documento),
   KEY idx_huesped_nombre (apellidos, nombres),
@@ -136,6 +142,8 @@ CREATE TABLE categoria_habitacion (
   superficie_m2  SMALLINT UNSIGNED NULL,
   imagen         VARCHAR(120)  NULL,
   estado         TINYINT(1)    NOT NULL DEFAULT 1,
+  eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
+  fecha_eliminacion  DATETIME     NULL,
   PRIMARY KEY (id_categoria),
   UNIQUE KEY uq_categoria_nombre (nombre),
   CONSTRAINT chk_categoria_capacidad CHECK (capacidad > 0),
@@ -168,6 +176,8 @@ CREATE TABLE habitacion (
   estado         ENUM('DISPONIBLE','OCUPADA','LIMPIEZA','MANTENIMIENTO') NOT NULL DEFAULT 'DISPONIBLE',
   creado_en      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado_en DATETIME     NULL ON UPDATE CURRENT_TIMESTAMP,
+  eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
+  fecha_eliminacion  DATETIME     NULL,
   PRIMARY KEY (id_habitacion),
   UNIQUE KEY uq_habitacion_numero (numero),
   KEY idx_habitacion_categoria (id_categoria),
@@ -305,6 +315,8 @@ CREATE TABLE pago (
   referencia      VARCHAR(80)   NULL,
   fecha           DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   id_usuario      INT UNSIGNED  NULL,
+  eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
+  fecha_eliminacion  DATETIME     NULL,
   PRIMARY KEY (id_pago),
   KEY idx_pago_reserva (id_reserva),
   KEY idx_pago_fecha (fecha),
@@ -411,6 +423,8 @@ CREATE TABLE temporada (
   color         CHAR(7)      NOT NULL DEFAULT '#C6A15B',
   estado        TINYINT(1)   NOT NULL DEFAULT 1,
   creado_en     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
+  fecha_eliminacion  DATETIME     NULL,
   PRIMARY KEY (id_temporada),
   KEY idx_temporada_fechas (fecha_inicio, fecha_fin),
   CONSTRAINT chk_temporada_fechas CHECK (fecha_fin >= fecha_inicio)
@@ -469,6 +483,8 @@ CREATE TABLE solicitud_reserva (
   id_reserva         INT UNSIGNED NULL,
   ip                 VARCHAR(45)  NULL,
   fecha              DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
+  fecha_eliminacion  DATETIME     NULL,
   PRIMARY KEY (id_solicitud),
   KEY idx_solicitud_estado (estado),
   CONSTRAINT fk_solicitud_categoria FOREIGN KEY (id_categoria) REFERENCES categoria_habitacion (id_categoria),
@@ -491,6 +507,8 @@ CREATE TABLE lista_espera (
   id_reserva         INT UNSIGNED NULL,
   id_usuario         INT UNSIGNED NULL,
   fecha_registro     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
+  fecha_eliminacion  DATETIME     NULL,
   PRIMARY KEY (id_espera),
   KEY idx_espera_estado (estado, fecha_ingreso),
   CONSTRAINT fk_espera_huesped   FOREIGN KEY (id_huesped)   REFERENCES huesped (id_huesped) ON DELETE CASCADE,
@@ -509,6 +527,8 @@ CREATE TABLE mensaje_contacto (
   mensaje     TEXT         NOT NULL,
   leido       TINYINT(1)   NOT NULL DEFAULT 0,
   fecha       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
+  fecha_eliminacion  DATETIME     NULL,
   PRIMARY KEY (id_mensaje)
 ) ENGINE=InnoDB;
 
@@ -552,7 +572,7 @@ CREATE FUNCTION fn_pagado_reserva(p_id_reserva INT UNSIGNED) RETURNS DECIMAL(12,
 READS SQL DATA
 BEGIN
   DECLARE v_total DECIMAL(12,2);
-  SELECT COALESCE(SUM(monto), 0) INTO v_total FROM pago WHERE id_reserva = p_id_reserva;
+  SELECT COALESCE(SUM(monto), 0) INTO v_total FROM pago WHERE id_reserva = p_id_reserva AND eliminado = 0;
   RETURN v_total;
 END$$
 
@@ -579,7 +599,8 @@ SELECT h.id_huesped, h.id_tipo_documento, h.nro_documento, h.nombres, h.apellido
   FROM huesped h
   JOIN pais p ON p.id_pais = h.id_pais
   LEFT JOIN ciudad ci ON ci.id_ciudad = h.id_ciudad
-  LEFT JOIN pais pc ON pc.id_pais = ci.id_pais;
+  LEFT JOIN pais pc ON pc.id_pais = ci.id_pais
+ WHERE h.eliminado = 0;
 
 -- Reserva con sus montos calculados (hospedaje y consumos)
 CREATE OR REPLACE VIEW vw_reserva AS
@@ -601,7 +622,8 @@ SELECT s.id_solicitud, s.nombres, s.apellidos, s.id_tipo_documento, s.nro_docume
   FROM solicitud_reserva s
   JOIN pais p ON p.id_pais = s.id_pais
   LEFT JOIN ciudad ci ON ci.id_ciudad = s.id_ciudad
-  LEFT JOIN pais pc ON pc.id_pais = ci.id_pais;
+  LEFT JOIN pais pc ON pc.id_pais = ci.id_pais
+ WHERE s.eliminado = 0;
 
 -- Factura con su total calculado, la reserva y el usuario que la emitió
 CREATE OR REPLACE VIEW vw_factura AS
@@ -783,33 +805,91 @@ BEGIN
   END IF;
 END$$
 
+-- BORRADO LÓGICO: «Eliminar» marca eliminado = 1; la fila queda en la base y se puede restaurar
 CREATE TRIGGER trg_pago_validar_eliminacion
-BEFORE DELETE ON pago FOR EACH ROW
+BEFORE UPDATE ON pago FOR EACH ROW
 BEGIN
-  IF (SELECT estado FROM reserva WHERE id_reserva = OLD.id_reserva) = 'FINALIZADA' THEN
+  IF NEW.eliminado = 1 AND OLD.eliminado = 0
+     AND (SELECT estado FROM reserva WHERE id_reserva = OLD.id_reserva) = 'FINALIZADA' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No se elimina un pago de una reserva finalizada: ya fue cobrada y facturada.';
   END IF;
 END$$
 
--- Auditoría: todo pago eliminado queda en la bitácora con su monto
+-- Auditoría: cada pago eliminado (o restaurado) queda en la bitácora con su monto
 CREATE TRIGGER trg_pago_eliminado_bitacora
-AFTER DELETE ON pago FOR EACH ROW
+AFTER UPDATE ON pago FOR EACH ROW
 BEGIN
-  INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip)
-  SELECT @id_usuario, 'Pagos', 'Eliminar pago',
-         CONCAT('Bs ', FORMAT(OLD.monto, 2), ' (', LOWER(OLD.concepto), ') de la reserva ', r.codigo, ' · registrado por disparador'),
-         'BD'
-    FROM reserva r WHERE r.id_reserva = OLD.id_reserva;
+  IF NEW.eliminado <> OLD.eliminado THEN
+    INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip)
+    SELECT @id_usuario, 'Pagos', IF(NEW.eliminado = 1, 'Eliminar pago', 'Restaurar pago'),
+           CONCAT('Bs ', FORMAT(OLD.monto, 2), ' (', LOWER(OLD.concepto), ') de la reserva ', r.codigo, ' · registrado por disparador'),
+           'BD'
+      FROM reserva r WHERE r.id_reserva = OLD.id_reserva;
+  END IF;
 END$$
 
--- Auditoría: huésped eliminado
+-- Auditoría: huésped eliminado o restaurado
 CREATE TRIGGER trg_huesped_eliminado_bitacora
-AFTER DELETE ON huesped FOR EACH ROW
+AFTER UPDATE ON huesped FOR EACH ROW
 BEGIN
-  INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip)
-  VALUES (@id_usuario, 'Huéspedes', 'Eliminar huésped',
-          LEFT(CONCAT(OLD.nombres, ' ', OLD.apellidos, ' (doc. ', OLD.nro_documento, ') · registrado por disparador'), 255), 'BD');
+  IF NEW.eliminado <> OLD.eliminado THEN
+    INSERT INTO bitacora (id_usuario, modulo, accion, descripcion, ip)
+    VALUES (@id_usuario, 'Huéspedes', IF(NEW.eliminado = 1, 'Eliminar huésped', 'Restaurar huésped'),
+            LEFT(CONCAT(OLD.nombres, ' ', OLD.apellidos, ' (doc. ', OLD.nro_documento, ') · registrado por disparador'), 255), 'BD');
+  END IF;
 END$$
+
+-- Nunca debe quedar el sistema sin un administrador activo (ni por él mismo ni por otro usuario)
+CREATE TRIGGER trg_usuario_ultimo_admin
+BEFORE UPDATE ON usuario FOR EACH ROW
+BEGIN
+  IF OLD.id_rol = 1 AND OLD.estado = 'ACTIVO' AND OLD.eliminado = 0
+     AND (NEW.id_rol <> 1 OR NEW.estado <> 'ACTIVO' OR NEW.eliminado = 1)
+     AND (SELECT COUNT(*) FROM usuario WHERE id_rol = 1 AND estado = 'ACTIVO' AND eliminado = 0 AND id_usuario <> OLD.id_usuario) = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Es el único administrador activo: no se puede eliminar, deshabilitar, bloquear ni quitarle el rol.';
+  END IF;
+END$$
+
+-- Impiden el borrado físico (DELETE) aunque se intente desde phpMyAdmin
+CREATE TRIGGER trg_empleado_sin_borrado
+BEFORE DELETE ON empleado FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: el personal no se borran de la base, se marcan como eliminados (eliminado = 1).'$$
+
+CREATE TRIGGER trg_usuario_sin_borrado
+BEFORE DELETE ON usuario FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: las cuentas de usuario no se borran de la base, se marcan como eliminados (eliminado = 1).'$$
+
+CREATE TRIGGER trg_huesped_sin_borrado
+BEFORE DELETE ON huesped FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: los huéspedes no se borran de la base, se marcan como eliminados (eliminado = 1).'$$
+
+CREATE TRIGGER trg_categoria_habitacion_sin_borrado
+BEFORE DELETE ON categoria_habitacion FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: las categorías no se borran de la base, se marcan como eliminados (eliminado = 1).'$$
+
+CREATE TRIGGER trg_habitacion_sin_borrado
+BEFORE DELETE ON habitacion FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: las habitaciones no se borran de la base, se marcan como eliminados (eliminado = 1).'$$
+
+CREATE TRIGGER trg_pago_sin_borrado
+BEFORE DELETE ON pago FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: los pagos no se borran de la base, se marcan como eliminados (eliminado = 1).'$$
+
+CREATE TRIGGER trg_temporada_sin_borrado
+BEFORE DELETE ON temporada FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: las temporadas no se borran de la base, se marcan como eliminados (eliminado = 1).'$$
+
+CREATE TRIGGER trg_solicitud_reserva_sin_borrado
+BEFORE DELETE ON solicitud_reserva FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: las solicitudes web no se borran de la base, se marcan como eliminados (eliminado = 1).'$$
+
+CREATE TRIGGER trg_lista_espera_sin_borrado
+BEFORE DELETE ON lista_espera FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: la lista de espera no se borran de la base, se marcan como eliminados (eliminado = 1).'$$
+
+CREATE TRIGGER trg_mensaje_contacto_sin_borrado
+BEFORE DELETE ON mensaje_contacto FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: los mensajes no se borran de la base, se marcan como eliminados (eliminado = 1).'$$
 
 -- Una factura no se elimina: si tiene un error se anula
 CREATE TRIGGER trg_factura_no_eliminar
@@ -990,12 +1070,13 @@ BEGIN
   SELECT id_factura, numero, fn_total_factura(id_factura) AS total FROM factura WHERE id_factura = v_id;
 END$$
 
+-- Borrado lógico de un huésped registrado por error (solo si no tiene reservas)
 CREATE PROCEDURE sp_eliminar_huesped(IN p_id_huesped INT UNSIGNED, IN p_id_usuario INT UNSIGNED)
 BEGIN
   DECLARE v_existe INT DEFAULT 0;
   DECLARE v_reservas INT DEFAULT 0;
   DECLARE v_mensaje VARCHAR(255);
-  SELECT COUNT(*) INTO v_existe FROM huesped WHERE id_huesped = p_id_huesped;
+  SELECT COUNT(*) INTO v_existe FROM huesped WHERE id_huesped = p_id_huesped AND eliminado = 0;
   IF v_existe = 0 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El huésped no existe.';
   END IF;
@@ -1005,20 +1086,51 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_mensaje;
   END IF;
   SET @id_usuario = p_id_usuario;
-  DELETE FROM huesped WHERE id_huesped = p_id_huesped;
+  UPDATE huesped SET eliminado = 1, fecha_eliminacion = NOW() WHERE id_huesped = p_id_huesped;
   SELECT ROW_COUNT() AS eliminados;
 END$$
 
+-- Borrado lógico de un pago registrado por error
 CREATE PROCEDURE sp_eliminar_pago(IN p_id_pago INT UNSIGNED, IN p_id_usuario INT UNSIGNED)
 BEGIN
   DECLARE v_reserva INT UNSIGNED;
-  SELECT id_reserva INTO v_reserva FROM pago WHERE id_pago = p_id_pago;
+  SELECT id_reserva INTO v_reserva FROM pago WHERE id_pago = p_id_pago AND eliminado = 0;
   IF v_reserva IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El pago no existe.';
   END IF;
   SET @id_usuario = p_id_usuario;
-  DELETE FROM pago WHERE id_pago = p_id_pago;
+  UPDATE pago SET eliminado = 1, fecha_eliminacion = NOW() WHERE id_pago = p_id_pago;
   SELECT v_reserva AS id_reserva;
+END$$
+
+-- Borrado lógico general: p_restaurar = 0 elimina, 1 restaura (solo tablas permitidas)
+CREATE PROCEDURE sp_borrado_logico(IN p_tabla VARCHAR(40), IN p_id INT UNSIGNED, IN p_restaurar TINYINT, IN p_id_usuario INT UNSIGNED)
+BEGIN
+  DECLARE v_clave VARCHAR(40);
+  SET v_clave = CASE p_tabla
+    WHEN 'empleado' THEN 'id_empleado'           WHEN 'usuario' THEN 'id_usuario'
+    WHEN 'huesped' THEN 'id_huesped'             WHEN 'categoria_habitacion' THEN 'id_categoria'
+    WHEN 'habitacion' THEN 'id_habitacion'       WHEN 'pago' THEN 'id_pago'
+    WHEN 'temporada' THEN 'id_temporada'         WHEN 'solicitud_reserva' THEN 'id_solicitud'
+    WHEN 'lista_espera' THEN 'id_espera'         WHEN 'mensaje_contacto' THEN 'id_mensaje'
+    ELSE NULL END;
+  IF v_clave IS NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Esa tabla no admite borrado lógico.';
+  END IF;
+  SET @id_usuario = p_id_usuario;
+  SET @bl_nuevo = IF(p_restaurar = 1, 0, 1);
+  SET @bl_antes = IF(p_restaurar = 1, 1, 0);
+  SET @bl_id = p_id;
+  SET @bl_sql = CONCAT('UPDATE ', p_tabla, ' SET eliminado = ?, fecha_eliminacion = ',
+                       IF(p_restaurar = 1, 'NULL', 'NOW()'), ' WHERE ', v_clave, ' = ? AND eliminado = ?');
+  PREPARE st FROM @bl_sql;
+  EXECUTE st USING @bl_nuevo, @bl_id, @bl_antes;
+  SET @bl_filas = ROW_COUNT();
+  DEALLOCATE PREPARE st;
+  IF @bl_filas = 0 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El registro no existe o ya estaba en ese estado.';
+  END IF;
+  SELECT @bl_filas AS afectados;
 END$$
 
 -- Anula una factura vigente indicando el motivo (la bitácora la escribe un disparador)

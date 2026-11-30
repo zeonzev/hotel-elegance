@@ -11,7 +11,7 @@ final class PronosticoServicio
 {
     public static function calcular(int $dias = 30): array
     {
-        $capacidad = (int) BaseDatos::valor('SELECT COUNT(*) FROM habitacion');
+        $capacidad = (int) BaseDatos::valor('SELECT COUNT(*) FROM habitacion WHERE eliminado = 0');
         $umbral = (float) (BaseDatos::valor('SELECT umbral_ocupacion FROM configuracion_sobreventa WHERE vigente = 1 ORDER BY id_configuracion DESC LIMIT 1') ?? 90);
         $hoy = new DateTimeImmutable('today');
         $corte = $hoy->modify('-364 days')->format('Y-m-d');

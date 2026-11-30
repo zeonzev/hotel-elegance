@@ -100,7 +100,15 @@ final class BaseDatos
         foreach ($datos as $c => $v) {
             $valores['set_' . $c] = $v;
         }
-        return self::consulta("UPDATE $tabla SET $asignaciones WHERE $donde", $valores + $parametros)->rowCount();
+        try {
+            return self::consulta("UPDATE $tabla SET $asignaciones WHERE $donde", $valores + $parametros)->rowCount();
+        } catch (\PDOException $e) {
+            // Mensajes de los disparadores (SIGNAL 45000) se muestran como error del formulario
+            if (($e->errorInfo[0] ?? '') === '45000') {
+                throw ExcepcionValidacion::campo('general', (string) ($e->errorInfo[2] ?? $e->getMessage()));
+            }
+            throw $e;
+        }
     }
 
     public static function llamar(string $procedimiento, array $parametros = [], string $campo = 'general'): array

@@ -9,7 +9,7 @@ if (puede('reservas.gestionar')) {
     $acciones .= '<a class="btn btn-primary" href="' . url('/panel/reservas/nueva', ['huesped' => $h['id_huesped']]) . '"><i class="bi bi-calendar-plus"></i> Nueva reserva</a>';
 }
 if (puede('huespedes.gestionar') && !$historial) {
-    $acciones .= '<form method="post" action="' . url('/panel/huespedes/' . $h['id_huesped'] . '/eliminar') . '" data-confirmar="¿Eliminar a este huésped?" data-confirmar-texto="No tiene reservas: se borra definitivamente. Use esta opción solo para registros hechos por error." data-confirmar-boton="Eliminar">' . csrf_campo() . '<button class="btn btn-peligro-suave" type="submit"><i class="bi bi-trash3"></i> Eliminar</button></form>';
+    $acciones .= '<form method="post" action="' . url('/panel/huespedes/' . $h['id_huesped'] . '/eliminar') . '" data-confirmar="¿Eliminar a este huésped?" data-confirmar-texto="No tiene reservas: pasa a la Papelera (borrado lógico). Use esta opción solo para registros hechos por error." data-confirmar-boton="Eliminar">' . csrf_campo() . '<button class="btn btn-peligro-suave" type="submit"><i class="bi bi-trash3"></i> Eliminar</button></form>';
 }
 echo $this->parcial('parciales/encabezado', [
     'titulo' => $h['nombres'] . ' ' . $h['apellidos'],

@@ -33,7 +33,7 @@ echo $this->parcial('parciales/encabezado', [
                     <div class="mt-auto d-flex gap-2">
                         <a class="btn btn-claro btn-sm flex-grow-1" href="<?= url('/panel/categorias/' . $c['id_categoria'] . '/editar') ?>"><i class="bi bi-pencil"></i> Editar</a>
                         <a class="btn btn-claro btn-sm" href="<?= url('/panel/habitaciones', ['categoria' => $c['id_categoria'], 'vista' => 'lista']) ?>" data-bs-toggle="tooltip" title="Ver habitaciones"><i class="bi bi-door-closed"></i></a>
-                        <form method="post" action="<?= url('/panel/categorias/' . $c['id_categoria'] . '/eliminar') ?>" data-confirmar="¿Eliminar la categoría <?= e($c['nombre']) ?>?" data-confirmar-texto="Sólo es posible si no tiene habitaciones asignadas." data-confirmar-boton="Eliminar">
+                        <form method="post" action="<?= url('/panel/categorias/' . $c['id_categoria'] . '/eliminar') ?>" data-confirmar="¿Eliminar la categoría <?= e($c['nombre']) ?>?" data-confirmar-texto="Pasa a la Papelera (borrado lógico). Sólo es posible si no tiene habitaciones asignadas." data-confirmar-boton="Eliminar">
                             <?= csrf_campo() ?><button class="btn btn-peligro-suave btn-sm" type="submit" aria-label="Eliminar"><i class="bi bi-trash"></i></button>
                         </form>
                     </div>

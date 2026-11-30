@@ -11,7 +11,7 @@ final class EmpleadoRepositorio
 {
     public static function listar(array $f, int $pagina): array
     {
-        $donde = ['1 = 1'];
+        $donde = ['e.eliminado = 0'];
         $p = [];
         if (!empty($f['q'])) {
             $donde[] = "(CONCAT(e.nombres, ' ', e.apellidos) LIKE :q OR e.ci LIKE :q2 OR e.correo LIKE :q3)";
@@ -32,7 +32,7 @@ final class EmpleadoRepositorio
             "SELECT e.*, c.nombre AS cargo, u.id_usuario, u.nombre_usuario, u.estado AS estado_cuenta, r.nombre AS rol
                FROM empleado e
                JOIN cargo c ON c.id_cargo = e.id_cargo
-               LEFT JOIN usuario u ON u.id_empleado = e.id_empleado
+               LEFT JOIN usuario u ON u.id_empleado = e.id_empleado AND u.eliminado = 0
                LEFT JOIN rol r ON r.id_rol = u.id_rol
               WHERE $where
               ORDER BY e.estado, e.apellidos, e.nombres
@@ -44,7 +44,7 @@ final class EmpleadoRepositorio
 
     public static function buscar(int $id): ?array
     {
-        return BaseDatos::fila('SELECT e.*, c.nombre AS cargo FROM empleado e JOIN cargo c ON c.id_cargo = e.id_cargo WHERE e.id_empleado = ?', [$id]);
+        return BaseDatos::fila('SELECT e.*, c.nombre AS cargo FROM empleado e JOIN cargo c ON c.id_cargo = e.id_cargo WHERE e.id_empleado = ? AND e.eliminado = 0', [$id]);
     }
 
     public static function existeCi(string $ci, int $excluir = 0): bool
@@ -67,7 +67,7 @@ final class EmpleadoRepositorio
         return BaseDatos::filas(
             "SELECT e.id_empleado, e.nombres, e.apellidos, c.nombre AS cargo FROM empleado e
                JOIN cargo c ON c.id_cargo = e.id_cargo
-              WHERE e.estado = 'ACTIVO' AND NOT EXISTS (SELECT 1 FROM usuario u WHERE u.id_empleado = e.id_empleado)
+              WHERE e.estado = 'ACTIVO' AND e.eliminado = 0 AND NOT EXISTS (SELECT 1 FROM usuario u WHERE u.id_empleado = e.id_empleado AND u.eliminado = 0)
               ORDER BY e.apellidos"
         );
     }
@@ -76,8 +76,8 @@ final class EmpleadoRepositorio
     {
         return BaseDatos::fila(
             "SELECT COUNT(*) AS total, COALESCE(SUM(estado = 'ACTIVO'), 0) AS activos,
-                    (SELECT COUNT(*) FROM usuario) AS cuentas
-               FROM empleado"
+                    (SELECT COUNT(*) FROM usuario WHERE eliminado = 0) AS cuentas
+               FROM empleado WHERE eliminado = 0"
         ) ?? [];
     }
 }

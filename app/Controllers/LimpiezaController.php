@@ -27,7 +27,7 @@ final class LimpiezaController extends Controlador
                     (SELECT MAX(he.fecha) FROM historial_estado_habitacion he
                       WHERE he.id_habitacion = h.id_habitacion AND he.estado_nuevo = 'LIMPIEZA') AS desde
                FROM habitacion h JOIN categoria_habitacion c ON c.id_categoria = h.id_categoria
-              WHERE h.estado = 'LIMPIEZA' ORDER BY h.piso, h.numero"
+              WHERE h.estado = 'LIMPIEZA' AND h.eliminado = 0 ORDER BY h.piso, h.numero"
         );
         foreach ($porLimpiar as &$h) {
             $h['llegada'] = $llegadas[(int) $h['id_habitacion']] ?? null;
@@ -45,7 +45,7 @@ final class LimpiezaController extends Controlador
         $disponibles = BaseDatos::filas(
             "SELECT h.id_habitacion, h.numero, h.piso, c.nombre AS categoria
                FROM habitacion h JOIN categoria_habitacion c ON c.id_categoria = h.id_categoria
-              WHERE h.estado = 'DISPONIBLE' ORDER BY h.piso, h.numero"
+              WHERE h.estado = 'DISPONIBLE' AND h.eliminado = 0 ORDER BY h.piso, h.numero"
         );
         foreach ($disponibles as &$h) {
             $h['llegada'] = $llegadas[(int) $h['id_habitacion']] ?? null;
@@ -63,7 +63,7 @@ final class LimpiezaController extends Controlador
         return $this->vista('limpieza/index', [
             'titulo' => 'Limpieza', 'porLimpiar' => $porLimpiar, 'salidas' => $salidas,
             'disponibles' => $disponibles, 'hechas' => $hechas,
-            'mantenimiento' => (int) BaseDatos::valor("SELECT COUNT(*) FROM habitacion WHERE estado = 'MANTENIMIENTO'"),
+            'mantenimiento' => (int) BaseDatos::valor("SELECT COUNT(*) FROM habitacion WHERE estado = 'MANTENIMIENTO' AND eliminado = 0"),
         ]);
     }
 
@@ -84,7 +84,7 @@ final class LimpiezaController extends Controlador
 
     private function habitacion(int $id, string $estado): array
     {
-        $h = BaseDatos::fila('SELECT id_habitacion, numero, estado FROM habitacion WHERE id_habitacion = ?', [$id]) ?? throw new ExcepcionHttp(404);
+        $h = BaseDatos::fila('SELECT id_habitacion, numero, estado FROM habitacion WHERE id_habitacion = ? AND eliminado = 0', [$id]) ?? throw new ExcepcionHttp(404);
         if ($h['estado'] !== $estado) {
             throw \App\Core\ExcepcionValidacion::campo('estado', "La habitación {$h['numero']} ya no está en " . strtolower($estado) . '.');
         }

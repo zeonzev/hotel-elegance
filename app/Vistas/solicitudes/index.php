@@ -32,7 +32,7 @@ echo $this->parcial('parciales/encabezado', [
                     <div class="fs-xs texto-tenue mt-1"><?= e($s['sigla'] . ' ' . $s['nro_documento']) ?> · <?= e($s['ciudad_procedencia']) ?> · <?= e($s['correo']) ?> · <?= e($s['telefono']) ?> · recibida <?= e(fecha($s['fecha'], 'hora')) ?></div>
                     <?php if ($s['mensaje']): ?><div class="fs-sm mt-2 p-2 rounded-3" style="background: var(--he-superficie-2)">«<?= e($s['mensaje']) ?>»</div><?php endif; ?>
                 </div>
-                <?php if ($s['estado'] === 'DESCARTADA' && puede('solicitudes.gestionar')): ?><form class="d-inline" method="post" action="<?= url('/panel/solicitudes/' . $s['id_solicitud'] . '/eliminar') ?>" data-confirmar="¿Eliminar esta solicitud?" data-confirmar-texto="La solicitud descartada se borra definitivamente." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-accion btn-peligro-suave" type="submit" data-bs-toggle="tooltip" title="Eliminar"><i class="bi bi-trash3"></i></button></form><?php endif; ?>
+                <?php if ($s['estado'] === 'DESCARTADA' && puede('solicitudes.gestionar')): ?><form class="d-inline" method="post" action="<?= url('/panel/solicitudes/' . $s['id_solicitud'] . '/eliminar') ?>" data-confirmar="¿Eliminar esta solicitud?" data-confirmar-texto="La solicitud pasa a la Papelera (borrado lógico)." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-accion btn-peligro-suave" type="submit" data-bs-toggle="tooltip" title="Eliminar"><i class="bi bi-trash3"></i></button></form><?php endif; ?>
                 <?php if ($s['estado'] === 'NUEVA'): ?>
                     <div class="d-flex gap-2">
                         <a class="btn btn-sm btn-primary" href="<?= url('/panel/reservas/nueva', ['solicitud' => $s['id_solicitud']]) ?>"><i class="bi bi-calendar-plus"></i> Atender</a>
@@ -57,7 +57,7 @@ echo $this->parcial('parciales/encabezado', [
             </div>
             <a class="btn btn-sm btn-claro" href="mailto:<?= e($m['correo']) ?>?subject=<?= rawurlencode('Re: ' . $m['asunto']) ?>"><i class="bi bi-reply"></i></a>
             <?php if (!$m['leido']): ?><form method="post" action="<?= url('/panel/mensajes/' . $m['id_mensaje'] . '/leido') ?>"><?= csrf_campo() ?><button class="btn btn-sm btn-claro" type="submit" title="Marcar como leído"><i class="bi bi-check2"></i></button></form><?php endif; ?>
-            <form class="d-inline" method="post" action="<?= url('/panel/mensajes/' . $m['id_mensaje'] . '/eliminar') ?>" data-confirmar="¿Eliminar este mensaje?" data-confirmar-texto="El mensaje de contacto se borra definitivamente." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-accion btn-peligro-suave" type="submit" data-bs-toggle="tooltip" title="Eliminar"><i class="bi bi-trash3"></i></button></form>
+            <form class="d-inline" method="post" action="<?= url('/panel/mensajes/' . $m['id_mensaje'] . '/eliminar') ?>" data-confirmar="¿Eliminar este mensaje?" data-confirmar-texto="El mensaje pasa a la Papelera (borrado lógico)." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-accion btn-peligro-suave" type="submit" data-bs-toggle="tooltip" title="Eliminar"><i class="bi bi-trash3"></i></button></form>
         </div>
     <?php endforeach; else: ?>
         <?= $this->parcial('parciales/vacio', ['icono' => 'bi-chat-left', 'titulo' => 'Sin mensajes', 'texto' => 'Todavía no llegaron mensajes desde el formulario de contacto.']) ?>

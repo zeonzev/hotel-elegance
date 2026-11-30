@@ -15,6 +15,7 @@ use App\Controllers\InstaladorController;
 use App\Controllers\LimpiezaController;
 use App\Controllers\ListaEsperaController;
 use App\Controllers\MarkovController;
+use App\Controllers\PapeleraController;
 use App\Controllers\PerfilController;
 use App\Controllers\PersonalController;
 use App\Controllers\PronosticoController;
@@ -81,6 +82,8 @@ return static function (Enrutador $r): void {
         $r->get('/base-datos', [BaseDatosController::class, 'index'], ['permiso:basedatos.ver']);
         $r->get('/base-datos/respaldo', [BaseDatosController::class, 'respaldo'], ['permiso:respaldo.descargar']);
         $r->post('/base-datos/tasa', [BaseDatosController::class, 'probarTasa'], ['permiso:sobreventa.calcular']);
+        $r->get('/papelera', [PapeleraController::class, 'index'], ['permiso:papelera.gestionar']);
+        $r->post('/papelera/{tabla}/{id}/restaurar', [PapeleraController::class, 'restaurar'], ['permiso:papelera.gestionar']);
         $r->get('/configuracion', [ConfiguracionController::class, 'index'], ['permiso:configuracion.gestionar']);
         $r->post('/configuracion', [ConfiguracionController::class, 'guardar'], ['permiso:configuracion.gestionar']);
 

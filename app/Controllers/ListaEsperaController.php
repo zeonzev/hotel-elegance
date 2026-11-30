@@ -24,7 +24,7 @@ final class ListaEsperaController extends Controlador
                JOIN categoria_habitacion c ON c.id_categoria = le.id_categoria
                LEFT JOIN reserva r ON r.id_reserva = le.id_reserva
                LEFT JOIN usuario u ON u.id_usuario = le.id_usuario
-              WHERE " . ($verTodas ? '1 = 1' : "le.estado IN ('EN_ESPERA', 'AVISAR') AND le.fecha_salida > CURDATE()") . "
+              WHERE le.eliminado = 0 AND " . ($verTodas ? '1 = 1' : "le.estado IN ('EN_ESPERA', 'AVISAR') AND le.fecha_salida > CURDATE()") . "
               ORDER BY le.estado = 'AVISAR' DESC, le.fecha_ingreso, le.fecha_registro"
         );
         foreach ($filas as &$f) {
@@ -51,7 +51,7 @@ final class ListaEsperaController extends Controlador
         if ($d['fecha_ingreso'] < date('Y-m-d')) {
             throw ExcepcionValidacion::campo('fecha_ingreso', 'La fecha de ingreso no puede ser anterior a hoy.');
         }
-        $huesped = BaseDatos::fila('SELECT id_huesped, nombres, apellidos FROM huesped WHERE nro_documento = ? LIMIT 1', [strtoupper((string) $d['nro_documento'])]);
+        $huesped = BaseDatos::fila('SELECT id_huesped, nombres, apellidos FROM huesped WHERE nro_documento = ? AND eliminado = 0 LIMIT 1', [strtoupper((string) $d['nro_documento'])]);
         if (!$huesped) {
             throw ExcepcionValidacion::campo('nro_documento', 'No hay un huésped con ese documento. Regístrelo primero en Huéspedes.');
         }
@@ -82,15 +82,14 @@ final class ListaEsperaController extends Controlador
 
     public function eliminar(string $id): Respuesta
     {
-        BaseDatos::fila('SELECT 1 FROM lista_espera WHERE id_espera = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
-        BaseDatos::consulta('DELETE FROM lista_espera WHERE id_espera = ?', [(int) $id]);
-        $this->bitacora('Reservas', 'Eliminar de lista de espera', 'Registro #' . $id);
+        BaseDatos::fila('SELECT 1 FROM lista_espera WHERE id_espera = ? AND eliminado = 0', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        \App\Servicios\PapeleraServicio::eliminar('lista_espera', (int) $id, 'Registro #' . $id);
         return $this->volver('Registro eliminado.');
     }
 
     private function registro(int $id): array
     {
-        $f = BaseDatos::fila('SELECT * FROM lista_espera WHERE id_espera = ?', [$id]) ?? throw new ExcepcionHttp(404);
+        $f = BaseDatos::fila('SELECT * FROM lista_espera WHERE id_espera = ? AND eliminado = 0', [$id]) ?? throw new ExcepcionHttp(404);
         if (!in_array($f['estado'], ['EN_ESPERA', 'AVISAR'], true)) {
             throw ExcepcionValidacion::campo('estado', 'Ese registro ya no está en espera.');
         }

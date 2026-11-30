@@ -53,7 +53,7 @@ final class BusquedaController extends Controlador
         if (Autenticacion::puede('habitaciones.ver')) {
             foreach (BaseDatos::filas(
                 'SELECT h.id_habitacion, h.numero, h.piso, h.estado, c.nombre AS categoria FROM habitacion h JOIN categoria_habitacion c ON c.id_categoria = h.id_categoria
-                  WHERE h.numero LIKE :a OR c.nombre LIKE :b ORDER BY h.numero LIMIT ' . $limite,
+                  WHERE h.eliminado = 0 AND (h.numero LIKE :a OR c.nombre LIKE :b) ORDER BY h.numero LIMIT ' . $limite,
                 ['a' => $like, 'b' => $like]
             ) as $h) {
                 $r['habitaciones'][] = ['titulo' => 'Habitación ' . $h['numero'] . ' · ' . $h['categoria'], 'detalle' => 'Piso ' . $h['piso'] . ' · ' . estado_info($h['estado'])[0], 'url' => url('/panel/habitaciones/' . $h['id_habitacion']), 'estado' => $h['estado']];

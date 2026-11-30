@@ -31,10 +31,10 @@ final class DashboardServicio
         $alojados = BaseDatos::fila("SELECT COUNT(*) AS reservas, COALESCE(SUM(cantidad_personas), 0) AS personas FROM reserva WHERE estado = 'EN_CURSO'");
 
         $inicioMes = date('Y-m-01');
-        $ingresosMes = (float) BaseDatos::valor('SELECT COALESCE(SUM(monto), 0) FROM pago WHERE fecha >= :d AND fecha < CURDATE() + INTERVAL 1 DAY', ['d' => $inicioMes]);
+        $ingresosMes = (float) BaseDatos::valor('SELECT COALESCE(SUM(monto), 0) FROM pago WHERE eliminado = 0 AND fecha >= :d AND fecha < CURDATE() + INTERVAL 1 DAY', ['d' => $inicioMes]);
         $inicioAnterior = (new DateTimeImmutable('first day of last month'))->format('Y-m-d');
         $finAnterior = (new DateTimeImmutable('first day of last month'))->modify('+' . ((int) date('j') - 1) . ' days')->format('Y-m-d');
-        $ingresosAnterior = (float) BaseDatos::valor('SELECT COALESCE(SUM(monto), 0) FROM pago WHERE fecha >= :d AND fecha < :h + INTERVAL 1 DAY', ['d' => $inicioAnterior, 'h' => $finAnterior]);
+        $ingresosAnterior = (float) BaseDatos::valor('SELECT COALESCE(SUM(monto), 0) FROM pago WHERE eliminado = 0 AND fecha >= :d AND fecha < :h + INTERVAL 1 DAY', ['d' => $inicioAnterior, 'h' => $finAnterior]);
 
         $mes = self::rendimiento($inicioMes, $hoy, $capacidad);
         $mesAnterior = self::rendimiento($inicioAnterior, $finAnterior, $capacidad);
@@ -57,7 +57,7 @@ final class DashboardServicio
             $ingresosMensuales[$inicio->modify("+$i months")->format('Y-m')] = 0.0;
         }
         foreach (BaseDatos::filas(
-            "SELECT DATE_FORMAT(fecha, '%Y-%m') AS mes, SUM(monto) AS total FROM pago WHERE fecha >= :d GROUP BY DATE_FORMAT(fecha, '%Y-%m')",
+            "SELECT DATE_FORMAT(fecha, '%Y-%m') AS mes, SUM(monto) AS total FROM pago WHERE eliminado = 0 AND fecha >= :d GROUP BY DATE_FORMAT(fecha, '%Y-%m')",
             ['d' => $inicio->format('Y-m-d')]
         ) as $f) {
             if (isset($ingresosMensuales[$f['mes']])) {
@@ -76,7 +76,7 @@ final class DashboardServicio
         $listaSalidas = BaseDatos::filas(
             "SELECT r.id_reserva, r.codigo, r.estado, r.monto_total, r.cargos_extra,
                     CONCAT(h.nombres, ' ', h.apellidos) AS huesped,
-                    (SELECT COALESCE(SUM(p.monto), 0) FROM pago p WHERE p.id_reserva = r.id_reserva) AS pagado,
+                    (SELECT COALESCE(SUM(p.monto), 0) FROM pago p WHERE p.id_reserva = r.id_reserva AND p.eliminado = 0) AS pagado,
                     (SELECT GROUP_CONCAT(x.numero SEPARATOR ', ') FROM detalle_reserva d JOIN habitacion x ON x.id_habitacion = d.id_habitacion WHERE d.id_reserva = r.id_reserva) AS habitaciones
                FROM vw_reserva r JOIN vw_huesped h ON h.id_huesped = r.id_huesped
               WHERE r.fecha_salida = CURDATE() AND r.estado IN ('EN_CURSO', 'FINALIZADA')

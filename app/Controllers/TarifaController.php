@@ -17,14 +17,14 @@ final class TarifaController extends Controlador
     {
         $tipo = (string) $this->solicitud->consulta('tipo', '');
         $vista = $this->solicitud->consulta('vista') === 'todas' ? 'todas' : 'vigentes';
-        $donde = $vista === 'vigentes' ? 't.fecha_fin >= CURDATE()' : '1 = 1';
+        $donde = $vista === 'vigentes' ? 't.eliminado = 0 AND t.fecha_fin >= CURDATE()' : 't.eliminado = 0';
         $p = [];
         if (in_array($tipo, ['ALTA', 'BAJA', 'ESPECIAL'], true)) {
             $donde .= ' AND t.tipo = :tipo';
             $p['tipo'] = $tipo;
         }
         $temporadas = BaseDatos::filas("SELECT t.* FROM temporada t WHERE $donde ORDER BY t.fecha_inicio", $p);
-        $categorias = BaseDatos::filas('SELECT * FROM categoria_habitacion ORDER BY tarifa_base');
+        $categorias = BaseDatos::filas('SELECT * FROM categoria_habitacion WHERE eliminado = 0 ORDER BY tarifa_base');
         $precios = [];
         foreach (BaseDatos::filas('SELECT * FROM tarifa_temporada') as $t) {
             $precios[(int) $t['id_temporada']][(int) $t['id_categoria']] = (float) $t['precio_noche'];
@@ -59,7 +59,7 @@ final class TarifaController extends Controlador
 
     public function editar(string $id): Respuesta
     {
-        $t = BaseDatos::fila('SELECT * FROM temporada WHERE id_temporada = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        $t = BaseDatos::fila('SELECT * FROM temporada WHERE id_temporada = ? AND eliminado = 0', [(int) $id]) ?? throw new ExcepcionHttp(404);
         $precios = [];
         foreach (BaseDatos::filas('SELECT * FROM tarifa_temporada WHERE id_temporada = ?', [(int) $id]) as $p) {
             $precios[(int) $p['id_categoria']] = (float) $p['precio_noche'];
@@ -69,7 +69,7 @@ final class TarifaController extends Controlador
 
     public function actualizar(string $id): Respuesta
     {
-        BaseDatos::fila('SELECT 1 FROM temporada WHERE id_temporada = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        BaseDatos::fila('SELECT 1 FROM temporada WHERE id_temporada = ? AND eliminado = 0', [(int) $id]) ?? throw new ExcepcionHttp(404);
         [$datos, $precios] = $this->datos();
         BaseDatos::transaccion(function () use ($id, $datos, $precios) {
             BaseDatos::actualizar('temporada', $datos, 'id_temporada = :id', ['id' => (int) $id]);
@@ -82,9 +82,10 @@ final class TarifaController extends Controlador
 
     public function eliminar(string $id): Respuesta
     {
-        $t = BaseDatos::fila('SELECT * FROM temporada WHERE id_temporada = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
-        BaseDatos::consulta('DELETE FROM temporada WHERE id_temporada = ?', [(int) $id]);
-        $this->bitacora('Tarifas', 'Eliminar temporada', $t['nombre']);
+        $t = BaseDatos::fila('SELECT * FROM temporada WHERE id_temporada = ? AND eliminado = 0', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        BaseDatos::actualizar('temporada', ['estado' => 0], 'id_temporada = :id', ['id' => (int) $id]);
+        \App\Servicios\PapeleraServicio::eliminar('temporada', (int) $id, $t['nombre']);
+        TarifaServicio::reiniciarCache();
         return $this->redirigir('/panel/tarifas', "Temporada {$t['nombre']} eliminada. Las reservas ya registradas conservan su monto.");
     }
 
@@ -107,7 +108,7 @@ final class TarifaController extends Controlador
                JOIN categoria_habitacion c ON c.id_categoria = s.id_categoria LEFT JOIN temporada t ON t.id_temporada = s.id_temporada
               ORDER BY s.fecha DESC LIMIT 8'
         );
-        $especiales = BaseDatos::filas("SELECT * FROM temporada WHERE tipo = 'ESPECIAL' AND fecha_fin >= CURDATE() ORDER BY fecha_inicio LIMIT 6");
+        $especiales = BaseDatos::filas("SELECT * FROM temporada WHERE tipo = 'ESPECIAL' AND eliminado = 0 AND fecha_fin >= CURDATE() ORDER BY fecha_inicio LIMIT 6");
         return $this->vista('tarifas/sugerencia', [
             'titulo' => 'Tarifa referencial', 'categorias' => $categorias, 'resultado' => $resultado, 'recientes' => $recientes,
             'desde' => $desde ?: date('Y-m-d', strtotime('+10 days')), 'hasta' => $hasta ?: date('Y-m-d', strtotime('+12 days')),

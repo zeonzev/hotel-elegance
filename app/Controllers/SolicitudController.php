@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\BaseDatos;
 use App\Core\Respuesta;
+use App\Servicios\PapeleraServicio;
 
 final class SolicitudController extends Controlador
 {
@@ -24,13 +25,13 @@ final class SolicitudController extends Controlador
             ['estado' => $estado, 'estado2' => $estado]
         );
         $conteo = [];
-        foreach (BaseDatos::filas('SELECT estado, COUNT(*) n FROM solicitud_reserva GROUP BY estado') as $f) {
+        foreach (BaseDatos::filas('SELECT estado, COUNT(*) n FROM solicitud_reserva WHERE eliminado = 0 GROUP BY estado') as $f) {
             $conteo[$f['estado']] = (int) $f['n'];
         }
         return $this->vista('solicitudes/index', [
             'titulo' => 'Solicitudes web', 'pestana' => $pestana, 'estado' => $estado, 'solicitudes' => $solicitudes, 'conteo' => $conteo,
-            'mensajes' => BaseDatos::filas('SELECT * FROM mensaje_contacto ORDER BY leido, fecha DESC LIMIT 100'),
-            'noLeidos' => (int) BaseDatos::valor('SELECT COUNT(*) FROM mensaje_contacto WHERE leido = 0'),
+            'mensajes' => BaseDatos::filas('SELECT * FROM mensaje_contacto WHERE eliminado = 0 ORDER BY leido, fecha DESC LIMIT 100'),
+            'noLeidos' => (int) BaseDatos::valor('SELECT COUNT(*) FROM mensaje_contacto WHERE leido = 0 AND eliminado = 0'),
         ]);
     }
 
@@ -49,19 +50,17 @@ final class SolicitudController extends Controlador
 
     public function eliminar(string $id): Respuesta
     {
-        $borradas = BaseDatos::consulta("DELETE FROM solicitud_reserva WHERE id_solicitud = ? AND estado = 'DESCARTADA'", [(int) $id])->rowCount();
-        if (!$borradas) {
+        if (!BaseDatos::valor("SELECT 1 FROM solicitud_reserva WHERE id_solicitud = ? AND estado = 'DESCARTADA' AND eliminado = 0", [(int) $id])) {
             return $this->volver('Solo se eliminan solicitudes descartadas.', 'error');
         }
-        $this->bitacora('Reservas', 'Eliminar solicitud web', 'Solicitud #' . $id);
+        PapeleraServicio::eliminar('solicitud_reserva', (int) $id, 'Solicitud #' . $id);
         return $this->volver('Solicitud eliminada.');
     }
 
     public function eliminarMensaje(string $id): Respuesta
     {
-        $m = BaseDatos::fila('SELECT nombre, asunto FROM mensaje_contacto WHERE id_mensaje = ?', [(int) $id]) ?? throw new \App\Core\ExcepcionHttp(404);
-        BaseDatos::consulta('DELETE FROM mensaje_contacto WHERE id_mensaje = ?', [(int) $id]);
-        $this->bitacora('Reservas', 'Eliminar mensaje', "{$m['asunto']} · {$m['nombre']}");
+        $m = BaseDatos::fila('SELECT nombre, asunto FROM mensaje_contacto WHERE id_mensaje = ? AND eliminado = 0', [(int) $id]) ?? throw new \App\Core\ExcepcionHttp(404);
+        PapeleraServicio::eliminar('mensaje_contacto', (int) $id, "{$m['asunto']} · {$m['nombre']}");
         return $this->volver('Mensaje eliminado.');
     }
 }

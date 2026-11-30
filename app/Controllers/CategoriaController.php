@@ -9,6 +9,7 @@ use App\Core\ExcepcionHttp;
 use App\Core\ExcepcionValidacion;
 use App\Core\Respuesta;
 use App\Repositorios\ComodidadRepositorio;
+use App\Servicios\PapeleraServicio;
 use App\Servicios\TarifaServicio;
 
 final class CategoriaController extends Controlador
@@ -16,9 +17,9 @@ final class CategoriaController extends Controlador
     public function index(): Respuesta
     {
         $categorias = BaseDatos::filas(
-            "SELECT c.*, (SELECT COUNT(*) FROM habitacion h WHERE h.id_categoria = c.id_categoria) AS habitaciones,
-                    (SELECT COUNT(*) FROM habitacion h WHERE h.id_categoria = c.id_categoria AND h.estado = 'DISPONIBLE') AS disponibles
-               FROM categoria_habitacion c ORDER BY c.tarifa_base"
+            "SELECT c.*, (SELECT COUNT(*) FROM habitacion h WHERE h.id_categoria = c.id_categoria AND h.eliminado = 0) AS habitaciones,
+                    (SELECT COUNT(*) FROM habitacion h WHERE h.id_categoria = c.id_categoria AND h.estado = 'DISPONIBLE' AND h.eliminado = 0) AS disponibles
+               FROM categoria_habitacion c WHERE c.eliminado = 0 ORDER BY c.tarifa_base"
         );
         foreach ($categorias as &$c) {
             $c['tarifa_hoy'] = TarifaServicio::precioNoche((int) $c['id_categoria'], date('Y-m-d'));
@@ -45,14 +46,14 @@ final class CategoriaController extends Controlador
 
     public function editar(string $id): Respuesta
     {
-        $c = BaseDatos::fila('SELECT * FROM categoria_habitacion WHERE id_categoria = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        $c = BaseDatos::fila('SELECT * FROM categoria_habitacion WHERE id_categoria = ? AND eliminado = 0', [(int) $id]) ?? throw new ExcepcionHttp(404);
         $c['comodidades'] = implode("\n", ComodidadRepositorio::deCategoria((int) $id));
         return $this->vista('categorias/formulario', ['titulo' => 'Editar categoría', 'categoria' => $c, 'imagenes' => $this->imagenes()]);
     }
 
     public function actualizar(string $id): Respuesta
     {
-        BaseDatos::fila('SELECT 1 FROM categoria_habitacion WHERE id_categoria = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        BaseDatos::fila('SELECT 1 FROM categoria_habitacion WHERE id_categoria = ? AND eliminado = 0', [(int) $id]) ?? throw new ExcepcionHttp(404);
         $d = $this->datos((int) $id);
         $comodidades = $this->comodidades();
         BaseDatos::transaccion(function () use ($d, $id, $comodidades) {
@@ -66,18 +67,16 @@ final class CategoriaController extends Controlador
 
     public function eliminar(string $id): Respuesta
     {
-        $c = BaseDatos::fila('SELECT * FROM categoria_habitacion WHERE id_categoria = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
-        $habitaciones = (int) BaseDatos::valor('SELECT COUNT(*) FROM habitacion WHERE id_categoria = ?', [(int) $id]);
+        $c = BaseDatos::fila('SELECT * FROM categoria_habitacion WHERE id_categoria = ? AND eliminado = 0', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        $habitaciones = (int) BaseDatos::valor('SELECT COUNT(*) FROM habitacion WHERE id_categoria = ? AND eliminado = 0', [(int) $id]);
         if ($habitaciones > 0) {
             return $this->volver("La categoría {$c['nombre']} tiene $habitaciones habitación(es) asignada(s) y no puede eliminarse.", 'error');
         }
-        try {
-            BaseDatos::consulta('DELETE FROM categoria_habitacion WHERE id_categoria = ?', [(int) $id]);
-        } catch (\PDOException $e) {
-            return $this->volver("La categoría {$c['nombre']} tiene reservas históricas asociadas; desactívela en lugar de eliminarla.", 'error');
-        }
-        $this->bitacora('Habitaciones', 'Eliminar categoría', $c['nombre']);
-        return $this->redirigir('/panel/categorias', "Categoría {$c['nombre']} eliminada.");
+        // Borrado lógico: se desactiva y se marca eliminada; las reservas históricas la siguen mostrando
+        BaseDatos::actualizar('categoria_habitacion', ['estado' => 0], 'id_categoria = :id', ['id' => (int) $id]);
+        PapeleraServicio::eliminar('categoria_habitacion', (int) $id, $c['nombre']);
+        TarifaServicio::reiniciarCache();
+        return $this->redirigir('/panel/categorias', "Categoría {$c['nombre']} eliminada. Se puede restaurar desde la Papelera.");
     }
 
     private function imagenes(): array

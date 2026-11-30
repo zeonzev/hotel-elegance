@@ -89,7 +89,7 @@ final class HuespedController extends Controlador
     {
         $huesped = HuespedRepositorio::buscar((int) $id) ?? throw new ExcepcionHttp(404);
         BaseDatos::llamar('sp_eliminar_huesped', [(int) $id, Autenticacion::id()]);
-        return $this->redirigir('/panel/huespedes', "Huésped {$huesped['nombres']} {$huesped['apellidos']} eliminado.");
+        return $this->redirigir('/panel/huespedes', "Huésped {$huesped['nombres']} {$huesped['apellidos']} eliminado. Se puede restaurar desde la Papelera.");
     }
 
     public function buscar(): Respuesta

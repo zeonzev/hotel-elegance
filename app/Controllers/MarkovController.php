@@ -30,7 +30,7 @@ final class MarkovController extends Controlador
         return $this->vista('markov/index', [
             'titulo'     => 'Cadenas de Markov',
             'a'          => $analisis,
-            'categorias' => BaseDatos::filas('SELECT id_categoria, nombre FROM categoria_habitacion ORDER BY id_categoria'),
+            'categorias' => BaseDatos::filas('SELECT id_categoria, nombre FROM categoria_habitacion WHERE eliminado = 0 ORDER BY id_categoria'),
             'historica'  => SobreventaServicio::tasaVigente($config),
             'config'     => $config,
         ]);

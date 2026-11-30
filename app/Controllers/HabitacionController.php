@@ -9,13 +9,14 @@ use App\Core\ExcepcionHttp;
 use App\Core\ExcepcionValidacion;
 use App\Core\Respuesta;
 use App\Servicios\HabitacionServicio;
+use App\Servicios\PapeleraServicio;
 
 final class HabitacionController extends Controlador
 {
     public function index(): Respuesta
     {
         $filtros = $this->solicitud->solo(['estado', 'categoria', 'piso', 'vista']);
-        $donde = ['1 = 1'];
+        $donde = ['h.eliminado = 0'];
         $p = [];
         if ($filtros['estado']) {
             $donde[] = 'h.estado = :estado';
@@ -45,13 +46,13 @@ final class HabitacionController extends Controlador
             $pisos[(int) $h['piso']][] = $h;
         }
         $conteo = ['DISPONIBLE' => 0, 'OCUPADA' => 0, 'LIMPIEZA' => 0, 'MANTENIMIENTO' => 0];
-        foreach (BaseDatos::filas('SELECT estado, COUNT(*) n FROM habitacion GROUP BY estado') as $f) {
+        foreach (BaseDatos::filas('SELECT estado, COUNT(*) n FROM habitacion WHERE eliminado = 0 GROUP BY estado') as $f) {
             $conteo[$f['estado']] = (int) $f['n'];
         }
         return $this->vista('habitaciones/index', [
             'titulo' => 'Habitaciones', 'habitaciones' => $habitaciones, 'pisos' => $pisos, 'filtros' => $filtros, 'conteo' => $conteo,
-            'categorias' => BaseDatos::filas('SELECT * FROM categoria_habitacion ORDER BY tarifa_base'),
-            'listaPisos' => BaseDatos::consulta('SELECT DISTINCT piso FROM habitacion ORDER BY piso')->fetchAll(\PDO::FETCH_COLUMN),
+            'categorias' => BaseDatos::filas('SELECT * FROM categoria_habitacion WHERE eliminado = 0 ORDER BY tarifa_base'),
+            'listaPisos' => BaseDatos::consulta('SELECT DISTINCT piso FROM habitacion WHERE eliminado = 0 ORDER BY piso')->fetchAll(\PDO::FETCH_COLUMN),
         ]);
     }
 
@@ -72,7 +73,7 @@ final class HabitacionController extends Controlador
     {
         $habitacion = BaseDatos::fila(
             'SELECT h.*, c.nombre AS categoria, c.capacidad, c.tarifa_base, c.camas, c.superficie_m2, c.imagen
-               FROM habitacion h JOIN categoria_habitacion c ON c.id_categoria = h.id_categoria WHERE h.id_habitacion = ?',
+               FROM habitacion h JOIN categoria_habitacion c ON c.id_categoria = h.id_categoria WHERE h.id_habitacion = ? AND h.eliminado = 0',
             [(int) $id]
         ) ?? throw new ExcepcionHttp(404, 'La habitación no existe.');
         $historial = BaseDatos::filas(
@@ -100,13 +101,13 @@ final class HabitacionController extends Controlador
 
     public function editar(string $id): Respuesta
     {
-        $habitacion = BaseDatos::fila('SELECT * FROM habitacion WHERE id_habitacion = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        $habitacion = BaseDatos::fila('SELECT * FROM habitacion WHERE id_habitacion = ? AND eliminado = 0', [(int) $id]) ?? throw new ExcepcionHttp(404);
         return $this->vista('habitaciones/formulario', ['titulo' => 'Editar habitación ' . $habitacion['numero'], 'habitacion' => $habitacion, 'categorias' => $this->categorias()]);
     }
 
     public function actualizar(string $id): Respuesta
     {
-        BaseDatos::fila('SELECT 1 FROM habitacion WHERE id_habitacion = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        BaseDatos::fila('SELECT 1 FROM habitacion WHERE id_habitacion = ? AND eliminado = 0', [(int) $id]) ?? throw new ExcepcionHttp(404);
         $d = $this->datosValidados((int) $id);
         BaseDatos::actualizar('habitacion', $d, 'id_habitacion = :id', ['id' => (int) $id]);
         $this->bitacora('Habitaciones', 'Modificar habitación', "Habitación {$d['numero']}");
@@ -115,23 +116,18 @@ final class HabitacionController extends Controlador
 
     public function eliminar(string $id): Respuesta
     {
-        $h = BaseDatos::fila('SELECT * FROM habitacion WHERE id_habitacion = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
-        try {
-            BaseDatos::consulta('DELETE FROM habitacion WHERE id_habitacion = ?', [(int) $id]);
-        } catch (\PDOException $e) {
-            if ((int) ($e->errorInfo[1] ?? 0) === 1451) {
-                return $this->volver("La habitación {$h['numero']} tiene reservas asociadas y no puede eliminarse. Póngala en MANTENIMIENTO para retirarla de la venta.", 'error');
-            }
-            throw $e;
+        $h = BaseDatos::fila('SELECT * FROM habitacion WHERE id_habitacion = ? AND eliminado = 0', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        if ($h['estado'] === 'OCUPADA' || HabitacionServicio::reservasFuturas((int) $id) > 0) {
+            return $this->volver("La habitación {$h['numero']} está ocupada o tiene reservas próximas: reasígnelas antes de eliminarla.", 'error');
         }
-        $this->bitacora('Habitaciones', 'Eliminar habitación', "Habitación {$h['numero']}");
-        return $this->redirigir('/panel/habitaciones', "Habitación {$h['numero']} eliminada.");
+        PapeleraServicio::eliminar('habitacion', (int) $id, "Habitación {$h['numero']}");
+        return $this->redirigir('/panel/habitaciones', "Habitación {$h['numero']} eliminada. Se puede restaurar desde la Papelera.");
     }
 
     public function cambiarEstado(string $id): Respuesta
     {
         $d = $this->validar(['estado' => 'requerido|en:DISPONIBLE,OCUPADA,LIMPIEZA,MANTENIMIENTO', 'motivo' => 'opcional|max:255']);
-        $numero = BaseDatos::valor('SELECT numero FROM habitacion WHERE id_habitacion = ?', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        $numero = BaseDatos::valor('SELECT numero FROM habitacion WHERE id_habitacion = ? AND eliminado = 0', [(int) $id]) ?? throw new ExcepcionHttp(404);
         $cambio = BaseDatos::transaccion(fn () => HabitacionServicio::cambiarEstado((int) $id, (string) $d['estado'], $d['motivo']));
         if (!$cambio) {
             return $this->volver("La habitación $numero ya estaba en ese estado: no se registraron cambios.", 'info');
@@ -161,10 +157,11 @@ final class HabitacionController extends Controlador
             'descripcion' => 'opcional|max:255',
         ], ['numero' => 'número', 'id_categoria' => 'categoría']);
         // CU-08 paso 4: el número no se repite
-        if (BaseDatos::valor('SELECT COUNT(*) FROM habitacion WHERE numero = ? AND id_habitacion <> ?', [$d['numero'], $excluir])) {
-            throw ExcepcionValidacion::campo('numero', "Ya existe la habitación {$d['numero']}.");
+        $repetida = BaseDatos::fila('SELECT eliminado FROM habitacion WHERE numero = ? AND id_habitacion <> ?', [$d['numero'], $excluir]);
+        if ($repetida) {
+            throw ExcepcionValidacion::campo('numero', $repetida['eliminado'] ? "La habitación {$d['numero']} está en la Papelera: restáurela en lugar de crearla de nuevo." : "Ya existe la habitación {$d['numero']}.");
         }
-        if (!BaseDatos::valor('SELECT 1 FROM categoria_habitacion WHERE id_categoria = ?', [(int) $d['id_categoria']])) {
+        if (!BaseDatos::valor('SELECT 1 FROM categoria_habitacion WHERE id_categoria = ? AND eliminado = 0', [(int) $d['id_categoria']])) {
             throw ExcepcionValidacion::campo('id_categoria', 'Seleccione una categoría registrada.');
         }
         return ['numero' => strtoupper((string) $d['numero']), 'piso' => (int) $d['piso'], 'id_categoria' => (int) $d['id_categoria'], 'descripcion' => $d['descripcion']];

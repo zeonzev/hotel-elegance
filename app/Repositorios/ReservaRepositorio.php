@@ -54,7 +54,7 @@ final class ReservaRepositorio
             "SELECT r.*, CONCAT(h.nombres, ' ', h.apellidos) AS huesped, h.nro_documento, h.nacionalidad, c.nombre AS canal, c.icono AS canal_icono,
                     DATEDIFF(r.fecha_salida, r.fecha_ingreso) AS noches,
                     (SELECT GROUP_CONCAT(COALESCE(x.numero, 'Por asignar') ORDER BY x.numero SEPARATOR ', ') FROM detalle_reserva d LEFT JOIN habitacion x ON x.id_habitacion = d.id_habitacion WHERE d.id_reserva = r.id_reserva) AS habitaciones,
-                    (SELECT COALESCE(SUM(pg.monto), 0) FROM pago pg WHERE pg.id_reserva = r.id_reserva) AS pagado
+                    (SELECT COALESCE(SUM(pg.monto), 0) FROM pago pg WHERE pg.id_reserva = r.id_reserva AND pg.eliminado = 0) AS pagado
                FROM vw_reserva r
                JOIN vw_huesped h ON h.id_huesped = r.id_huesped
                JOIN canal_reserva c ON c.id_canal = r.id_canal
@@ -99,7 +99,7 @@ final class ReservaRepositorio
         $filas = BaseDatos::filas(
             "SELECT r.id_reserva, r.codigo, r.estado, r.fecha_ingreso, r.fecha_salida, r.monto_total, r.cargos_extra, r.es_sobreventa,
                     CONCAT(h.nombres, ' ', h.apellidos) AS huesped, h.telefono, h.correo, c.nombre AS canal,
-                    (SELECT COALESCE(SUM(p.monto), 0) FROM pago p WHERE p.id_reserva = r.id_reserva) AS pagado,
+                    (SELECT COALESCE(SUM(p.monto), 0) FROM pago p WHERE p.id_reserva = r.id_reserva AND p.eliminado = 0) AS pagado,
                     (SELECT GROUP_CONCAT(COALESCE(x.numero, 'Por asignar') ORDER BY x.numero SEPARATOR ', ')
                        FROM detalle_reserva d LEFT JOIN habitacion x ON x.id_habitacion = d.id_habitacion WHERE d.id_reserva = r.id_reserva) AS habitaciones
                FROM vw_reserva r

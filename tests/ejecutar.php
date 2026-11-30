@@ -442,7 +442,13 @@ prueba('sp_eliminar_huesped borra un huésped sin reservas y el disparador lo de
     ]));
     BaseDatos::llamar('sp_eliminar_huesped', [$id, null]);
     afirmar(HuespedRepositorio::buscar($id) === null);
+    afirmar((int) BaseDatos::valor('SELECT eliminado FROM huesped WHERE id_huesped = ?', [$id]) === 1, 'La fila debe seguir en la tabla (borrado lógico)');
     afirmar((bool) BaseDatos::valor("SELECT 1 FROM bitacora WHERE accion = 'Eliminar huésped' AND descripcion LIKE '%99200001%'"));
+    $otraVez = HuespedRepositorio::crear(HuespedRepositorio::validar([
+        'id_tipo_documento' => 1, 'nro_documento' => '99200001', 'nombres' => 'Registro', 'apellidos' => 'Restaurado',
+        'nacionalidad' => 'Boliviana', 'ciudad_procedencia' => 'La Paz',
+    ]));
+    afirmar($otraVez === $id && HuespedRepositorio::buscar($id)['apellidos'] === 'Restaurado', 'Registrar el mismo documento restaura al huésped eliminado');
 });
 prueba('sp_eliminar_huesped no borra un huésped que tiene reservas', function () use ($idHuesped) {
     $e = lanza(fn () => BaseDatos::llamar('sp_eliminar_huesped', [$idHuesped, null]));
@@ -451,13 +457,77 @@ prueba('sp_eliminar_huesped no borra un huésped que tiene reservas', function (
 });
 prueba('Eliminar pago: se permite en una reserva activa y el disparador lo bloquea si está finalizada', function () {
     $idActiva = (int) BaseDatos::valor("SELECT p.id_pago FROM pago p JOIN reserva r ON r.id_reserva = p.id_reserva WHERE r.estado = 'CONFIRMADA' LIMIT 1");
+    $reserva = (int) BaseDatos::valor('SELECT id_reserva FROM pago WHERE id_pago = ?', [$idActiva]);
+    $antes = (float) BaseDatos::valor('SELECT fn_pagado_reserva(?)', [$reserva]);
+    $monto = (float) BaseDatos::valor('SELECT monto FROM pago WHERE id_pago = ?', [$idActiva]);
     FacturaServicio::eliminarPago($idActiva);
-    afirmar(!BaseDatos::valor('SELECT 1 FROM pago WHERE id_pago = ?', [$idActiva]));
+    afirmar((int) BaseDatos::valor('SELECT eliminado FROM pago WHERE id_pago = ?', [$idActiva]) === 1, 'El pago sigue en la tabla marcado como eliminado');
+    cerca((float) BaseDatos::valor('SELECT fn_pagado_reserva(?)', [$reserva]), $antes - $monto, 0.001);
     afirmar((bool) BaseDatos::valor("SELECT 1 FROM bitacora WHERE accion = 'Eliminar pago' AND ip = 'BD'"));
     $idFinalizada = (int) BaseDatos::valor("SELECT p.id_pago FROM pago p JOIN reserva r ON r.id_reserva = p.id_reserva WHERE r.estado = 'FINALIZADA' LIMIT 1");
     $e = lanza(fn () => FacturaServicio::eliminarPago($idFinalizada));
     afirmar(str_contains($e->getMessage(), 'finalizada'));
     lanza(fn () => BaseDatos::consulta('DELETE FROM pago WHERE id_pago = ?', [$idFinalizada]), PDOException::class);
+});
+
+// --- Borrado lógico y protección de cuentas ---
+prueba('Borrado lógico: ningún DELETE pasa en las 10 tablas protegidas, ni desde phpMyAdmin', function () {
+    foreach (\App\Servicios\PapeleraServicio::TIPOS as $tabla => [$clave]) {
+        $id = BaseDatos::valor("SELECT $clave FROM $tabla LIMIT 1");
+        if ($id === null) {
+            continue;
+        }
+        $e = lanza(fn () => BaseDatos::consulta("DELETE FROM $tabla WHERE $clave = ?", [$id]), PDOException::class);
+        afirmar(str_contains($e->getMessage(), 'Borrado lógico'), "La tabla $tabla no está protegida");
+    }
+});
+prueba('Papelera: una habitación eliminada desaparece del inventario y se restaura igual', function () {
+    $total = DisponibilidadServicio::totalHabitaciones();
+    $id = (int) BaseDatos::valor("SELECT id_habitacion FROM habitacion WHERE estado = 'DISPONIBLE' AND eliminado = 0 LIMIT 1");
+    \App\Servicios\PapeleraServicio::eliminar('habitacion', $id, 'prueba');
+    afirmar(DisponibilidadServicio::totalHabitaciones() === $total - 1);
+    afirmar(count(array_filter(\App\Servicios\PapeleraServicio::listar('habitacion'), fn ($r) => (int) $r['id'] === $id)) === 1);
+    \App\Servicios\PapeleraServicio::restaurar('habitacion', $id);
+    afirmar(DisponibilidadServicio::totalHabitaciones() === $total);
+    lanza(fn () => \App\Servicios\PapeleraServicio::restaurar('habitacion', $id));
+});
+prueba('El disparador no deja al sistema sin administrador activo', function () {
+    $admins = BaseDatos::consulta("SELECT id_usuario FROM usuario WHERE id_rol = 1 AND estado = 'ACTIVO' AND eliminado = 0")->fetchAll(\PDO::FETCH_COLUMN);
+    $ultimo = (int) array_pop($admins);
+    foreach ($admins as $id) {
+        BaseDatos::consulta("UPDATE usuario SET estado = 'INACTIVO' WHERE id_usuario = ?", [$id]);
+    }
+    afirmar(\App\Servicios\CuentaServicio::esUltimoAdmin($ultimo));
+    foreach (["estado = 'BLOQUEADO'", "estado = 'INACTIVO'", 'id_rol = 2', 'eliminado = 1'] as $cambio) {
+        $e = lanza(fn () => BaseDatos::consulta("UPDATE usuario SET $cambio WHERE id_usuario = ?", [$ultimo]), PDOException::class);
+        afirmar(str_contains($e->getMessage(), 'único administrador'));
+    }
+    lanza(fn () => \App\Servicios\CuentaServicio::eliminar($ultimo));
+    foreach ($admins as $id) {
+        BaseDatos::consulta("UPDATE usuario SET estado = 'ACTIVO' WHERE id_usuario = ?", [$id]);
+    }
+});
+prueba('Nadie puede eliminar, deshabilitar ni cambiar el rol de su propia cuenta', function () {
+    $yo = BaseDatos::fila("SELECT u.*, r.nombre AS rol FROM usuario u JOIN rol r ON r.id_rol = u.id_rol WHERE u.nombre_usuario = 'recepcion'");
+    Autenticacion::simular($yo);
+    foreach ([
+        fn () => \App\Servicios\CuentaServicio::eliminar((int) $yo['id_usuario']),
+        fn () => \App\Servicios\CuentaServicio::cambiarEstado((int) $yo['id_usuario'], 'INACTIVO'),
+        fn () => \App\Servicios\CuentaServicio::asignarRol((int) $yo['id_usuario'], 1),
+    ] as $accion) {
+        $e = lanza($accion);
+        afirmar(str_contains($e->getMessage(), 'su propia cuenta'));
+    }
+    Autenticacion::simular(null);
+    afirmar((int) BaseDatos::valor('SELECT eliminado FROM usuario WHERE id_usuario = ?', [$yo['id_usuario']]) === 0);
+});
+prueba('Eliminar una cuenta es lógico: no puede ingresar y crearla de nuevo la restaura', function () {
+    $u = BaseDatos::fila("SELECT * FROM usuario WHERE nombre_usuario = 'rcondori'");
+    \App\Servicios\CuentaServicio::eliminar((int) $u['id_usuario']);
+    afirmar((int) BaseDatos::valor('SELECT eliminado FROM usuario WHERE id_usuario = ?', [$u['id_usuario']]) === 1);
+    lanza(fn () => \App\Servicios\CuentaServicio::iniciarSesion('rcondori', 'cualquiera', '127.0.0.1'));
+    $cuenta = \App\Servicios\CuentaServicio::crearCuenta((int) $u['id_empleado'], 2);
+    afirmar($cuenta['id_usuario'] === (int) $u['id_usuario'] && $cuenta['nombre_usuario'] === 'rcondori');
 });
 
 prueba('El respaldo incluye tablas, datos, funciones, vistas, procedimientos y disparadores', function () {

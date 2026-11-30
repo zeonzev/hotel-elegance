@@ -45,7 +45,7 @@ final class DisponibilidadServicio
                     c.capacidad, c.tarifa_base, c.camas
                FROM habitacion h
                JOIN categoria_habitacion c ON c.id_categoria = h.id_categoria
-              WHERE h.estado <> 'MANTENIMIENTO' $filtro
+              WHERE h.estado <> 'MANTENIMIENTO' AND h.eliminado = 0 $filtro
                 AND NOT EXISTS (
                     SELECT 1 FROM detalle_reserva d
                       JOIN vw_reserva r ON r.id_reserva = d.id_reserva
@@ -81,12 +81,12 @@ final class DisponibilidadServicio
 
     public static function capacidad(): int
     {
-        return (int) BaseDatos::valor("SELECT COUNT(*) FROM habitacion WHERE estado <> 'MANTENIMIENTO'");
+        return (int) BaseDatos::valor("SELECT COUNT(*) FROM habitacion WHERE estado <> 'MANTENIMIENTO' AND eliminado = 0");
     }
 
     public static function totalHabitaciones(): int
     {
-        return (int) BaseDatos::valor('SELECT COUNT(*) FROM habitacion');
+        return (int) BaseDatos::valor('SELECT COUNT(*) FROM habitacion WHERE eliminado = 0');
     }
 
     public static function ocupacionPorNoche(string $desde, string $hasta, ?int $capacidad = null, ?int $idCategoria = null): array
@@ -141,7 +141,7 @@ final class DisponibilidadServicio
         $habitaciones = BaseDatos::filas(
             "SELECT h.id_habitacion, h.numero, h.piso, h.estado, c.nombre AS categoria, c.id_categoria
                FROM habitacion h JOIN categoria_habitacion c ON c.id_categoria = h.id_categoria
-              WHERE 1 = 1 $filtro ORDER BY h.piso, h.numero",
+              WHERE h.eliminado = 0 $filtro ORDER BY h.piso, h.numero",
             $p
         );
         $reservas = BaseDatos::filas(

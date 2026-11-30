@@ -40,8 +40,8 @@ final class DisponibilidadController extends Controlador
         return $this->vista('disponibilidad/index', [
             'titulo' => 'Disponibilidad', 'rack' => DisponibilidadServicio::rack($desde, $dias, $categoria, $piso),
             'dias' => $dias, 'desde' => $desde, 'categoria' => $categoria, 'piso' => $piso,
-            'categorias' => BaseDatos::filas('SELECT id_categoria, nombre FROM categoria_habitacion ORDER BY tarifa_base'),
-            'pisos' => BaseDatos::consulta('SELECT DISTINCT piso FROM habitacion ORDER BY piso')->fetchAll(\PDO::FETCH_COLUMN),
+            'categorias' => BaseDatos::filas('SELECT id_categoria, nombre FROM categoria_habitacion WHERE eliminado = 0 ORDER BY tarifa_base'),
+            'pisos' => BaseDatos::consulta('SELECT DISTINCT piso FROM habitacion WHERE eliminado = 0 ORDER BY piso')->fetchAll(\PDO::FETCH_COLUMN),
             'ingreso' => $ingreso, 'salida' => $salida, 'resultado' => $resultado, 'errorBusqueda' => $errorBusqueda,
             'umbral' => (float) SobreventaServicio::configuracion()['umbral_ocupacion'],
         ]);

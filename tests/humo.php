@@ -9,7 +9,7 @@ $rutas = [
     '/', '/habitaciones', '/habitaciones/1', '/reservar', '/reservar/gracias', '/contacto', '/api/disponibilidad?ingreso=' . date('Y-m-d', strtotime('+30 days')) . '&salida=' . date('Y-m-d', strtotime('+32 days')), '/instalar',
     // Panel
     '/panel', '/panel/perfil', '/panel/buscar?q=mam', '/panel/api/buscar?q=101',
-    '/panel/personal', '/panel/personal/nuevo', '/panel/personal/1/editar', '/panel/usuarios', '/panel/bitacora', '/panel/bitacora?formato=csv', '/panel/configuracion', '/panel/base-datos', '/panel/base-datos/respaldo', '/panel/base-datos?pestana=disparadores', '/panel/base-datos?pestana=vistas', '/panel/base-datos?pestana=tablas', '/panel/base-datos?pestana=normalizacion',
+    '/panel/personal', '/panel/personal/nuevo', '/panel/personal/1/editar', '/panel/usuarios', '/panel/bitacora', '/panel/bitacora?formato=csv', '/panel/papelera', '/panel/papelera?tipo=pago', '/panel/configuracion', '/panel/base-datos', '/panel/base-datos/respaldo', '/panel/base-datos?pestana=disparadores', '/panel/base-datos?pestana=vistas', '/panel/base-datos?pestana=tablas', '/panel/base-datos?pestana=normalizacion',
     '/panel/huespedes', '/panel/huespedes/nuevo', '/panel/huespedes/1', '/panel/huespedes/1/editar', '/panel/api/huespedes?q=ma',
     '/panel/habitaciones', '/panel/habitaciones?vista=lista', '/panel/habitaciones/1', '/panel/habitaciones/nueva', '/panel/habitaciones/1/editar',
     '/panel/categorias', '/panel/categorias/nueva', '/panel/categorias/1/editar',

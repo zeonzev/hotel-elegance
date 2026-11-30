@@ -42,7 +42,7 @@ final class DemandaServicio
         if ($fin > $limite) {
             $fin = $limite;
         }
-        $habitaciones = (int) BaseDatos::valor('SELECT COUNT(*) FROM habitacion WHERE id_categoria = ?', [$idCategoria]);
+        $habitaciones = (int) BaseDatos::valor('SELECT COUNT(*) FROM habitacion WHERE id_categoria = ? AND eliminado = 0', [$idCategoria]);
         if ($inicio > $fin || $habitaciones === 0) {
             return ['promedio' => null, 'dias' => 0, 'serie' => [], 'desde' => $inicio->format('Y-m-d'), 'hasta' => $fin->format('Y-m-d')];
         }
@@ -82,7 +82,7 @@ final class DemandaServicio
         $factor = $suficiente ? self::factor($ocupacion, $p['meta'], $p['alfa'], $p['minimo'], $p['maximo']) : 1.0;
         $sugerida = self::redondear($base * $factor);
 
-        $habitaciones = (int) BaseDatos::valor('SELECT COUNT(*) FROM habitacion WHERE id_categoria = ?', [$idCategoria]);
+        $habitaciones = (int) BaseDatos::valor('SELECT COUNT(*) FROM habitacion WHERE id_categoria = ? AND eliminado = 0', [$idCategoria]);
         $reservada = DisponibilidadServicio::ocupacionPorNoche($desde, $hasta, max(1, $habitaciones), $idCategoria);
         $pctReservada = count($reservada) ? array_sum(array_column($reservada, 'porcentaje')) / count($reservada) : 0;
 
@@ -120,7 +120,7 @@ final class DemandaServicio
                 'fecha_inicio' => $s['fecha_desde'], 'fecha_fin' => $s['fecha_hasta'],
                 'descripcion' => 'Creada desde la tarifa referencial sugerida (CU-21).', 'color' => '#9C4F8E',
             ]);
-            foreach (BaseDatos::filas('SELECT id_categoria FROM categoria_habitacion') as $c) {
+            foreach (BaseDatos::filas('SELECT id_categoria FROM categoria_habitacion WHERE eliminado = 0') as $c) {
                 $idC = (int) $c['id_categoria'];
                 $valor = $idC === (int) $s['id_categoria'] ? $precioFinal : TarifaServicio::precioNoche($idC, $s['fecha_desde'])['precio'];
                 BaseDatos::insertar('tarifa_temporada', ['id_temporada' => $idTemporada, 'id_categoria' => $idC, 'precio_noche' => $valor]);

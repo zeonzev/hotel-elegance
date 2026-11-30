@@ -128,6 +128,15 @@ final class HuespedRepositorio
 
     public static function crear(array $d): int
     {
+        // Si el documento era de un huésped eliminado (borrado lógico), se restaura con los datos nuevos
+        $eliminado = BaseDatos::valor(
+            'SELECT id_huesped FROM huesped WHERE id_tipo_documento = ? AND nro_documento = ? AND eliminado = 1',
+            [$d['id_tipo_documento'], $d['nro_documento']]
+        );
+        if ($eliminado) {
+            BaseDatos::actualizar('huesped', $d + ['eliminado' => 0, 'fecha_eliminacion' => null], 'id_huesped = :id', ['id' => (int) $eliminado]);
+            return (int) $eliminado;
+        }
         return BaseDatos::insertar('huesped', $d);
     }
 

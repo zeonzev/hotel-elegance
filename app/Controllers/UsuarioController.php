@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\Autenticacion;
 use App\Core\BaseDatos;
 use App\Core\Respuesta;
 use App\Core\Sesion;
@@ -21,10 +20,11 @@ final class UsuarioController extends Controlador
                JOIN rol r ON r.id_rol = u.id_rol
                JOIN empleado e ON e.id_empleado = u.id_empleado
                JOIN cargo c ON c.id_cargo = e.id_cargo
+              WHERE u.eliminado = 0
               ORDER BY FIELD(u.estado, 'BLOQUEADO', 'ACTIVO', 'INACTIVO'), r.id_rol, e.apellidos"
         );
         $roles = BaseDatos::filas(
-            'SELECT r.*, (SELECT COUNT(*) FROM usuario u WHERE u.id_rol = r.id_rol) AS cuentas FROM rol r WHERE r.estado = 1 ORDER BY r.id_rol'
+            'SELECT r.*, (SELECT COUNT(*) FROM usuario u WHERE u.id_rol = r.id_rol AND u.eliminado = 0) AS cuentas FROM rol r WHERE r.estado = 1 ORDER BY r.id_rol'
         );
         return $this->vista('usuarios/index', [
             'titulo' => 'Usuarios y roles', 'usuarios' => $usuarios, 'roles' => $roles,
@@ -70,15 +70,7 @@ final class UsuarioController extends Controlador
 
     public function eliminar(string $id): Respuesta
     {
-        $u = BaseDatos::fila('SELECT * FROM usuario WHERE id_usuario = ?', [(int) $id]) ?? throw new \App\Core\ExcepcionHttp(404);
-        if ((int) $id === Autenticacion::id()) {
-            return $this->volver('No puede eliminar su propia cuenta.', 'error');
-        }
-        if ($u['ultimo_acceso'] !== null) {
-            return $this->volver("La cuenta @{$u['nombre_usuario']} ya ingresó al sistema y tiene historial: deshabilítela en lugar de eliminarla.", 'error');
-        }
-        BaseDatos::consulta('DELETE FROM usuario WHERE id_usuario = ?', [(int) $id]);
-        $this->bitacora('Sesiones', 'Eliminar cuenta', '@' . $u['nombre_usuario']);
-        return $this->volver("Cuenta @{$u['nombre_usuario']} eliminada.");
+        $nombre = CuentaServicio::eliminar((int) $id);
+        return $this->volver("Cuenta @$nombre eliminada. Su historial se conserva y se puede restaurar desde la Papelera.");
     }
 }

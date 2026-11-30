@@ -87,7 +87,7 @@ $offset = (int) date('N', strtotime($primerDia)) - 1;
                         <?php if (puede('tarifas.gestionar')): ?>
                             <td class="acciones">
                                 <a class="btn btn-claro btn-accion" href="<?= url('/panel/tarifas/' . $t['id_temporada'] . '/editar') ?>" title="Editar"><i class="bi bi-pencil"></i></a>
-                                <form class="d-inline" method="post" action="<?= url('/panel/tarifas/' . $t['id_temporada'] . '/eliminar') ?>" data-confirmar="¿Eliminar la temporada <?= e($t['nombre']) ?>?" data-confirmar-texto="Las reservas ya registradas conservan su monto." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-peligro-suave btn-accion" type="submit" title="Eliminar"><i class="bi bi-trash"></i></button></form>
+                                <form class="d-inline" method="post" action="<?= url('/panel/tarifas/' . $t['id_temporada'] . '/eliminar') ?>" data-confirmar="¿Eliminar la temporada <?= e($t['nombre']) ?>?" data-confirmar-texto="Pasa a la Papelera (borrado lógico). Las reservas ya registradas conservan su monto." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-peligro-suave btn-accion" type="submit" title="Eliminar"><i class="bi bi-trash"></i></button></form>
                             </td>
                         <?php endif; ?>
                     </tr>
