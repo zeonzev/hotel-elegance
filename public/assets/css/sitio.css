@@ -129,3 +129,13 @@
   .galeria img:first-child { grid-row: auto; }
   .lista-comodidades { columns: 1; }
 }
+
+/* Portal del cliente («Mi cuenta») */
+.sitio-cuenta { color: var(--he-texto); font-weight: 500; font-size: .9rem; display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; }
+.sitio-cuenta i { font-size: 1.25rem; }
+.sitio-nav.transparente:not(.solida) .sitio-cuenta, .sitio-nav.solida .sitio-cuenta { color: #fff; }
+.cuenta-pestanas { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 2rem; }
+.cuenta-pestanas a { color: #D9DEE6; padding: .55rem 1rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); font-size: .9rem; }
+.cuenta-pestanas a:hover { color: #fff; border-color: rgba(255, 255, 255, .35); }
+.cuenta-pestanas a.activo { background: var(--he-oro-500); border-color: var(--he-oro-500); color: #fff; }
+.sitio .tabla tr[data-href] { cursor: pointer; }

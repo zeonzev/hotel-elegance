@@ -137,6 +137,25 @@ CREATE TABLE huesped (
   CONSTRAINT fk_huesped_ciudad FOREIGN KEY (id_ciudad) REFERENCES ciudad (id_ciudad)
 ) ENGINE=InnoDB;
 
+-- Cuenta en línea del cliente (portal «Mi cuenta» del sitio web): una por huésped
+CREATE TABLE cuenta_cliente (
+  id_cuenta          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_huesped         INT UNSIGNED NOT NULL,
+  correo             VARCHAR(120) NOT NULL COMMENT 'Usuario para ingresar',
+  contrasena_hash    VARCHAR(255) NOT NULL,
+  estado             ENUM('ACTIVA','INACTIVA') NOT NULL DEFAULT 'ACTIVA',
+  intentos_fallidos  TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  bloqueada_hasta    DATETIME     NULL COMMENT 'Bloqueo temporal por intentos fallidos',
+  ultimo_acceso      DATETIME     NULL,
+  creado_en          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
+  fecha_eliminacion  DATETIME     NULL,
+  PRIMARY KEY (id_cuenta),
+  UNIQUE KEY uq_cuenta_huesped (id_huesped),
+  UNIQUE KEY uq_cuenta_correo (correo),
+  CONSTRAINT fk_cuenta_huesped FOREIGN KEY (id_huesped) REFERENCES huesped (id_huesped)
+) ENGINE=InnoDB;
+
 -- PAQUETE: GESTIÓN DE HABITACIONES
 CREATE TABLE categoria_habitacion (
   id_categoria   SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -487,6 +506,7 @@ CREATE TABLE solicitud_reserva (
   monto_estimado     DECIMAL(10,2) NULL,
   estado             ENUM('NUEVA','ATENDIDA','DESCARTADA') NOT NULL DEFAULT 'NUEVA',
   id_reserva         INT UNSIGNED NULL,
+  id_cuenta          INT UNSIGNED NULL COMMENT 'Cliente con cuenta que la envió',
   ip                 VARCHAR(45)  NULL,
   fecha              DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
@@ -497,7 +517,8 @@ CREATE TABLE solicitud_reserva (
   CONSTRAINT fk_solicitud_reserva   FOREIGN KEY (id_reserva)   REFERENCES reserva (id_reserva) ON DELETE SET NULL,
   CONSTRAINT fk_solicitud_tipo_doc  FOREIGN KEY (id_tipo_documento) REFERENCES tipo_documento (id_tipo_documento),
   CONSTRAINT fk_solicitud_pais      FOREIGN KEY (id_pais)   REFERENCES pais (id_pais),
-  CONSTRAINT fk_solicitud_ciudad    FOREIGN KEY (id_ciudad) REFERENCES ciudad (id_ciudad)
+  CONSTRAINT fk_solicitud_ciudad    FOREIGN KEY (id_ciudad) REFERENCES ciudad (id_ciudad),
+  CONSTRAINT fk_solicitud_cuenta    FOREIGN KEY (id_cuenta) REFERENCES cuenta_cliente (id_cuenta)
 ) ENGINE=InnoDB;
 
 -- Huéspedes que esperan habitación en fechas sin disponibilidad
@@ -624,7 +645,7 @@ SELECT s.id_solicitud, s.nombres, s.apellidos, s.id_tipo_documento, s.nro_docume
             WHEN ci.id_pais = 1 THEN ci.nombre
             ELSE CONCAT(ci.nombre, ', ', pc.nombre) END AS ciudad_procedencia,
        s.correo, s.telefono, s.id_categoria, s.fecha_ingreso, s.fecha_salida, s.cantidad_personas,
-       s.mensaje, s.monto_estimado, s.estado, s.id_reserva, s.ip, s.fecha
+       s.mensaje, s.monto_estimado, s.estado, s.id_reserva, s.id_cuenta, s.ip, s.fecha
   FROM solicitud_reserva s
   JOIN pais p ON p.id_pais = s.id_pais
   LEFT JOIN ciudad ci ON ci.id_ciudad = s.id_ciudad
@@ -857,6 +878,10 @@ BEGIN
 END$$
 
 -- Impiden el borrado físico (DELETE) aunque se intente desde phpMyAdmin
+CREATE TRIGGER trg_cuenta_cliente_sin_borrado
+BEFORE DELETE ON cuenta_cliente FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: las cuentas de clientes no se borran de la base, se marcan como eliminadas (eliminado = 1).'$$
+
 CREATE TRIGGER trg_empleado_sin_borrado
 BEFORE DELETE ON empleado FOR EACH ROW
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: el personal no se borran de la base, se marcan como eliminados (eliminado = 1).'$$
@@ -1119,6 +1144,7 @@ BEGIN
     WHEN 'habitacion' THEN 'id_habitacion'       WHEN 'pago' THEN 'id_pago'
     WHEN 'temporada' THEN 'id_temporada'         WHEN 'solicitud_reserva' THEN 'id_solicitud'
     WHEN 'lista_espera' THEN 'id_espera'         WHEN 'mensaje_contacto' THEN 'id_mensaje'
+    WHEN 'cuenta_cliente' THEN 'id_cuenta'
     ELSE NULL END;
   IF v_clave IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Esa tabla no admite borrado lógico.';
@@ -1243,10 +1269,10 @@ INSERT INTO empleado (id_empleado, ci, nombres, apellidos, id_cargo, telefono, c
  (8, '5412987', 'Gabriela', 'Rocha Salinas', 3, '+591 72284511', 'gabriela.rocha@hotelelegance.bo', 'Av. 6 de Agosto N.º 2210', CURDATE() + INTERVAL -1300 DAY, 'ACTIVO');
 
 INSERT INTO usuario (id_usuario, id_empleado, id_rol, nombre_usuario, contrasena_hash, estado, cambiar_contrasena, ultimo_acceso, creado_en) VALUES
- (1, 2, 1, 'admin', '$2y$10$aFej0eKsVY.74F9ezJnEoO3jdoJ3daIBof/q9NofbTv8y/NdQvp5.', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:10:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (2, 3, 2, 'recepcion', '$2y$10$G2BFp0MKLGWJ/1Zn3Ukdt.BMvNKv4/8ILd1bJUYEYXMLRYBhoXuPe', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (3, 1, 3, 'gerente', '$2y$10$pc1.maMK5rNu8nmrQ9Fda.T7Wb9kA.m42lOoPoaMga7uh5zgrevje', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
- (4, 4, 2, 'rcondori', '$2y$10$q63Hk2Hx4z7VjNO2S6IN2uGUwRNo6tVwLF9KnFx2Bxeiq82I4v/li', 'ACTIVO', 1, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00'));
+ (1, 2, 1, 'admin', '$2y$10$1ByrcJEchzLMI0Hu8Kyn..Jx.bPKMzrFRlMA7GaL1ukx4J2.jxgI.', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:10:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (2, 3, 2, 'recepcion', '$2y$10$jinm9gqGs5e9TGFfoA5UeOAGnR6VZUGfbBNvwBIqeeyIu8Bzzo4cu', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '07:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (3, 1, 3, 'gerente', '$2y$10$NUEBQ/vgGl9E82vVBvdgUejUMvDoiGVqj.Hx5mauBZeZNQ2XgYNmK', 'ACTIVO', 0, TIMESTAMP(CURDATE(), '08:00:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00')),
+ (4, 4, 2, 'rcondori', '$2y$10$95mtSsyibk59UV.WnDJH4OzPRzwgU9uA6jhusUNLB27HbxRyEdjHO', 'ACTIVO', 1, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:25:00'), TIMESTAMP(CURDATE() + INTERVAL -400 DAY, '09:00:00'));
 
 INSERT INTO categoria_habitacion (id_categoria, nombre, descripcion, capacidad, tarifa_base, camas, superficie_m2, imagen, estado) VALUES
  (1, 'Simple', 'Refugio sereno para el viajero de negocios: cama amplia, escritorio de trabajo y vista a la ciudad de La Paz.', 1, 320.00, '1 cama de 1½ plazas', 18, 'simple-1.jpg', 1),
@@ -18377,6 +18403,10 @@ SELECT YEAR(fecha_ingreso), MONTH(fecha_ingreso), COUNT(*),
  WHERE fecha_ingreso >= DATE_FORMAT(CURDATE() - INTERVAL 12 MONTH, '%Y-%m-01')
    AND fecha_ingreso <  DATE_FORMAT(CURDATE(), '%Y-%m-01')
  GROUP BY YEAR(fecha_ingreso), MONTH(fecha_ingreso);
+
+INSERT INTO cuenta_cliente (id_huesped, correo, contrasena_hash, ultimo_acceso, creado_en) VALUES
+ (10, 'gonzalo.terrazas19@gmail.com', '$2y$10$5Zm8beNVAxXwuuQLBuQaJekJivpDcPoaI9DjvQ5KCDYqnojLRNxTa', TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '20:15:00'), TIMESTAMP(CURDATE() + INTERVAL -200 DAY, '18:00:00')),
+ (13, 'beatrizsouza@gmail.com', '$2y$10$VQ.zziBLes/mkAg9wUK.TenT.YjwYmSz9rVcQ2f5ge8R/IrHn/lna', TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '20:15:00'), TIMESTAMP(CURDATE() + INTERVAL -200 DAY, '18:00:00'));
 
 SET @importando = NULL;
 

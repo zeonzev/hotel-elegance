@@ -5,6 +5,7 @@ use App\Controllers\BaseDatosController;
 use App\Controllers\BitacoraController;
 use App\Controllers\BusquedaController;
 use App\Controllers\CategoriaController;
+use App\Controllers\ClienteController;
 use App\Controllers\ConfiguracionController;
 use App\Controllers\DashboardController;
 use App\Controllers\FacturaController;
@@ -39,6 +40,23 @@ return static function (Enrutador $r): void {
     $r->get('/contacto', [SitioController::class, 'contacto']);
     $r->post('/contacto', [SitioController::class, 'enviarContacto']);
     $r->get('/api/disponibilidad', [SitioController::class, 'disponibilidad']);
+
+    // Portal del cliente: registro, ingreso y «Mi cuenta» (reservas, pagos y facturas)
+    $r->get('/cuenta/ingresar', [ClienteController::class, 'formularioIngreso'], ['cliente_invitado']);
+    $r->post('/cuenta/ingresar', [ClienteController::class, 'ingresar'], ['cliente_invitado']);
+    $r->get('/cuenta/registro', [ClienteController::class, 'formularioRegistro'], ['cliente_invitado']);
+    $r->post('/cuenta/registro', [ClienteController::class, 'registrar'], ['cliente_invitado']);
+    $r->grupo(['prefijo' => '/cuenta', 'middleware' => ['cliente']], static function (Enrutador $r): void {
+        $r->get('', [ClienteController::class, 'inicio']);
+        $r->post('/salir', [ClienteController::class, 'salir']);
+        $r->get('/reservas/{codigo}', [ClienteController::class, 'reserva']);
+        $r->get('/pagos', [ClienteController::class, 'transacciones']);
+        $r->get('/facturas/{id}', [ClienteController::class, 'factura']);
+        $r->get('/perfil', [ClienteController::class, 'perfil']);
+        $r->post('/perfil', [ClienteController::class, 'actualizarPerfil']);
+        $r->post('/perfil/contrasena', [ClienteController::class, 'cambiarContrasena']);
+        $r->post('/solicitudes/{id}/cancelar', [ClienteController::class, 'cancelarSolicitud']);
+    });
 
     // Instalador opcional en el navegador
     $r->get('/instalar', [InstaladorController::class, 'index']);
@@ -95,6 +113,7 @@ return static function (Enrutador $r): void {
         $r->get('/huespedes/{id}/editar', [HuespedController::class, 'editar'], ['permiso:huespedes.gestionar']);
         $r->post('/huespedes/{id}', [HuespedController::class, 'actualizar'], ['permiso:huespedes.gestionar']);
         $r->post('/huespedes/{id}/eliminar', [HuespedController::class, 'eliminar'], ['permiso:huespedes.gestionar']);
+        $r->post('/huespedes/{id}/cuenta/eliminar', [HuespedController::class, 'eliminarCuenta'], ['permiso:huespedes.gestionar']);
         $r->get('/api/huespedes', [HuespedController::class, 'buscar'], ['permiso:huespedes.ver']);
         $r->post('/api/huespedes', [HuespedController::class, 'guardarRapido'], ['permiso:huespedes.gestionar']);
 

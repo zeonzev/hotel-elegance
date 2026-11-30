@@ -67,7 +67,8 @@ final class HuespedController extends Controlador
             'cancelaciones' => count(array_filter($historial, fn ($h) => in_array($h['estado'], ['CANCELADA', 'NO_SHOW'], true))),
             'proxima' => current(array_filter(array_reverse($historial), fn ($h) => in_array($h['estado'], ['PENDIENTE', 'CONFIRMADA', 'EN_CURSO'], true))) ?: null,
         ];
-        return $this->vista('huespedes/ver', ['titulo' => $huesped['nombres'] . ' ' . $huesped['apellidos'], 'huesped' => $huesped, 'historial' => $historial, 'resumen' => $resumen]);
+        $cuenta = BaseDatos::fila('SELECT * FROM cuenta_cliente WHERE id_huesped = ? AND eliminado = 0', [(int) $id]);
+        return $this->vista('huespedes/ver', ['titulo' => $huesped['nombres'] . ' ' . $huesped['apellidos'], 'huesped' => $huesped, 'historial' => $historial, 'resumen' => $resumen, 'cuenta' => $cuenta]);
     }
 
     public function editar(string $id): Respuesta
@@ -90,6 +91,13 @@ final class HuespedController extends Controlador
         $huesped = HuespedRepositorio::buscar((int) $id) ?? throw new ExcepcionHttp(404);
         BaseDatos::llamar('sp_eliminar_huesped', [(int) $id, Autenticacion::id()]);
         return $this->redirigir('/panel/huespedes', "Huésped {$huesped['nombres']} {$huesped['apellidos']} eliminado. Se puede restaurar desde la Papelera.");
+    }
+
+    public function eliminarCuenta(string $id): Respuesta
+    {
+        $cuenta = BaseDatos::fila('SELECT id_cuenta, correo FROM cuenta_cliente WHERE id_huesped = ? AND eliminado = 0', [(int) $id]) ?? throw new ExcepcionHttp(404);
+        \App\Servicios\PapeleraServicio::eliminar('cuenta_cliente', (int) $cuenta['id_cuenta'], $cuenta['correo']);
+        return $this->volver('Cuenta en línea eliminada. Se puede restaurar desde la Papelera.');
     }
 
     public function buscar(): Respuesta

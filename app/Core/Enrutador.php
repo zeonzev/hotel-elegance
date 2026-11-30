@@ -18,6 +18,8 @@ final class Enrutador
         'auth'     => Autenticado::class,
         'invitado' => Invitado::class,
         'permiso'  => Permiso::class,
+        'cliente'  => \App\Middleware\Cliente::class,
+        'cliente_invitado' => \App\Middleware\ClienteInvitado::class,
     ];
 
     public function get(string $patron, array|callable $accion, array $middleware = []): void

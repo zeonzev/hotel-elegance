@@ -38,6 +38,18 @@ echo $this->parcial('parciales/encabezado', [
                     <dt>Nacimiento</dt><dd><?= $h['fecha_nacimiento'] ? e(fecha($h['fecha_nacimiento'], 'larga')) . ' (' . (int) (new DateTime($h['fecha_nacimiento']))->diff(new DateTime())->y . ' años)' : '—' ?></dd>
                     <dt>Registrado</dt><dd><?= e(fecha($h['creado_en'])) ?></dd>
                     <?php if ($h['observaciones']): ?><dt>Observaciones</dt><dd><?= nl2br(e($h['observaciones'])) ?></dd><?php endif; ?>
+                    <dt>Cuenta en línea</dt>
+                    <dd>
+                        <?php if ($cuenta): ?>
+                            <span class="insignia insignia-verde"><i class="bi bi-person-check"></i><?= e($cuenta['correo']) ?></span>
+                            <div class="fs-xs texto-tenue">Último ingreso: <?= $cuenta['ultimo_acceso'] ? e(fecha($cuenta['ultimo_acceso'], 'hora')) : 'nunca' ?></div>
+                            <?php if (puede('huespedes.gestionar')): ?>
+                                <form class="d-inline" method="post" action="<?= url('/panel/huespedes/' . $h['id_huesped'] . '/cuenta/eliminar') ?>" data-confirmar="¿Eliminar la cuenta en línea?" data-confirmar-texto="El cliente ya no podrá ingresar a «Mi cuenta». Pasa a la Papelera (borrado lógico)." data-confirmar-boton="Eliminar"><?= csrf_campo() ?><button class="btn btn-link btn-sm p-0 text-danger" type="submit">Eliminar cuenta en línea</button></form>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <span class="texto-tenue">No tiene (puede crearla en el sitio web, en «Mi cuenta»)</span>
+                        <?php endif; ?>
+                    </dd>
                 </dl>
             </div>
         </div>

@@ -51,6 +51,7 @@ final class SitioController extends Controlador
         return $this->vista('sitio/reservar', [
             'titulo' => 'Reservar', 'categorias' => $this->categorias(),
             'tipos' => BaseDatos::filas('SELECT * FROM tipo_documento ORDER BY id_tipo_documento'),
+            'cliente' => \App\Servicios\ClienteServicio::actual(),
         ], 'sitio');
     }
 
@@ -63,7 +64,13 @@ final class SitioController extends Controlador
         if (count($enviadas) >= 5) {
             throw ExcepcionValidacion::campo('nombres', 'Recibimos varias solicitudes desde este navegador. Por favor, comuníquese por teléfono o WhatsApp.');
         }
-        $d = Validador::validar($this->solicitud->todo(), [
+        $entrada = $this->solicitud->todo();
+        // Con la cuenta iniciada, la identidad se toma de la cuenta (no del formulario)
+        $cliente = \App\Servicios\ClienteServicio::actual();
+        if ($cliente) {
+            $entrada = ['nombres' => $cliente['nombres'], 'apellidos' => $cliente['apellidos'], 'id_tipo_documento' => $cliente['id_tipo_documento'], 'nro_documento' => $cliente['nro_documento']] + $entrada;
+        }
+        $d = Validador::validar($entrada, [
             'fecha_ingreso' => 'requerido|fecha', 'fecha_salida' => 'requerido|fecha|despues:fecha_ingreso',
             'cantidad_personas' => 'requerido|entero|minimo:1|maximo:8', 'id_categoria' => 'requerido|entero',
             'nombres' => 'requerido|nombre|max:80', 'apellidos' => 'requerido|nombre|max:80',
@@ -97,6 +104,7 @@ final class SitioController extends Controlador
             'correo' => mb_strtolower((string) $d['correo']), 'telefono' => $d['telefono'], 'id_categoria' => (int) $d['id_categoria'],
             'fecha_ingreso' => $d['fecha_ingreso'], 'fecha_salida' => $d['fecha_salida'], 'cantidad_personas' => (int) $d['cantidad_personas'],
             'mensaje' => $d['mensaje'], 'monto_estimado' => $disponible['total'], 'ip' => $this->solicitud->ip(),
+            'id_cuenta' => $cliente['id_cuenta'] ?? null,
         ]);
         $enviadas[] = time();
         Sesion::establecer('solicitudes_web', $enviadas);

@@ -134,6 +134,25 @@ CREATE TABLE huesped (
   CONSTRAINT fk_huesped_ciudad FOREIGN KEY (id_ciudad) REFERENCES ciudad (id_ciudad)
 ) ENGINE=InnoDB;
 
+-- Cuenta en línea del cliente (portal «Mi cuenta» del sitio web): una por huésped
+CREATE TABLE cuenta_cliente (
+  id_cuenta          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_huesped         INT UNSIGNED NOT NULL,
+  correo             VARCHAR(120) NOT NULL COMMENT 'Usuario para ingresar',
+  contrasena_hash    VARCHAR(255) NOT NULL,
+  estado             ENUM('ACTIVA','INACTIVA') NOT NULL DEFAULT 'ACTIVA',
+  intentos_fallidos  TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  bloqueada_hasta    DATETIME     NULL COMMENT 'Bloqueo temporal por intentos fallidos',
+  ultimo_acceso      DATETIME     NULL,
+  creado_en          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
+  fecha_eliminacion  DATETIME     NULL,
+  PRIMARY KEY (id_cuenta),
+  UNIQUE KEY uq_cuenta_huesped (id_huesped),
+  UNIQUE KEY uq_cuenta_correo (correo),
+  CONSTRAINT fk_cuenta_huesped FOREIGN KEY (id_huesped) REFERENCES huesped (id_huesped)
+) ENGINE=InnoDB;
+
 -- PAQUETE: GESTIÓN DE HABITACIONES
 CREATE TABLE categoria_habitacion (
   id_categoria   SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -484,6 +503,7 @@ CREATE TABLE solicitud_reserva (
   monto_estimado     DECIMAL(10,2) NULL,
   estado             ENUM('NUEVA','ATENDIDA','DESCARTADA') NOT NULL DEFAULT 'NUEVA',
   id_reserva         INT UNSIGNED NULL,
+  id_cuenta          INT UNSIGNED NULL COMMENT 'Cliente con cuenta que la envió',
   ip                 VARCHAR(45)  NULL,
   fecha              DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   eliminado          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'Borrado lógico',
@@ -494,7 +514,8 @@ CREATE TABLE solicitud_reserva (
   CONSTRAINT fk_solicitud_reserva   FOREIGN KEY (id_reserva)   REFERENCES reserva (id_reserva) ON DELETE SET NULL,
   CONSTRAINT fk_solicitud_tipo_doc  FOREIGN KEY (id_tipo_documento) REFERENCES tipo_documento (id_tipo_documento),
   CONSTRAINT fk_solicitud_pais      FOREIGN KEY (id_pais)   REFERENCES pais (id_pais),
-  CONSTRAINT fk_solicitud_ciudad    FOREIGN KEY (id_ciudad) REFERENCES ciudad (id_ciudad)
+  CONSTRAINT fk_solicitud_ciudad    FOREIGN KEY (id_ciudad) REFERENCES ciudad (id_ciudad),
+  CONSTRAINT fk_solicitud_cuenta    FOREIGN KEY (id_cuenta) REFERENCES cuenta_cliente (id_cuenta)
 ) ENGINE=InnoDB;
 
 -- Huéspedes que esperan habitación en fechas sin disponibilidad
@@ -621,7 +642,7 @@ SELECT s.id_solicitud, s.nombres, s.apellidos, s.id_tipo_documento, s.nro_docume
             WHEN ci.id_pais = 1 THEN ci.nombre
             ELSE CONCAT(ci.nombre, ', ', pc.nombre) END AS ciudad_procedencia,
        s.correo, s.telefono, s.id_categoria, s.fecha_ingreso, s.fecha_salida, s.cantidad_personas,
-       s.mensaje, s.monto_estimado, s.estado, s.id_reserva, s.ip, s.fecha
+       s.mensaje, s.monto_estimado, s.estado, s.id_reserva, s.id_cuenta, s.ip, s.fecha
   FROM solicitud_reserva s
   JOIN pais p ON p.id_pais = s.id_pais
   LEFT JOIN ciudad ci ON ci.id_ciudad = s.id_ciudad
@@ -854,6 +875,10 @@ BEGIN
 END$$
 
 -- Impiden el borrado físico (DELETE) aunque se intente desde phpMyAdmin
+CREATE TRIGGER trg_cuenta_cliente_sin_borrado
+BEFORE DELETE ON cuenta_cliente FOR EACH ROW
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: las cuentas de clientes no se borran de la base, se marcan como eliminadas (eliminado = 1).'$$
+
 CREATE TRIGGER trg_empleado_sin_borrado
 BEFORE DELETE ON empleado FOR EACH ROW
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Borrado lógico: el personal no se borran de la base, se marcan como eliminados (eliminado = 1).'$$
@@ -1116,6 +1141,7 @@ BEGIN
     WHEN 'habitacion' THEN 'id_habitacion'       WHEN 'pago' THEN 'id_pago'
     WHEN 'temporada' THEN 'id_temporada'         WHEN 'solicitud_reserva' THEN 'id_solicitud'
     WHEN 'lista_espera' THEN 'id_espera'         WHEN 'mensaje_contacto' THEN 'id_mensaje'
+    WHEN 'cuenta_cliente' THEN 'id_cuenta'
     ELSE NULL END;
   IF v_clave IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Esa tabla no admite borrado lógico.';

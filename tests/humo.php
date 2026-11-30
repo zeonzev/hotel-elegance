@@ -6,7 +6,7 @@ $base = rtrim($argv[1] ?? 'http://localhost/hotel-elegance', '/');
 $usuarios = ['admin' => 'Admin123*', 'recepcion' => 'Recepcion123*', 'gerente' => 'Gerente123*'];
 $rutas = [
     // Sitio público
-    '/', '/habitaciones', '/habitaciones/1', '/reservar', '/reservar/gracias', '/contacto', '/api/disponibilidad?ingreso=' . date('Y-m-d', strtotime('+30 days')) . '&salida=' . date('Y-m-d', strtotime('+32 days')), '/instalar',
+    '/', '/habitaciones', '/habitaciones/1', '/reservar', '/cuenta/ingresar', '/cuenta/registro', '/reservar/gracias', '/contacto', '/api/disponibilidad?ingreso=' . date('Y-m-d', strtotime('+30 days')) . '&salida=' . date('Y-m-d', strtotime('+32 days')), '/instalar',
     // Panel
     '/panel', '/panel/perfil', '/panel/buscar?q=mam', '/panel/api/buscar?q=101',
     '/panel/personal', '/panel/personal/nuevo', '/panel/personal/1/editar', '/panel/usuarios', '/panel/bitacora', '/panel/bitacora?formato=csv', '/panel/papelera', '/panel/papelera?tipo=pago', '/panel/configuracion', '/panel/base-datos', '/panel/base-datos/respaldo', '/panel/base-datos?pestana=disparadores', '/panel/base-datos?pestana=vistas', '/panel/base-datos?pestana=tablas', '/panel/base-datos?pestana=normalizacion',

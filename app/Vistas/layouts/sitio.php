@@ -35,6 +35,8 @@ $menu = [['/', 'Inicio'], ['/habitaciones', 'Habitaciones'], ['/#servicios', 'Se
                 <?php endforeach; ?>
                 <a href="<?= url('/login') ?>" class="d-lg-none">Acceso del personal</a>
             </nav>
+            <?php $clienteNav = \App\Servicios\ClienteServicio::actual(); ?>
+            <a href="<?= url($clienteNav ? '/cuenta' : '/cuenta/ingresar') ?>" class="sitio-cuenta"><i class="bi bi-person-circle"></i> <span class="d-none d-md-inline"><?= $clienteNav ? e(explode(' ', $clienteNav['nombres'])[0]) : 'Mi cuenta' ?></span></a>
             <a href="<?= url('/reservar') ?>" class="btn btn-oro d-none d-sm-inline-flex">Reservar</a>
             <button class="sitio-hamburguesa d-lg-none" type="button" aria-label="Abrir menú" onclick="document.getElementById('sitio-menu').classList.toggle('abierto')"><i class="bi bi-list"></i></button>
         </div>

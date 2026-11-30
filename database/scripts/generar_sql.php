@@ -607,6 +607,23 @@ SELECT YEAR(fecha_ingreso), MONTH(fecha_ingreso), COUNT(*),
  GROUP BY YEAR(fecha_ingreso), MONTH(fecha_ingreso);
 SQL;
 
+// Cuentas en línea de prueba (portal del cliente): el huésped boliviano y el extranjero con más estadías
+$estadias = [];
+foreach ($filasR as $f) {
+    if (trim($f[8], "'") === 'FINALIZADA') {
+        $estadias[(int) $f[2]] = ($estadias[(int) $f[2]] ?? 0) + 1;
+    }
+}
+arsort($estadias);
+$cuentasCliente = [];
+foreach ($estadias as $idHu => $n) {
+    $grupo = $huespedes[$idHu]['nac'] === 'Boliviana' ? 'nacional' : 'extranjero';
+    if ($huespedes[$idHu]['correo'] && !isset($cuentasCliente[$grupo])) {
+        $cuentasCliente[$grupo] = [(string) $idHu, q($huespedes[$idHu]['correo']), q(password_hash('Cliente123*', PASSWORD_BCRYPT, $opcionesHash)), dt(-3, '20:15'), dt(-200, '18:00')];
+    }
+}
+insertar($salida, 'cuenta_cliente', ['id_huesped', 'correo', 'contrasena_hash', 'ultimo_acceso', 'creado_en'], array_values($cuentasCliente));
+
 $salida[] = 'SET @importando = NULL;';
 $salida[] = 'SET FOREIGN_KEY_CHECKS = 1;';
 
@@ -620,4 +637,7 @@ ksort($conteo);
 fwrite(STDOUT, sprintf("Archivo generado: database/hotel_elegance.sql\nHuéspedes: %d · Reservas: %d · Pagos: %d · Facturas: %d\n", count($huespedes), count($filasR), count($filasP), count($filasFac)));
 foreach ($conteo as $estado => $n) {
     fwrite(STDOUT, "  $estado: $n\n");
+}
+foreach ($cuentasCliente as $grupo => $c) {
+    fwrite(STDOUT, "Cuenta de cliente ($grupo): " . trim($c[1], "'") . " / Cliente123*\n");
 }

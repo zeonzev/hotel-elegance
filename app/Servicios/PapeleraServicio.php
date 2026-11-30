@@ -23,6 +23,7 @@ final class PapeleraServicio
         'lista_espera'         => ['id_espera', 'Lista de espera', 'Reservas', "CONCAT('Registro #', id_espera, ' · ', DATE_FORMAT(fecha_ingreso, '%d/%m/%Y'))"],
         'solicitud_reserva'    => ['id_solicitud', 'Solicitud web', 'Reservas', "CONCAT(nombres, ' ', apellidos, ' · ', DATE_FORMAT(fecha_ingreso, '%d/%m/%Y'))"],
         'mensaje_contacto'     => ['id_mensaje', 'Mensaje', 'Reservas', "CONCAT(asunto, ' · ', nombre)"],
+        'cuenta_cliente'       => ['id_cuenta', 'Cuenta de cliente', 'Clientes', 'correo'],
     ];
 
     public static function eliminar(string $tabla, int $id, string $descripcion = ''): void

@@ -520,6 +520,55 @@ prueba('Huésped: rechaza CI con letras, nombres sin letras y fechas de nacimien
     lanza(fn () => HuespedRepositorio::validar(['telefono' => '555', 'telefono_pais' => '1'] + $base));
 });
 
+// --- Portal del cliente («Mi cuenta») ---
+$ciudadLaPaz = (string) BaseDatos::valor("SELECT id_ciudad FROM ciudad WHERE nombre = 'La Paz' AND id_pais = 1");
+$registroCliente = fn (array $cambios = []) => $cambios + [
+    'id_tipo_documento' => '1', 'nro_documento' => '99600001', 'nombres' => 'Lucía', 'apellidos' => 'Prueba Portal',
+    'id_pais' => '1', 'id_ciudad' => $ciudadLaPaz, 'telefono' => '71234567', 'telefono_pais' => '1',
+    'correo' => 'lucia.portal@correo.com', 'contrasena' => 'Clave123*', 'contrasena_confirmacion' => 'Clave123*', 'acepto' => '1',
+];
+prueba('Portal: registrarse crea el huésped y la cuenta, e inicia la sesión del cliente', function () use ($registroCliente) {
+    $id = \App\Servicios\ClienteServicio::registrar($registroCliente());
+    $c = \App\Servicios\ClienteServicio::actual();
+    afirmar($c !== null && (int) $c['id_cuenta'] === $id && $c['nro_documento'] === '99600001' && $c['telefono'] === '+591 71234567');
+    \App\Servicios\ClienteServicio::cerrar();
+    afirmar(\App\Servicios\ClienteServicio::actual() === null);
+    lanza(fn () => \App\Servicios\ClienteServicio::registrar($registroCliente(['nro_documento' => '99600002'])));
+    \App\Servicios\ClienteServicio::ingresar('LUCIA.PORTAL@correo.com', 'Clave123*');
+    afirmar(\App\Servicios\ClienteServicio::actual()['nombres'] === 'Lucía');
+    \App\Servicios\ClienteServicio::cerrar();
+});
+prueba('Portal: si ya se hospedó, la cuenta se vincula a su historial solo si el correo coincide', function () use ($registroCliente) {
+    $h = BaseDatos::fila("SELECT h.* FROM huesped h WHERE h.correo IS NOT NULL AND h.id_tipo_documento = 1 AND NOT EXISTS (SELECT 1 FROM cuenta_cliente c WHERE c.id_huesped = h.id_huesped) AND EXISTS (SELECT 1 FROM reserva r WHERE r.id_huesped = h.id_huesped) LIMIT 1");
+    $datos = ['nro_documento' => $h['nro_documento'], 'nombres' => $h['nombres'], 'apellidos' => $h['apellidos']];
+    $e = lanza(fn () => \App\Servicios\ClienteServicio::registrar($registroCliente($datos + ['correo' => 'otra.persona@correo.com'])));
+    afirmar(str_contains($e->getMessage(), 'otro correo'));
+    $antes = (int) BaseDatos::valor('SELECT COUNT(*) FROM huesped');
+    \App\Servicios\ClienteServicio::registrar($registroCliente($datos + ['correo' => $h['correo']]));
+    afirmar((int) BaseDatos::valor('SELECT COUNT(*) FROM huesped') === $antes, 'No se duplica el huésped');
+    $c = \App\Servicios\ClienteServicio::actual();
+    afirmar((int) $c['id_huesped'] === (int) $h['id_huesped'] && count(\App\Servicios\ClienteServicio::reservas((int) $h['id_huesped'])) > 0);
+    \App\Servicios\ClienteServicio::cerrar();
+});
+prueba('Portal: 5 intentos fallidos bloquean la cuenta 15 minutos', function () {
+    $correo = 'lucia.portal@correo.com';
+    for ($i = 1; $i <= 5; $i++) {
+        $e = lanza(fn () => \App\Servicios\ClienteServicio::ingresar($correo, 'incorrecta'));
+    }
+    afirmar(str_contains($e->getMessage(), 'bloqueada'));
+    $e = lanza(fn () => \App\Servicios\ClienteServicio::ingresar($correo, 'Clave123*'));
+    afirmar(str_contains($e->getMessage(), 'bloqueada hasta'));
+});
+prueba('Portal: un cliente no ve reservas ni facturas de otro huésped', function () {
+    $c = BaseDatos::fila('SELECT * FROM cuenta_cliente WHERE eliminado = 0 ORDER BY id_cuenta LIMIT 1');
+    $ajena = BaseDatos::fila('SELECT r.codigo, f.id_factura FROM reserva r JOIN factura f ON f.id_reserva = r.id_reserva WHERE r.id_huesped <> ? LIMIT 1', [$c['id_huesped']]);
+    afirmar(\App\Servicios\ClienteServicio::reserva((int) $c['id_huesped'], $ajena['codigo']) === null);
+    afirmar(\App\Servicios\ClienteServicio::factura((int) $c['id_huesped'], (int) $ajena['id_factura']) === null);
+    $propia = BaseDatos::fila('SELECT r.codigo, f.id_factura FROM reserva r JOIN factura f ON f.id_reserva = r.id_reserva WHERE r.id_huesped = ? LIMIT 1', [$c['id_huesped']]);
+    afirmar(\App\Servicios\ClienteServicio::reserva((int) $c['id_huesped'], $propia['codigo'])['pagos'] !== null);
+    afirmar(\App\Servicios\ClienteServicio::factura((int) $c['id_huesped'], (int) $propia['id_factura']) !== null);
+});
+
 // --- Borrado lógico y protección de cuentas ---
 prueba('Borrado lógico: ningún DELETE pasa en las 10 tablas protegidas, ni desde phpMyAdmin', function () {
     foreach (\App\Servicios\PapeleraServicio::TIPOS as $tabla => [$clave]) {

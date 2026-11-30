@@ -37,6 +37,7 @@ final class EsquemaServicio
         'trg_pago_validar_eliminacion'         => ['Impide marcar como eliminado un pago de una reserva finalizada (ya cobrada y facturada).', 'Se activa con sp_eliminar_pago.'],
         'trg_pago_eliminado_bitacora'          => ['Deja en la bitácora cada pago eliminado o restaurado con su monto.', 'Bitácora → módulo «Pagos», acción «Eliminar pago».'],
         'trg_huesped_eliminado_bitacora'       => ['Deja en la bitácora cada huésped eliminado o restaurado.', 'Bitácora → módulo «Huéspedes», acción «Eliminar huésped».'],
+        'trg_cuenta_cliente_sin_borrado' => ['Impide el borrado físico (DELETE) en cuenta_cliente: solo se permite el borrado lógico.', 'Protege las cuentas del portal del cliente.'],
         'trg_usuario_ultimo_admin'             => ['Impide eliminar, deshabilitar, bloquear o quitar el rol al último administrador activo.', 'CuentaServicio (Usuarios y roles, Personal y bloqueo por intentos fallidos).'],
         'trg_empleado_sin_borrado' => ['Impide el borrado físico (DELETE) en empleado: solo se permite el borrado lógico.', 'Protege la tabla aunque se intente borrar desde phpMyAdmin.'],
         'trg_usuario_sin_borrado' => ['Impide el borrado físico (DELETE) en usuario: solo se permite el borrado lógico.', 'Protege la tabla aunque se intente borrar desde phpMyAdmin.'],
