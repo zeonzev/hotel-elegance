@@ -7,7 +7,7 @@ if (puede('habitaciones.gestionar')) {
 }
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Habitaciones',
-    'cu' => 'CU-08 · CU-10',
+    'cu' => 'CU-04',
     'descripcion' => 'Plano del hotel por piso con el estado actual de cada habitación. Cada cambio de estado queda registrado en su historial.',
     'migas' => [['Hotel', null], ['Habitaciones', null]],
     'acciones' => $acciones,

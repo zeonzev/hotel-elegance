@@ -65,7 +65,7 @@ function lanza(callable $fn, string $clase = ExcepcionValidacion::class): Throwa
     throw new RuntimeException("Se esperaba la excepción $clase y no se lanzó ninguna.");
 }
 
-echo "\nModelo de decisión (Sprint 5 · CU-18)\n";
+echo "\nModelo de decisión (Sprint 5 · CU-09)\n";
 prueba('La distribución binomial suma 1', function () {
     foreach ([[1, .5], [23, .945], [40, .8], [5, 0.0], [5, 1.0]] as [$n, $q]) {
         cerca(array_sum(ModeloDecision::binomial($n, $q)), 1.0, 1e-9);
@@ -215,7 +215,7 @@ prueba('La sobreventa puede usar las probabilidades de Markov', function () {
     afirmar(isset($e['criterios']['elegida']['savage']));
 });
 
-echo "\nEstimación de demanda y tarifas (Sprint 6 · CU-21)\n";
+echo "\nEstimación de demanda y tarifas (Sprint 6 · CU-09)\n";
 prueba('Factor de ajuste f = 1 + α(Ō − meta)', function () {
     cerca(DemandaServicio::factor(0.88, 0.70, 0.8, 0.85, 1.40), 1.144);
 });
@@ -239,7 +239,7 @@ prueba('Política de contraseñas', function () {
     afirmar(Validador::contrasenaSegura('admin123') !== null);
     afirmar(Validador::contrasenaSegura('Corta1*') !== null);
 });
-prueba('La salida debe ser posterior al ingreso (CU-12, flujo 1a)', function () {
+prueba('La salida debe ser posterior al ingreso (CU-05)', function () {
     lanza(fn () => DisponibilidadServicio::validarRango('2030-01-10', '2030-01-10'));
     lanza(fn () => DisponibilidadServicio::validarRango('2030-01-10', '2030-01-09'));
 });
@@ -293,7 +293,7 @@ prueba('Cancelar exige motivo y, por disparador, deja la reserva CANCELADA y la 
     afirmar(ReservaServicio::obtener($idReserva)['estado'] === 'CANCELADA');
     afirmar(DisponibilidadServicio::estaDisponible($idHab, $datos['fecha_ingreso'], $datos['fecha_salida']));
 });
-prueba('Una reserva cancelada no se puede modificar (CU-13, flujo 1a)', function () use (&$idReserva, $datos) {
+prueba('Una reserva cancelada no se puede modificar (CU-05)', function () use (&$idReserva, $datos) {
     lanza(fn () => ReservaServicio::modificar($idReserva, $datos));
 });
 prueba('Las habitaciones en mantenimiento no aparecen como disponibles', function () use ($ingreso, $salida) {
@@ -314,12 +314,12 @@ prueba('Prioridad de tarifas: especial > alta > baja > base', function () use ($
     afirmar($base['tipo'] !== 'ESPECIAL' || $base['precio'] !== 900.0);
     TarifaServicio::reiniciarCache();
 });
-prueba('CU-17: la tasa histórica de no-show está entre 0 y 1', function () {
+prueba('CU-09: la tasa histórica de no-show está entre 0 y 1', function () {
     $mes = new DateTimeImmutable('first day of last month');
     $t = SobreventaServicio::calcularTasa((int) $mes->format('Y'), (int) $mes->format('n'));
     afirmar($t !== null && $t['tasa_no_show'] >= 0 && $t['tasa_no_show'] <= 1 && $t['total_reservas'] > 0);
 });
-prueba('CU-18: la evaluación entrega una decisión coherente con el VE', function () {
+prueba('CU-09: la evaluación entrega una decisión coherente con el VE', function () {
     $e = SobreventaServicio::evaluar(date('Y-m-d', strtotime('+4 days')));
     afirmar(in_array($e['decision'], ['ACEPTAR', 'RECHAZAR'], true));
     if ($e['ve_aceptar'] <= 0) {
@@ -371,7 +371,7 @@ prueba('Montos derivados: la vista vw_reserva suma el detalle y los consumos con
 });
 
 // --- Pagos y facturas ---
-prueba('CU-16: el check-out emite la factura con el hospedaje y los consumos', function () use (&$idFinalizada) {
+prueba('CU-07: el check-out emite la factura con el hospedaje y los consumos', function () use (&$idFinalizada) {
     $facturas = FacturaServicio::deReserva($idFinalizada);
     afirmar(count($facturas) === 1 && $facturas[0]['estado'] === 'VIGENTE');
     $f = FacturaServicio::obtener((int) $facturas[0]['id_factura']);
@@ -686,7 +686,7 @@ prueba('Pronóstico: en libros + pickup, siempre entre 0 y la capacidad', functi
     }
 });
 
-// --- Sesiones (CU-04) ---
+// --- Sesiones (CU-01) ---
 prueba('Inicio de sesión correcto con usuario y contraseña', function () {
     $u = CuentaServicio::iniciarSesion('admin', 'Admin123*', '127.0.0.1');
     afirmar($u['rol'] === 'Administrador');

@@ -156,7 +156,7 @@ final class HabitacionController extends Controlador
             'id_categoria' => 'requerido|entero',
             'descripcion' => 'opcional|max:255',
         ], ['numero' => 'número', 'id_categoria' => 'categoría']);
-        // CU-08 paso 4: el número no se repite
+        // CU-04: el número no se repite
         $repetida = BaseDatos::fila('SELECT eliminado FROM habitacion WHERE numero = ? AND id_habitacion <> ?', [$d['numero'], $excluir]);
         if ($repetida) {
             throw ExcepcionValidacion::campo('numero', $repetida['eliminado'] ? "La habitación {$d['numero']} está en la Papelera: restáurela en lugar de crearla de nuevo." : "Ya existe la habitación {$d['numero']}.");

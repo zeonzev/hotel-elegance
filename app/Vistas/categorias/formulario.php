@@ -3,7 +3,7 @@
 $v = fn (string $c, $d = '') => anterior($c, $categoria[$c] ?? $d);
 echo $this->parcial('parciales/encabezado', [
     'titulo' => $titulo,
-    'cu' => 'CU-09',
+    'cu' => 'CU-04',
     'descripcion' => 'La capacidad y la tarifa base deben ser mayores a cero.',
     'migas' => [['Categorías', '/panel/categorias'], [$categoria ? 'Editar' : 'Nueva', null]],
 ]);

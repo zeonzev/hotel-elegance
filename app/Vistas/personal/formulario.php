@@ -4,7 +4,7 @@ $v = fn (string $c, $d = '') => anterior($c, $empleado[$c] ?? $d);
 $accion = $empleado ? url('/panel/personal/' . $empleado['id_empleado']) : url('/panel/personal');
 echo $this->parcial('parciales/encabezado', [
     'titulo' => $titulo,
-    'cu' => 'CU-01',
+    'cu' => 'CU-02',
     'descripcion' => 'Los campos marcados con * son obligatorios. El CI y el correo no pueden repetirse.',
     'migas' => [['Personal', '/panel/personal'], [$empleado ? 'Editar' : 'Nuevo', null]],
 ]);
@@ -89,8 +89,8 @@ echo $this->parcial('parciales/encabezado', [
                     <ol class="fs-sm texto-suave ps-3 mb-0" style="line-height:1.9">
                         <li>Se registra al empleado con estado <strong class="text-white">ACTIVO</strong>.</li>
                         <li>Desde la lista de personal se le crea su cuenta (CU-02).</li>
-                        <li>Al crearla se le asigna un rol: Administrador, Recepcionista o Gerente (CU-03).</li>
-                        <li>En su primer ingreso deberá cambiar la contraseña por defecto (CU-04).</li>
+                        <li>Al crearla se le asigna un rol: Administrador, Recepcionista o Gerente (CU-02).</li>
+                        <li>En su primer ingreso deberá cambiar la contraseña por defecto (CU-01).</li>
                     </ol>
                 </div>
             </div>

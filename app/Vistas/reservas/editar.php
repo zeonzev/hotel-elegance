@@ -4,7 +4,7 @@ $actuales = array_values(array_filter(array_map(fn ($d) => $d['id_habitacion'] ?
 $seleccion = array_map('intval', (array) anterior('habitaciones', $actuales));
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Modificar ' . $r['codigo'],
-    'cu' => 'CU-13 «include» CU-12',
+    'cu' => 'CU-05',
     'descripcion' => 'Al cambiar fechas o habitaciones se vuelve a consultar la disponibilidad y se recalcula el monto con la tarifa de cada noche.',
     'migas' => [['Reservas', '/panel/reservas'], [$r['codigo'], '/panel/reservas/' . $r['id_reserva']], ['Modificar', null]],
 ]);

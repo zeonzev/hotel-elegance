@@ -5,7 +5,7 @@
             <?= csrf_campo() ?>
             <div class="modal-header"><h5 class="modal-title">Cambiar estado · Habitación <span data-numero></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
             <div class="modal-body">
-                <p class="fs-sm texto-suave">CU-10: el cambio se guarda con su usuario, la fecha y el motivo en el historial de la habitación.</p>
+                <p class="fs-sm texto-suave">CU-04: el cambio se guarda con su usuario, la fecha y el motivo en el historial de la habitación.</p>
                 <div class="row g-2 mb-3">
                     <?php foreach (['DISPONIBLE' => ['bi-check-circle', 'verde', 'Lista para vender'], 'OCUPADA' => ['bi-person-fill', 'azul', 'Huésped alojado'], 'LIMPIEZA' => ['bi-stars', 'ambar', 'En limpieza'], 'MANTENIMIENTO' => ['bi-tools', 'rojo', 'Fuera de venta']] as $estado => [$ico, $color, $ayuda]): ?>
                         <div class="col-6">

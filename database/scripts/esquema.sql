@@ -204,7 +204,7 @@ CREATE TABLE habitacion (
   UNIQUE KEY uq_habitacion_numero (numero),
   KEY idx_habitacion_categoria (id_categoria),
   KEY idx_habitacion_estado (estado),
-  -- CU-09 3a: no se puede eliminar una categoría con habitaciones asignadas
+  -- CU-04: no se puede eliminar una categoría con habitaciones asignadas
   CONSTRAINT fk_habitacion_categoria FOREIGN KEY (id_categoria) REFERENCES categoria_habitacion (id_categoria) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
@@ -269,7 +269,7 @@ CREATE TABLE detalle_reserva (
   KEY idx_detalle_categoria (id_categoria),
   CONSTRAINT fk_detalle_reserva    FOREIGN KEY (id_reserva)    REFERENCES reserva (id_reserva) ON DELETE CASCADE,
   CONSTRAINT fk_detalle_categoria  FOREIGN KEY (id_categoria)  REFERENCES categoria_habitacion (id_categoria),
-  -- CU-08 4a: no se puede eliminar una habitación con reservas asociadas
+  -- CU-04: no se puede eliminar una habitación con reservas asociadas
   CONSTRAINT fk_detalle_habitacion FOREIGN KEY (id_habitacion) REFERENCES habitacion (id_habitacion) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
@@ -365,7 +365,7 @@ CREATE TABLE tipo_cambio (
   CONSTRAINT chk_tipo_cambio_valor CHECK (valor > 0)
 ) ENGINE=InnoDB;
 
--- Factura de la estadía (CU-16)
+-- Factura de la estadía (CU-08)
 CREATE TABLE factura (
   id_factura        INT UNSIGNED NOT NULL AUTO_INCREMENT,
   numero            VARCHAR(20)   NOT NULL,
@@ -435,7 +435,7 @@ CREATE TABLE evaluacion_sobreventa (
   p_no_show              DECIMAL(6,4)  NOT NULL,
   ingreso                DECIMAL(10,2) NOT NULL,
   costo_reubicacion      DECIMAL(10,2) NOT NULL,
-  ve_simple              DECIMAL(12,2) NOT NULL COMMENT 'VE = p·I − (1 − p)·C (informe CU-18)',
+  ve_simple              DECIMAL(12,2) NOT NULL COMMENT 'VE = p·I − (1 − p)·C (informe CU-09)',
   ve_aceptar             DECIMAL(12,2) NOT NULL COMMENT 'Modelo binomial',
   ve_rechazar            DECIMAL(12,2) NOT NULL DEFAULT 0,
   nivel_optimo           TINYINT UNSIGNED NOT NULL DEFAULT 0,
@@ -676,7 +676,7 @@ SELECT f.id_factura, f.numero, f.id_reserva, f.nit_ci, f.razon_social, f.fecha_e
   JOIN reserva r ON r.id_reserva = f.id_reserva
   LEFT JOIN usuario u ON u.id_usuario = f.id_usuario;
 
--- CU-17: tasas mensuales calculadas a partir de los conteos
+-- CU-09: tasas mensuales calculadas a partir de los conteos
 CREATE OR REPLACE VIEW vw_tasa_historica AS
 SELECT t.id_tasa, t.anio, t.mes, t.total_reservas, t.cancelaciones, t.no_show,
        ROUND(t.cancelaciones / NULLIF(t.total_reservas, 0), 4) AS tasa_cancelacion,
@@ -684,7 +684,7 @@ SELECT t.id_tasa, t.anio, t.mes, t.total_reservas, t.cancelaciones, t.no_show,
        t.fecha_calculo
   FROM tasa_historica t;
 
--- CU-07, CU-23, CU-24
+-- CU-03, CU-10
 CREATE OR REPLACE VIEW vw_historial_huesped AS
 SELECT r.id_reserva, r.id_huesped, r.codigo, r.fecha_ingreso, r.fecha_salida,
        DATEDIFF(r.fecha_salida, r.fecha_ingreso) AS noches,
@@ -805,7 +805,7 @@ BEGIN
   END IF;
 END$$
 
--- CU-14 paso 3: al registrar la cancelación, el disparador cambia la reserva a CANCELADA
+-- CU-05: al registrar la cancelación, el disparador cambia la reserva a CANCELADA
 CREATE TRIGGER trg_cancelacion_reserva
 AFTER INSERT ON cancelacion FOR EACH ROW
 BEGIN
@@ -971,7 +971,7 @@ DELIMITER ;
 -- PROCEDIMIENTOS ALMACENADOS
 DELIMITER $$
 
--- CU-17: calcula y guarda los conteos del mes; devuelve las tasas (vw_tasa_historica)
+-- CU-09: calcula y guarda los conteos del mes; devuelve las tasas (vw_tasa_historica)
 CREATE PROCEDURE sp_calcular_tasa_mensual(IN p_anio SMALLINT UNSIGNED, IN p_mes TINYINT UNSIGNED)
 BEGIN
   DECLARE v_inicio DATE;

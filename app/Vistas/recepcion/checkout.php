@@ -5,7 +5,7 @@ $saldoHospedaje = max(0, (float) $r['monto_total'] + (float) $r['cargos_extra'] 
 $anticipada = hoy() < $r['fecha_salida'];
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Check-out · ' . $r['codigo'],
-    'cu' => 'CU-16 «include» CU-10',
+    'cu' => 'CU-07 «include» CU-04 · CU-08',
     'descripcion' => 'Registre consumos adicionales, cobre el saldo y emita la factura con NIT/CI. La habitación se libera automáticamente.',
     'migas' => [['Recepción', '/panel/recepcion'], [$r['codigo'], '/panel/reservas/' . $id], ['Check-out', null]],
 ]);
@@ -14,7 +14,7 @@ echo $this->parcial('parciales/encabezado', [
     <?= csrf_campo() ?>
     <div class="row g-4-5">
         <div class="col-xl-7">
-            <?php if ($anticipada): ?><div class="aviso aviso-oro mb-4"><i class="bi bi-alarm"></i><div><strong>Salida anticipada</strong><span class="fs-sm">La salida prevista es el <?= e(fecha($r['fecha_salida'], 'larga')) ?>. Se registrará la fecha real y quedará anotado en observaciones (CU-16, flujo 2a).</span></div></div><?php endif; ?>
+            <?php if ($anticipada): ?><div class="aviso aviso-oro mb-4"><i class="bi bi-alarm"></i><div><strong>Salida anticipada</strong><span class="fs-sm">La salida prevista es el <?= e(fecha($r['fecha_salida'], 'larga')) ?>. Se registrará la fecha real y quedará anotado en observaciones (CU-07).</span></div></div><?php endif; ?>
             <div class="tarjeta mb-4">
                 <div class="tarjeta-encabezado"><div><h2>Estadía</h2><div class="subtitulo">Check-in el <?= e(fecha($estadia['fecha_checkin'] ?? '', 'hora')) ?></div></div></div>
                 <div class="tarjeta-cuerpo">

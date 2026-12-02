@@ -8,7 +8,7 @@ use App\Core\ExcepcionValidacion;
 use App\Servicios\DisponibilidadServicio;
 
 /**
- * Pruebas con PDO de la consulta de habitaciones disponibles (CU-12).
+ * Pruebas con PDO de la consulta de habitaciones disponibles (CU-05).
  * Se usan fechas del año 2030 porque ahí todavía no hay reservas.
  */
 final class HabitacionesDisponiblesTest extends PruebaBaseDatos

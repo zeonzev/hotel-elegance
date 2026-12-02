@@ -2,7 +2,7 @@
 /** @var \App\Core\Vista $this */
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Usuarios y roles',
-    'cu' => 'CU-02 · CU-03 · CU-04',
+    'cu' => 'CU-01 · CU-02',
     'descripcion' => 'Cuentas de acceso del personal, rol asignado, bloqueos por intentos fallidos y restablecimiento de contraseñas.',
     'migas' => [['Administración', null], ['Usuarios y roles', null]],
     'acciones' => '<a class="btn btn-claro" href="' . url('/panel/personal') . '"><i class="bi bi-person-vcard"></i> Personal</a>',

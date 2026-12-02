@@ -13,7 +13,7 @@ if ($modificable && puede('reservas.gestionar')) {
     $acciones .= '<button class="btn btn-peligro-suave" type="button" data-bs-toggle="modal" data-bs-target="#modal-cancelar"><i class="bi bi-x-circle"></i> Cancelar</button>';
 }
 if ($modificable && $r['fecha_ingreso'] <= $hoy && puede('recepcion.operar')) {
-    $acciones .= '<form method="post" action="' . url("/panel/reservas/$id/no-show") . '" data-confirmar="¿Marcar como no-show?" data-confirmar-texto="El huésped no se presentó. La reserva contará para la tasa histórica de no-show (CU-17)." data-confirmar-boton="Marcar no-show">' . csrf_campo() . '<button class="btn btn-claro" type="submit"><i class="bi bi-person-x"></i> No-show</button></form>';
+    $acciones .= '<form method="post" action="' . url("/panel/reservas/$id/no-show") . '" data-confirmar="¿Marcar como no-show?" data-confirmar-texto="El huésped no se presentó. La reserva contará para la tasa histórica de no-show (CU-09)." data-confirmar-boton="Marcar no-show">' . csrf_campo() . '<button class="btn btn-claro" type="submit"><i class="bi bi-person-x"></i> No-show</button></form>';
     if ($r['fecha_salida'] > $hoy) {
         $acciones .= '<a class="btn btn-primary" href="' . url("/panel/reservas/$id/checkin") . '"><i class="bi bi-box-arrow-in-right"></i> Registrar check-in</a>';
     }
@@ -28,14 +28,14 @@ if ($vigente) {
 }
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Reserva ' . $r['codigo'],
-    'cu' => 'CU-11 a CU-16',
+    'cu' => 'CU-05 · CU-07 · CU-08',
     'descripcion' => 'Registrada el ' . fecha($r['fecha_registro'], 'hora') . ' por @' . ($r['registrado_por'] ?? 'sistema') . ' vía ' . $r['canal'] . '.',
     'migas' => [['Reservas', '/panel/reservas'], [$r['codigo'], null]],
     'acciones' => $acciones,
 ]);
 ?>
 <?php if ((int) \App\Core\Sesion::flashActual('imprimir_factura', 0) === $id && $vigente): ?>
-    <div class="aviso aviso-verde mb-4"><i class="bi bi-receipt"></i><div class="flex-grow-1"><strong>Factura <?= e($vigente['numero']) ?> emitida por <?= e(bs($vigente['total'])) ?></strong><span class="fs-sm">NIT/CI <?= e($vigente['nit_ci']) ?> · <?= e($vigente['razon_social']) ?>. La habitación quedó liberada automáticamente (CU-16).</span></div><a class="btn btn-sm btn-exito" href="<?= url('/panel/facturas/' . $vigente['id_factura']) ?>" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Imprimir factura</a></div>
+    <div class="aviso aviso-verde mb-4"><i class="bi bi-receipt"></i><div class="flex-grow-1"><strong>Factura <?= e($vigente['numero']) ?> emitida por <?= e(bs($vigente['total'])) ?></strong><span class="fs-sm">NIT/CI <?= e($vigente['nit_ci']) ?> · <?= e($vigente['razon_social']) ?>. La habitación quedó liberada automáticamente (CU-07).</span></div><a class="btn btn-sm btn-exito" href="<?= url('/panel/facturas/' . $vigente['id_factura']) ?>" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Imprimir factura</a></div>
 <?php endif; ?>
 <div class="row g-4-5">
     <div class="col-xl-8">
@@ -59,7 +59,7 @@ echo $this->parcial('parciales/encabezado', [
         </div>
 
         <div class="tarjeta mb-4">
-            <div class="tarjeta-encabezado"><div><h2>Habitaciones</h2><div class="subtitulo">Precio promedio por noche según la temporada (CU-11 paso 5)</div></div></div>
+            <div class="tarjeta-encabezado"><div><h2>Habitaciones</h2><div class="subtitulo">Precio promedio por noche según la temporada (CU-05)</div></div></div>
             <div class="tabla-contenedor">
                 <table class="tabla">
                     <thead><tr><th>Habitación</th><th>Categoría</th><th class="text-end">Precio / noche</th><th class="text-center">Noches</th><th class="text-end">Subtotal</th></tr></thead>
@@ -153,7 +153,7 @@ echo $this->parcial('parciales/encabezado', [
         </div>
         <?php if ($evaluacion): ?>
             <div class="tarjeta">
-                <div class="tarjeta-encabezado"><div><h2>Decisión de sobreventa</h2><div class="subtitulo">Evaluación registrada (CU-18 / CU-19)</div></div><?= insignia($evaluacion['decision']) ?></div>
+                <div class="tarjeta-encabezado"><div><h2>Decisión de sobreventa</h2><div class="subtitulo">Evaluación registrada (CU-09)</div></div><?= insignia($evaluacion['decision']) ?></div>
                 <div class="tarjeta-cuerpo">
                     <dl class="datos">
                         <dt>Noche crítica</dt><dd><?= e(fecha($evaluacion['fecha_objetivo'], 'larga')) ?></dd>
@@ -175,7 +175,7 @@ echo $this->parcial('parciales/encabezado', [
             <?= csrf_campo() ?>
             <div class="modal-header"><h5 class="modal-title"><i class="bi bi-x-circle text-danger"></i> Cancelar reserva <?= e($r['codigo']) ?></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
             <div class="modal-body">
-                <p class="fs-sm texto-suave">CU-14: el motivo es obligatorio. Las habitaciones quedarán libres para esas fechas y la cancelación contará en la tasa histórica (CU-17).</p>
+                <p class="fs-sm texto-suave">CU-05: el motivo es obligatorio. Las habitaciones quedarán libres para esas fechas y la cancelación contará en la tasa histórica (CU-09).</p>
                 <label class="form-label" for="tipo_motivo">Tipo de motivo *</label>
                 <select class="form-select mb-3" id="tipo_motivo" name="tipo_motivo" required><option value="">Seleccione…</option><?php foreach (MOTIVOS_CANCELACION as $clave => $texto): ?><option value="<?= $clave ?>"><?= e($texto) ?></option><?php endforeach; ?></select>
                 <label class="form-label" for="descripcion">Descripción del motivo *</label>

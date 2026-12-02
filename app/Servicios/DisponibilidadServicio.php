@@ -19,7 +19,7 @@ final class DisponibilidadServicio
             throw new ExcepcionValidacion(['fecha_ingreso' => 'Indique las fechas de ingreso y salida.']);
         }
         if ($salida <= $ingreso) {
-            // CU-12 flujo 1a
+            // CU-05
             throw new ExcepcionValidacion(['fecha_salida' => 'La fecha de salida debe ser posterior a la fecha de ingreso.']);
         }
         if (noches($ingreso, $salida) > 60) {

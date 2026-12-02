@@ -9,7 +9,7 @@ if (puede('habitaciones.gestionar')) {
 }
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Habitación ' . $h['numero'],
-    'cu' => 'CU-08 · CU-10',
+    'cu' => 'CU-04',
     'descripcion' => $h['categoria'] . ' · piso ' . $h['piso'] . ($h['descripcion'] ? ' · ' . $h['descripcion'] : ''),
     'migas' => [['Habitaciones', '/panel/habitaciones'], [$h['numero'], null]],
     'acciones' => $acciones,

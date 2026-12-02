@@ -3,7 +3,7 @@
 $nuevo = (int) \App\Core\Sesion::flashActual('nuevo_empleado', 0);
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Personal del hotel',
-    'cu' => 'CU-01 · CU-02',
+    'cu' => 'CU-02',
     'descripcion' => 'Registro de empleados con sus datos personales y laborales. Desde aquí se crea la cuenta de acceso de cada uno.',
     'migas' => [['Administración', null], ['Personal', null]],
     'acciones' => '<a class="btn btn-claro" href="' . url('/panel/usuarios') . '"><i class="bi bi-shield-lock"></i> Usuarios y roles</a><a class="btn btn-primary" href="' . url('/panel/personal/nuevo') . '"><i class="bi bi-person-plus"></i> Nuevo empleado</a>',
@@ -77,7 +77,7 @@ echo $this->parcial('parciales/encabezado', [
             <div class="modal-header"><h5 class="modal-title"><i class="bi bi-key texto-oro"></i> Crear cuenta de usuario</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
             <div class="modal-body">
                 <p class="texto-suave fs-sm">El sistema propondrá un nombre de usuario a partir de los nombres de <strong data-nombre-empleado></strong> y generará una contraseña por defecto cifrada con <code>password_hash()</code>, que deberá cambiar en su primer ingreso (CU-02).</p>
-                <label class="form-label">Rol de la cuenta (CU-03)</label>
+                <label class="form-label">Rol de la cuenta (CU-02)</label>
                 <div class="row g-2">
                     <?php foreach ($roles as $i => $r): ?>
                         <div class="col-12"><label class="opcion-tarjeta"><input type="radio" name="id_rol" value="<?= $r['id_rol'] ?>"<?= $r['nombre'] === 'Recepcionista' ? ' checked' : '' ?> required><span class="contenido"><strong><?= e($r['nombre']) ?></strong><span class="d-block texto-tenue fs-xs"><?= e($r['descripcion']) ?></span></span></label></div>

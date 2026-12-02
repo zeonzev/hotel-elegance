@@ -40,7 +40,7 @@ y aplica **Teoría de Decisiones** y **Cadenas de Markov** para apoyar la polít
 | **Asignatura** | Análisis y Diseño II — Evaluación continua, gestión 2026 |
 | **Docentes** | Ing. Hilaria Adima Vasquez Duran · Ing. Juan Carlos Cuellar Sonco · Ing. Rubén Gonzalo Soria Soria |
 | **Integrantes** | Israel Javier Quispe Escobar · Ademar Rodríguez Mamani · Fernando Jhamil Quispe Ramos · Jonathan Ticona Pérez (Scrum Master) |
-| **Especificación** | [`docs/informe.pdf`](docs/informe.pdf) — historias de usuario, Product Backlog, Sprint Backlog, casos de uso CU-01 a CU-24 |
+| **Especificación** | [`docs/informe.pdf`](docs/informe.pdf) — historias de usuario, Product Backlog, Sprint Backlog, casos de uso CU-01 a CU-10, diagramas UML y UWE, PERT/CPM |
 | **Manual de usuario** | [`docs/manual-usuario.md`](docs/manual-usuario.md) |
 
 ---
@@ -129,7 +129,7 @@ DB_CLAVE=su_contraseña
 | Administrador | `admin` | `Admin123*` | Todo: personal, cuentas y roles, habitaciones, categorías, tarifas, parámetros de sobreventa, configuración y bitácora |
 | Recepcionista | `recepcion` | `Recepcion123*` | Huéspedes, estados de habitación, reservas, disponibilidad, calendario, check-in/check-out, cobros pendientes, solicitudes web |
 | Gerente | `gerente` | `Gerente123*` | Dashboard, política de sobreventa, Cadenas de Markov, tarifas (consulta) y reportes |
-| Recepcionista (primer ingreso) | `rcondori` | `Elegance2026*` | Demuestra el cambio obligatorio de contraseña (CU-04, flujo 3a) |
+| Recepcionista (primer ingreso) | `rcondori` | `Elegance2026*` | Demuestra el cambio obligatorio de contraseña (CU-01) |
 
 En la pantalla de acceso hay botones para completar estas credenciales con un clic.
 Tras **5 intentos fallidos** la cuenta queda **BLOQUEADA** y solo el administrador puede desbloquearla (*Usuarios y roles*).
@@ -148,15 +148,18 @@ También se puede crear una cuenta nueva desde *Crear mi cuenta*.
 
 ## Módulos, historias de usuario y casos de uso
 
+Las 30 historias de usuario se agrupan en **10 casos de uso** (CU-01 a CU-10), como está en el informe [`docs/informe.pdf`](docs/informe.pdf).
+
 | Sprint / módulo | HU | Casos de uso | Dónde está en el sistema |
 |---|---|---|---|
-| 1 · Sesiones | 1–4 | CU-01 Registrar personal · CU-02 Crear cuenta de usuario · CU-03 Asignar rol · CU-04 Iniciar sesión | Administración → Personal / Usuarios y roles · `/login` |
-| 2 · Gestión de Huéspedes | 5–7 | CU-05 Registrar huésped · CU-06 Modificar datos · CU-07 Consultar historial | Reservas → Huéspedes |
-| 3 · Gestión de Habitaciones | 8–10 | CU-08 Gestionar habitaciones · CU-09 Gestionar categorías · CU-10 Actualizar estado | Hotel → Habitaciones (plano por piso) / Categorías |
-| 4 · Gestión de Reservas | 11–16 | CU-11 Registrar reserva · CU-12 Consultar disponibilidad · CU-13 Modificar · CU-14 Cancelar · CU-15 Check-in · CU-16 Check-out | Reservas · Disponibilidad · Calendario · Recepción del día |
-| 5 · Política de Sobreventa | 17–19 | CU-17 Tasa de cancelación y no-show · CU-18 Valor esperado de sobreventa · CU-19 Alertar sobreventa | Inteligencia → Política de sobreventa (con criterios de decisión) · Cadenas de Markov · alerta en dashboard, recepción y nueva reserva |
-| 6 · Demanda y Tarifas | 20–21 | CU-20 Configurar tarifas por temporada · CU-21 Sugerir tarifa referencial | Inteligencia → Tarifas y demanda |
-| 7 · Reportes | 22–24 | CU-22 Ocupación · CU-23 Ingresos · CU-24 Cancelaciones | Inteligencia → Reportes (CSV, Excel y PDF) |
+| 1 · Sesiones | 1–4 | CU-01 Iniciar sesión · CU-02 Administrar personal y usuarios (registrar personal, crear cuenta, asignar rol) | Administración → Personal / Usuarios y roles · `/login` |
+| 2 · Gestión de Huéspedes | 5–7 | CU-03 Gestionar huéspedes (registrar, modificar, consultar historial) | Reservas → Huéspedes |
+| 3 · Gestión de Habitaciones | 8–10 | CU-04 Gestionar habitaciones (habitaciones, categorías y estado) | Hotel → Habitaciones (plano por piso) / Categorías |
+| 4 · Gestión de Reservas | 11–16 | CU-05 Gestionar reservas (disponibilidad, registrar, modificar, cancelar) · CU-07 Registrar check-in y check-out | Reservas · Disponibilidad · Calendario · Recepción del día |
+| 5 · Política de Sobreventa | 17–19 | CU-09 Gestionar sobreventa y tarifas (tasas de no-show, valor esperado, alerta) | Inteligencia → Política de sobreventa (con criterios de decisión) · Cadenas de Markov · alerta en dashboard, recepción y nueva reserva |
+| 6 · Demanda y Tarifas | 20–21 | CU-09 Gestionar sobreventa y tarifas (tarifas por temporada, tarifa referencial) | Inteligencia → Tarifas y demanda |
+| 7 · Reportes | 22–24 | CU-10 Generar reportes (ocupación, ingresos, cancelaciones, procedencia) | Inteligencia → Reportes (CSV, Excel y PDF) |
+| 8 · Mejoras de la revisión | 25–30 | CU-06 Solicitar reserva en línea · CU-08 Registrar pagos y facturas (la papelera es parte de CU-02 y las Cadenas de Markov de CU-09) | Sitio web → «Mi cuenta» · Reservas → Pagos / Facturas |
 
 **Mejoras posteriores a los sprints:**
 
@@ -194,15 +197,15 @@ instalador web, búsqueda global (Ctrl + K), bitácora de auditoría, notificaci
 | Sitio público | Inicio de sesión |
 |---|---|
 | <img src="docs/capturas/sitio-inicio.png" width="440"> | <img src="docs/capturas/login.png" width="440"> |
-| **Nueva reserva (CU-11 + CU-12 + CU-19)** | **Calendario de ocupación (CU-12)** |
+| **Nueva reserva (CU-05 + CU-09)** | **Calendario de ocupación (CU-05)** |
 | <img src="docs/capturas/reserva-nueva.png" width="440"> | <img src="docs/capturas/disponibilidad.png" width="440"> |
-| **Recepción del día (CU-15 / CU-16)** | **Plano de habitaciones por piso (CU-10)** |
+| **Recepción del día (CU-07)** | **Plano de habitaciones por piso (CU-04)** |
 | <img src="docs/capturas/recepcion.png" width="440"> | <img src="docs/capturas/habitaciones.png" width="440"> |
-| **Política de sobreventa (CU-17 / 18 / 19)** | **Tarifa referencial sugerida (CU-21)** |
+| **Política de sobreventa (CU-09)** | **Tarifa referencial sugerida (CU-09)** |
 | <img src="docs/capturas/sobreventa.png" width="440"> | <img src="docs/capturas/tarifa-sugerida.png" width="440"> |
-| **Reporte de ingresos (CU-23)** | **Comprobante de reserva (estado de cuenta)** |
+| **Reporte de ingresos (CU-10)** | **Comprobante de reserva (estado de cuenta)** |
 | <img src="docs/capturas/reporte-ingresos.png" width="440"> | <img src="docs/capturas/recibo.png" width="440"> |
-| **Usuarios, roles y permisos (CU-02 / CU-03)** | **Modo oscuro** |
+| **Usuarios, roles y permisos (CU-02)** | **Modo oscuro** |
 | <img src="docs/capturas/usuarios.png" width="440"> | <img src="docs/capturas/dashboard-oscuro.png" width="440"> |
 
 ---
@@ -318,10 +321,10 @@ Todos se usan desde el sistema (el backend los llama con `CALL` mediante `BaseDa
 
 | Tipo | Objetos | Dónde se usan |
 |---|---|---|
-| Procedimientos | `sp_registrar_pago` (en Bs o USD), `sp_emitir_factura`, `sp_anular_factura`, `sp_eliminar_pago`, `sp_eliminar_huesped`, `sp_borrado_logico`, `sp_cambiar_estado_habitacion`, `sp_calcular_tasa_mensual` | Pagos, check-out, facturas, borrado lógico y Papelera, estado de habitaciones (CU-10) y tasas de sobreventa (CU-17) |
+| Procedimientos | `sp_registrar_pago` (en Bs o USD), `sp_emitir_factura`, `sp_anular_factura`, `sp_eliminar_pago`, `sp_eliminar_huesped`, `sp_borrado_logico`, `sp_cambiar_estado_habitacion`, `sp_calcular_tasa_mensual` | Pagos, check-out, facturas, borrado lógico y Papelera, estado de habitaciones (CU-04) y tasas de sobreventa (CU-09) |
 | Funciones | `fn_monto_reserva`, `fn_consumos_reserva`, `fn_pagado_reserva`, `fn_total_factura` | Montos, saldos y totales en todas las pantallas |
-| Vistas | `vw_huesped`, `vw_reserva`, `vw_solicitud_reserva`, `vw_factura`, `vw_tasa_historica`, `vw_historial_huesped` (CU-07), `vw_ingresos_mensuales` (CU-23), `vw_reporte_cancelaciones` (CU-24) | Listados, reportes e historial |
-| Disparadores | 3 anti-traslape, `trg_cancelacion_reserva` (CU-14), `trg_cancelacion_lista_espera`, `trg_habitacion_historial`, `trg_pago_bitacora`, `trg_pago_validar_eliminacion`, `trg_pago_eliminado_bitacora`, `trg_huesped_eliminado_bitacora`, `trg_factura_no_eliminar`, `trg_factura_proteger`, `trg_factura_anulada_bitacora`, `trg_usuario_ultimo_admin` y 11 `trg_*_sin_borrado` | Doble reserva, historial de habitaciones, auditoría en la bitácora, protección de facturas, borrado lógico y nunca quedarse sin administrador |
+| Vistas | `vw_huesped`, `vw_reserva`, `vw_solicitud_reserva`, `vw_factura`, `vw_tasa_historica`, `vw_historial_huesped` (CU-03), `vw_ingresos_mensuales` (CU-10), `vw_reporte_cancelaciones` (CU-10) | Listados, reportes e historial |
+| Disparadores | 3 anti-traslape, `trg_cancelacion_reserva` (CU-05), `trg_cancelacion_lista_espera`, `trg_habitacion_historial`, `trg_pago_bitacora`, `trg_pago_validar_eliminacion`, `trg_pago_eliminado_bitacora`, `trg_huesped_eliminado_bitacora`, `trg_factura_no_eliminar`, `trg_factura_proteger`, `trg_factura_anulada_bitacora`, `trg_usuario_ultimo_admin` y 11 `trg_*_sin_borrado` | Doble reserva, historial de habitaciones, auditoría en la bitácora, protección de facturas, borrado lógico y nunca quedarse sin administrador |
 
 **Datos de prueba:** 24 habitaciones en 4 pisos (Simple, Doble, Matrimonial y Suite), 8 empleados, 320 huéspedes con nombres
 y procedencias realistas (Bolivia, Perú, Argentina, Chile, Europa...) y unas 2 650 reservas en los últimos 12 meses y los
@@ -336,7 +339,7 @@ el ADR/RevPAR y las tasas de no-show tengan valores realistas en un hotel de 24 
 Cuando el hotel está casi lleno, ¿conviene aceptar **una reserva adicional**? Algunos huéspedes confirmados no se presentan
 (no-show), pero si todos llegan el hotel debe **reubicar** a uno en otro hotel y asumir un costo.
 
-**Datos:** `n` reservas confirmadas para la noche, `cap` habitaciones, tasa histórica de no-show `p` (CU-17), probabilidad de
+**Datos:** `n` reservas confirmadas para la noche, `cap` habitaciones, tasa histórica de no-show `p` (CU-09), probabilidad de
 presentarse `q = 1 − p`, ingreso `I` de la reserva adicional (tarifa vigente) y costo de reubicación `C` (configurable).
 
 El número de huéspedes que se presentan sigue una **distribución binomial** `S ~ Binomial(n, q)`:
@@ -347,7 +350,7 @@ P(S = k) = C(n, k) · q^k · (1 − q)^(n − k)
 p_libera = P(S ≤ cap − 1)                   → probabilidad de que quede al menos una habitación libre
 VE(aceptar)  = q · [ p_libera · I − (1 − p_libera) · C ]
 VE(rechazar) = 0
-Decisión: ACEPTAR si VE(aceptar) > 0 y no se superó el máximo de reservas extra (CU-18, flujo 5a)
+Decisión: ACEPTAR si VE(aceptar) > 0 y no se superó el máximo de reservas extra (CU-09)
 ```
 
 La fórmula del informe, `VE = p·I − (1 − p)·C`, es el mismo cálculo cuando `p` es la probabilidad de que se libere una habitación.
@@ -365,9 +368,9 @@ la **ganancia esperada para cada nivel de sobreventa** (`cap + x` reservas) para
 | Decisión | 190,7 > 0 | ✅ **ACEPTAR** |
 
 Si la ocupación de alguna noche supera el **umbral** configurado (90 % por defecto), el sistema muestra la **alerta de sobreventa**
-(CU-19) en el dashboard, en recepción y en el registro de la reserva. Si ya no quedan habitaciones de la categoría, la reserva se puede
+(CU-09) en el dashboard, en recepción y en el registro de la reserva. Si ya no quedan habitaciones de la categoría, la reserva se puede
 aceptar **en sobreventa** (sin habitación asignada) cuando el modelo recomienda ACEPTAR; si recomienda RECHAZAR, solo un administrador
-puede autorizarla (CU-19, flujo 4a). La habitación se asigna después o en el check-in.
+puede autorizarla (CU-09). La habitación se asigna después o en el check-in.
 
 ### Criterios de decisión
 
@@ -385,7 +388,7 @@ hasta el máximo configurado) frente a los estados de la naturaleza *E0, E1, E2�
 | Riesgo | **Valor esperado** | Usa las probabilidades binomiales de cada estado |
 | Riesgo | **VEIP** | Valor esperado de la información perfecta: cuánto valdría saber de antemano quién no llega |
 
-La probabilidad de no-show que usa el modelo puede venir de la **tasa mensual histórica** (CU-17) o de la **Cadena de Markov** (selector en la misma pantalla).
+La probabilidad de no-show que usa el modelo puede venir de la **tasa mensual histórica** (CU-09) o de la **Cadena de Markov** (selector en la misma pantalla).
 
 ---
 
@@ -432,7 +435,7 @@ reserva se calcula noche por noche. Una sugerencia puede **aplicarse** con un cl
 ## Pruebas
 
 **Pruebas automatizadas** (79 casos: modelo binomial, tarifa sugerida, Cadenas de Markov y criterios de decisión, validación de teléfonos, documentos, nacionalidad y ciudad, doble reserva, normalización, procedimientos almacenados, disparadores, pagos en Bs y USD, tipo de cambio del BCB, facturas, borrado lógico y Papelera, protección del último administrador y de la cuenta propia, portal del cliente, lista de espera, pronóstico, respaldo,
-disparadores, cancelación, prioridad de tarifas, tasas CU-17, inicio de sesión y bloqueo, permisos por rol). Se ejecutan dentro de una
+disparadores, cancelación, prioridad de tarifas, tasas CU-09, inicio de sesión y bloqueo, permisos por rol). Se ejecutan dentro de una
 transacción que se revierte, así que no modifican los datos:
 
 ```bash
@@ -461,7 +464,7 @@ Los archivos están en la carpeta `tests/Unitarias/`:
 - **PagosReservaTest.php:** contiene 4 pruebas que comprueban el cálculo del total pagado por una reserva mediante consultas a la base de datos utilizando PDO.
 - **CadenaMarkovTest.php:** 5 pruebas de la matriz de transición, la matriz fundamental y las probabilidades de absorción.
 - **TarifaSugeridaTest.php:** 6 pruebas del factor de tarifa sugerida por demanda, `f = 1 + α · (ocupación − meta)`, y sus límites.
-- **HabitacionesDisponiblesTest.php:** 4 pruebas con PDO de la consulta de habitaciones disponibles (CU-12).
+- **HabitacionesDisponiblesTest.php:** 4 pruebas con PDO de la consulta de habitaciones disponibles (CU-05).
 - **ValidadorTest.php:** 8 pruebas de la política de contraseñas seguras y de la validación de correos.
 - **HuespedDocumentoTest.php:** 4 pruebas con PDO de la búsqueda de huéspedes por documento de identidad.
 
@@ -568,6 +571,7 @@ Los archivos de pruebas también fueron subidos al repositorio de GitHub para qu
 | 5 | Política de Sobreventa | HU17 Tasas (Jonathan) · HU18 Valor esperado (Ademar) · HU19 Alerta (Israel) |
 | 6 | Estimación de Demanda y Tarifas | HU20 Tarifas por temporada (Jhamil) · HU21 Tarifa referencial (Ademar) |
 | 7 | Reportes | HU22 Ocupación (Jonathan) · HU23 Ingresos (Jhamil) · HU24 Cancelaciones (Ademar) |
+| 8 | Mejoras de la revisión | HU25 Pagos en Bs o USD · HU26 Facturas · HU27 Cuenta del cliente · HU28 Solicitud en línea · HU29 Papelera · HU30 Cadenas de Markov (Jonathan) |
 
 El historial de commits del repositorio sigue el mismo orden de sprints.
 

@@ -1,12 +1,12 @@
 <?php
 /** @var \App\Core\Vista $this */
-$acciones = '<a class="btn btn-claro" href="' . url('/panel/tarifas/sugerencia') . '"><i class="bi bi-magic"></i> Tarifa sugerida (CU-21)</a>';
+$acciones = '<a class="btn btn-claro" href="' . url('/panel/tarifas/sugerencia') . '"><i class="bi bi-magic"></i> Tarifa sugerida (CU-09)</a>';
 if (puede('tarifas.gestionar')) {
     $acciones .= '<a class="btn btn-primary" href="' . url('/panel/tarifas/nueva') . '"><i class="bi bi-plus-lg"></i> Nueva temporada</a>';
 }
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Tarifas y demanda',
-    'cu' => 'CU-20 · CU-21',
+    'cu' => 'CU-09',
     'descripcion' => 'Temporadas alta, baja y fechas especiales (Carnaval, Alasitas, Gran Poder…) con el precio por noche de cada categoría. Prioridad: especial > alta > baja > tarifa base.',
     'migas' => [['Inteligencia', null], ['Tarifas y demanda', null]],
     'acciones' => $acciones,
@@ -53,7 +53,7 @@ $offset = (int) date('N', strtotime($primerDia)) - 1;
     </div>
     <div class="col-xl-5">
         <div class="tarjeta h-100">
-            <div class="tarjeta-encabezado"><div><h2>Ocupación histórica mensual</h2><div class="subtitulo">Base de la estimación de demanda (CU-21)</div></div></div>
+            <div class="tarjeta-encabezado"><div><h2>Ocupación histórica mensual</h2><div class="subtitulo">Base de la estimación de demanda (CU-09)</div></div></div>
             <div class="tarjeta-cuerpo"><div class="grafico grafico-md"><canvas id="grafico-mensual"></canvas></div></div>
         </div>
     </div>

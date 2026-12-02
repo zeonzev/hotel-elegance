@@ -4,7 +4,7 @@ $v = fn (string $c, $d = '') => anterior($c, $huesped[$c] ?? $d);
 $accion = $huesped ? url('/panel/huespedes/' . $huesped['id_huesped']) : url('/panel/huespedes');
 echo $this->parcial('parciales/encabezado', [
     'titulo' => $titulo,
-    'cu' => $huesped ? 'CU-06' : 'CU-05',
+    'cu' => 'CU-03',
     'descripcion' => $huesped ? 'Actualice la información del huésped. El documento no puede pertenecer a otro huésped.' : 'Registre los datos personales del huésped. El sistema impide registrar dos veces el mismo documento.',
     'migas' => [['Huéspedes', '/panel/huespedes'], [$huesped ? 'Editar' : 'Nuevo', null]],
 ]);

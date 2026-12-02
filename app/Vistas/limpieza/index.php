@@ -2,7 +2,7 @@
 /** @var \App\Core\Vista $this */
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Tablero de limpieza',
-    'cu' => 'CU-10',
+    'cu' => 'CU-04',
     'descripcion' => 'Habitaciones por limpiar, salidas del día y habitaciones listas. Primero aparecen las que reciben huéspedes hoy.',
     'migas' => [['Operación', null], ['Limpieza', null]],
 ]);

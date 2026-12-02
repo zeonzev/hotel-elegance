@@ -8,7 +8,7 @@ use App\Servicios\ModeloDecision;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Pruebas del modelo de decisión de sobreventa (CU-18):
+ * Pruebas del modelo de decisión de sobreventa (CU-09):
  * valor esperado VE = p · I − (1 − p) · C y distribución binomial.
  */
 final class SobreventaTest extends TestCase

@@ -2,7 +2,7 @@
 $id = (int) $r['id_reserva'];
 ?>
 <div class="tarjeta mb-4">
-    <div class="tarjeta-encabezado"><div><h2>Facturación</h2><div class="subtitulo">Factura con NIT/CI (CU-16)</div></div></div>
+    <div class="tarjeta-encabezado"><div><h2>Facturación</h2><div class="subtitulo">Factura con NIT/CI (CU-08)</div></div></div>
     <?php foreach ($facturas as $f): ?>
         <div class="item-lista align-items-start">
             <span class="icono-chip <?= $f['estado'] === 'VIGENTE' ? 'chip-verde' : 'chip-rojo' ?>" style="width:32px;height:32px;font-size:.9rem;border-radius:9px"><i class="bi bi-receipt"></i></span>

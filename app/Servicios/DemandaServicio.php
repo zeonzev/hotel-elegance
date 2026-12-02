@@ -118,7 +118,7 @@ final class DemandaServicio
             $idTemporada = BaseDatos::insertar('temporada', [
                 'nombre' => mb_substr($nombre, 0, 80), 'tipo' => 'ESPECIAL',
                 'fecha_inicio' => $s['fecha_desde'], 'fecha_fin' => $s['fecha_hasta'],
-                'descripcion' => 'Creada desde la tarifa referencial sugerida (CU-21).', 'color' => '#9C4F8E',
+                'descripcion' => 'Creada desde la tarifa referencial sugerida (CU-09).', 'color' => '#9C4F8E',
             ]);
             foreach (BaseDatos::filas('SELECT id_categoria FROM categoria_habitacion WHERE eliminado = 0') as $c) {
                 $idC = (int) $c['id_categoria'];

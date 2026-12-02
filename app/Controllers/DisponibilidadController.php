@@ -22,7 +22,7 @@ final class DisponibilidadController extends Controlador
         $categoria = $this->entero('categoria') ?: null;
         $piso = $this->entero('piso') ?: null;
 
-        // Buscador CU-12
+        // Buscador CU-05
         $ingreso = (string) $this->solicitud->consulta('ingreso', '');
         $salida = (string) $this->solicitud->consulta('salida', '');
         $resultado = null;

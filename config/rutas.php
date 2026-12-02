@@ -77,7 +77,7 @@ return static function (Enrutador $r): void {
         $r->post('/perfil', [PerfilController::class, 'actualizar']);
         $r->post('/perfil/contrasena', [PerfilController::class, 'contrasena']);
 
-        // Sprint 1 · Personal y cuentas (CU-01, CU-02, CU-03)
+        // Sprint 1 · Personal y cuentas (CU-02)
         $r->grupo(['middleware' => ['permiso:personal.gestionar']], static function (Enrutador $r): void {
             $r->get('/personal', [PersonalController::class, 'index']);
             $r->get('/personal/nuevo', [PersonalController::class, 'crear']);
@@ -106,7 +106,7 @@ return static function (Enrutador $r): void {
         $r->post('/configuracion', [ConfiguracionController::class, 'guardar'], ['permiso:configuracion.gestionar']);
         $r->post('/configuracion/tipo-cambio', [ConfiguracionController::class, 'actualizarTipoCambio'], ['permiso:configuracion.gestionar']);
 
-        // Sprint 2 · Gestión de huéspedes (CU-05, CU-06, CU-07)
+        // Sprint 2 · Gestión de huéspedes (CU-03)
         $r->get('/huespedes', [HuespedController::class, 'index'], ['permiso:huespedes.ver']);
         $r->get('/huespedes/nuevo', [HuespedController::class, 'crear'], ['permiso:huespedes.gestionar']);
         $r->post('/huespedes', [HuespedController::class, 'guardar'], ['permiso:huespedes.gestionar']);
@@ -136,7 +136,7 @@ return static function (Enrutador $r): void {
             $r->post('/categorias/{id}/eliminar', [CategoriaController::class, 'eliminar']);
         });
 
-        // Sprint 4 · Gestión de reservas (CU-11 a CU-16)
+        // Sprint 4 · Gestión de reservas (CU-05 · CU-07)
         $r->get('/reservas', [ReservaController::class, 'index'], ['permiso:reservas.ver']);
         $r->get('/reservas/nueva', [ReservaController::class, 'crear'], ['permiso:reservas.gestionar']);
         $r->post('/reservas', [ReservaController::class, 'guardar'], ['permiso:reservas.gestionar']);
@@ -150,7 +150,7 @@ return static function (Enrutador $r): void {
         $r->post('/reservas/{id}/asignar', [ReservaController::class, 'asignarHabitacion'], ['permiso:reservas.gestionar']);
         $r->get('/reservas/{id}/recibo', [ReservaController::class, 'recibo'], ['permiso:reservas.ver']);
 
-        // Gestión de pagos y facturas (CU-16)
+        // Gestión de pagos y facturas (CU-08)
         $r->get('/pagos', [FacturaController::class, 'pagos'], ['permiso:pagos.ver']);
         $r->get('/facturas', [FacturaController::class, 'index'], ['permiso:pagos.ver']);
         $r->get('/facturas/{id}', [FacturaController::class, 'ver'], ['permiso:pagos.ver']);
@@ -180,7 +180,7 @@ return static function (Enrutador $r): void {
         $r->post('/solicitudes/{id}/eliminar', [SolicitudController::class, 'eliminar'], ['permiso:solicitudes.gestionar']);
         $r->post('/mensajes/{id}/eliminar', [SolicitudController::class, 'eliminarMensaje'], ['permiso:solicitudes.gestionar']);
 
-        // Sprint 5 · Política de sobreventa (CU-17, CU-18, CU-19)
+        // Sprint 5 · Política de sobreventa (CU-09)
         $r->get('/sobreventa', [SobreventaController::class, 'index'], ['permiso:sobreventa.ver']);
         $r->post('/sobreventa/tasas', [SobreventaController::class, 'recalcularTasas'], ['permiso:sobreventa.calcular']);
         $r->post('/sobreventa/configuracion', [SobreventaController::class, 'guardarConfiguracion'], ['permiso:sobreventa.configurar']);
@@ -200,7 +200,7 @@ return static function (Enrutador $r): void {
         $r->post('/tarifas/{id}', [TarifaController::class, 'actualizar'], ['permiso:tarifas.gestionar']);
         $r->post('/tarifas/{id}/eliminar', [TarifaController::class, 'eliminar'], ['permiso:tarifas.gestionar']);
 
-        // Sprint 7 · Reportes (CU-22, CU-23, CU-24)
+        // Sprint 7 · Reportes (CU-10)
         $r->grupo(['middleware' => ['permiso:reportes.ver']], static function (Enrutador $r): void {
             $r->get('/reportes', [ReporteController::class, 'index']);
             $r->get('/reportes/ocupacion', [ReporteController::class, 'ocupacion']);

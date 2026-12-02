@@ -2,7 +2,7 @@
 /** @var \App\Core\Vista $this */
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Huéspedes',
-    'cu' => 'CU-05 · CU-06 · CU-07',
+    'cu' => 'CU-03',
     'descripcion' => 'Registro centralizado de huéspedes con su documento, procedencia, contacto e historial de estadías.',
     'migas' => [['Reservas', null], ['Huéspedes', null]],
     'acciones' => puede('huespedes.gestionar') ? '<a class="btn btn-primary" href="' . url('/panel/huespedes/nuevo') . '"><i class="bi bi-person-plus"></i> Nuevo huésped</a>' : '',
@@ -58,6 +58,6 @@ echo $this->parcial('parciales/encabezado', [
         </div>
         <?= $this->parcial('parciales/paginacion', ['paginador' => $paginador, 'etiqueta' => 'huéspedes']) ?>
     <?php else: ?>
-        <?= $this->parcial('parciales/vacio', ['icono' => 'bi-person-x', 'titulo' => 'No se encontró al huésped', 'texto' => 'Revise el documento o el nombre. Si es la primera vez que se hospeda, regístrelo (CU-06, flujo 1a).', 'accion' => puede('huespedes.gestionar') ? ['url' => url('/panel/huespedes/nuevo', ['documento' => $filtros['q']]), 'texto' => 'Registrar huésped', 'icono' => 'bi-person-plus'] : null]) ?>
+        <?= $this->parcial('parciales/vacio', ['icono' => 'bi-person-x', 'titulo' => 'No se encontró al huésped', 'texto' => 'Revise el documento o el nombre. Si es la primera vez que se hospeda, regístrelo (CU-03).', 'accion' => puede('huespedes.gestionar') ? ['url' => url('/panel/huespedes/nuevo', ['documento' => $filtros['q']]), 'texto' => 'Registrar huésped', 'icono' => 'bi-person-plus'] : null]) ?>
     <?php endif; ?>
 </div>

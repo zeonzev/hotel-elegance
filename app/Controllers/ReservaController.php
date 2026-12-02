@@ -91,7 +91,7 @@ final class ReservaController extends Controlador
     {
         $reserva = ReservaServicio::obtener((int) $id);
         if (!in_array($reserva['estado'], ReservaServicio::MODIFICABLES, true)) {
-            return $this->redirigir('/panel/reservas/' . $id, 'Sólo se pueden modificar reservas pendientes o confirmadas (CU-13, flujo 1a).', 'aviso');
+            return $this->redirigir('/panel/reservas/' . $id, 'Sólo se pueden modificar reservas pendientes o confirmadas (CU-05).', 'aviso');
         }
         return $this->vista('reservas/editar', [
             'titulo' => 'Modificar reserva ' . $reserva['codigo'], 'r' => $reserva, 'detalle' => ReservaServicio::detalle((int) $id),
@@ -120,7 +120,7 @@ final class ReservaController extends Controlador
     public function noShow(string $id): Respuesta
     {
         ReservaServicio::marcarNoShow((int) $id);
-        return $this->volver('La reserva quedó como NO-SHOW y cuenta para la tasa histórica (CU-17).', 'aviso');
+        return $this->volver('La reserva quedó como NO-SHOW y cuenta para la tasa histórica (CU-09).', 'aviso');
     }
 
     public function registrarPago(string $id): Respuesta

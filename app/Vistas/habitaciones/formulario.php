@@ -3,7 +3,7 @@
 $v = fn (string $c, $d = '') => anterior($c, $habitacion[$c] ?? $d);
 echo $this->parcial('parciales/encabezado', [
     'titulo' => $titulo,
-    'cu' => 'CU-08',
+    'cu' => 'CU-04',
     'descripcion' => 'Número, piso y categoría. La capacidad y la tarifa base se heredan de la categoría.',
     'migas' => [['Habitaciones', '/panel/habitaciones'], [$habitacion ? 'Editar' : 'Nueva', null]],
 ]);

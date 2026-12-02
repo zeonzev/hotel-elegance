@@ -37,7 +37,7 @@ $delta = function (?float $v): string {
     <div class="aviso aviso-rojo mb-4 animar-entrada">
         <i class="bi bi-shield-exclamation"></i>
         <div class="flex-grow-1">
-            <strong>Alerta de sobreventa (CU-19): <?= count($alertas) ?> noche(s) superan el umbral del <?= numero($config['umbral_ocupacion']) ?> %</strong>
+            <strong>Alerta de sobreventa (CU-09): <?= count($alertas) ?> noche(s) superan el umbral del <?= numero($config['umbral_ocupacion']) ?> %</strong>
             <div class="d-flex flex-wrap gap-2 mt-2">
                 <?php foreach (array_slice($alertas, 0, 6, true) as $f => $a): ?>
                     <span class="insignia" style="background: var(--he-superficie); color: var(--he-texto)"><?= e(fecha($f, 'dia')) ?> · <b class="text-danger"><?= numero($a['porcentaje'], 0) ?> %</b></span>

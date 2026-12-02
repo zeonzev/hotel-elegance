@@ -33,7 +33,7 @@ final class SobreventaController extends Controlador
         $config = SobreventaServicio::configuracion();
         $meses = SobreventaServicio::recalcularTasas(max(12, (int) $config['meses_historial']));
         $this->bitacora('Sobreventa', 'Calcular tasas', "Tasas de cancelación y no-show recalculadas ($meses meses)");
-        return $this->volver($meses ? "Tasas históricas recalculadas para $meses mes(es)." : 'No hay reservas en el periodo: no se calcularon tasas (CU-17, flujo 2a).', $meses ? 'exito' : 'aviso');
+        return $this->volver($meses ? "Tasas históricas recalculadas para $meses mes(es)." : 'No hay reservas en el periodo: no se calcularon tasas (CU-09).', $meses ? 'exito' : 'aviso');
     }
 
     public function guardarConfiguracion(): Respuesta

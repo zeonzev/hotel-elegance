@@ -13,7 +13,7 @@ if (puede('huespedes.gestionar') && !$historial) {
 }
 echo $this->parcial('parciales/encabezado', [
     'titulo' => $h['nombres'] . ' ' . $h['apellidos'],
-    'cu' => 'CU-07',
+    'cu' => 'CU-03',
     'descripcion' => 'Ficha del huésped e historial completo de reservas y estadías.',
     'migas' => [['Huéspedes', '/panel/huespedes'], [$h['nombres'] . ' ' . $h['apellidos'], null]],
     'acciones' => $acciones,
@@ -88,7 +88,7 @@ echo $this->parcial('parciales/encabezado', [
                     </table>
                 </div>
             <?php else: ?>
-                <?= $this->parcial('parciales/vacio', ['icono' => 'bi-journal-x', 'titulo' => 'Sin historial', 'texto' => 'Este huésped todavía no tiene estadías registradas (CU-07, flujo 2a).']) ?>
+                <?= $this->parcial('parciales/vacio', ['icono' => 'bi-journal-x', 'titulo' => 'Sin historial', 'texto' => 'Este huésped todavía no tiene estadías registradas (CU-03).']) ?>
             <?php endif; ?>
         </div>
     </div>

@@ -225,7 +225,7 @@ $lazo = function (string $i) use ($nodos, $radio, $P): string {
     <div class="tarjeta-encabezado"><div><h2>Conexión con Teoría de Decisiones</h2><div class="subtitulo">Historial → Markov → P(no-show) → Teoría de Decisiones → recomendación de sobreventa</div></div></div>
     <div class="tarjeta-cuerpo row g-4 align-items-center">
         <div class="col-lg-8 fs-sm">
-            La política de sobreventa necesita la probabilidad <em>p</em> de que un huésped con reserva no llegue. Antes se usaba sólo la tasa mensual (no-show ÷ reservas del mes, CU-17).
+            La política de sobreventa necesita la probabilidad <em>p</em> de que un huésped con reserva no llegue. Antes se usaba sólo la tasa mensual (no-show ÷ reservas del mes, CU-09).
             Con la cadena, <em>p</em> es la probabilidad de que una reserva Confirmada termine absorbida en «No presentada»:
             <div class="formula my-2">p<sub>Markov</sub> = B<sub>C,N</sub> = <?= numero($B['C']['N'], 4) ?> &nbsp;·&nbsp; p<sub>tasa mensual</sub> = <?= numero($historica['p_no_show'], 4) ?></div>
             La tasa mensual sale de la tabla <code>tasa_historica</code> y sólo cambia cuando alguien pulsa «Recalcular tasas». La cadena se arma en el momento con todo el historial, así que siempre está al día. Proporción real de no-show en las reservas ya cerradas: <?= $pct($a['observado']['proporcion']['N'], 2) ?>.

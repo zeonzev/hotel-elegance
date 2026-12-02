@@ -2,7 +2,7 @@
 /** @var \App\Core\Vista $this */
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Recepción del día',
-    'cu' => 'CU-15 · CU-16',
+    'cu' => 'CU-07',
     'descripcion' => 'Llegadas, salidas y huéspedes alojados hoy, ' . fecha(hoy(), 'larga') . '. Las reservas que no hicieron check-in en su día pasan automáticamente a no-show.',
     'migas' => [['Operación', null], ['Recepción', null]],
     'acciones' => '<a class="btn btn-claro" href="' . url('/panel/disponibilidad') . '"><i class="bi bi-calendar3-week"></i> Calendario</a><a class="btn btn-primary" href="' . url('/panel/reservas/nueva', ['ingreso' => hoy()]) . '"><i class="bi bi-person-walking"></i> Reserva de mostrador</a>',
@@ -33,7 +33,7 @@ $fila = function (array $r, string $tipo) {
 };
 ?>
 <?php if ($alertas): ?>
-    <div class="aviso aviso-rojo mb-4"><i class="bi bi-shield-exclamation"></i><div class="flex-grow-1"><strong>Alerta de sobreventa (CU-19): la ocupación supera el umbral en <?= count($alertas) ?> noche(s) de esta semana.</strong><span class="fs-sm">Antes de aceptar reservas para <?= e(implode(', ', array_map(fn ($f) => fecha($f, 'dia'), array_keys($alertas)))) ?>, el sistema le mostrará la recomendación del modelo.</span></div></div>
+    <div class="aviso aviso-rojo mb-4"><i class="bi bi-shield-exclamation"></i><div class="flex-grow-1"><strong>Alerta de sobreventa (CU-09): la ocupación supera el umbral en <?= count($alertas) ?> noche(s) de esta semana.</strong><span class="fs-sm">Antes de aceptar reservas para <?= e(implode(', ', array_map(fn ($f) => fecha($f, 'dia'), array_keys($alertas)))) ?>, el sistema le mostrará la recomendación del modelo.</span></div></div>
 <?php endif; ?>
 <?php if ($atrasadas): ?>
     <div class="tarjeta mb-4" style="border-color: var(--he-ambar)">

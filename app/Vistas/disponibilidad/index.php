@@ -2,7 +2,7 @@
 /** @var \App\Core\Vista $this */
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Disponibilidad',
-    'cu' => 'CU-12',
+    'cu' => 'CU-05',
     'descripcion' => 'Consulte las habitaciones libres para un rango de fechas y revise el calendario de ocupación del hotel.',
     'migas' => [['Operación', null], ['Disponibilidad', null]],
     'acciones' => puede('reservas.gestionar') ? '<a class="btn btn-primary" href="' . url('/panel/reservas/nueva') . '"><i class="bi bi-plus-lg"></i> Nueva reserva</a>' : '',
@@ -29,7 +29,7 @@ $navegar = fn (int $delta) => url('/panel/disponibilidad', array_filter(['desde'
         <div class="px-4 pb-4">
             <?php $grupos = []; foreach ($resultado['libres'] as $h) { $grupos[$h['categoria']][] = $h; } ?>
             <?php if (!$grupos): ?>
-                <div class="aviso aviso-oro"><i class="bi bi-info-circle"></i><div><strong>No hay habitaciones disponibles para esas fechas (CU-12, flujo 3a).</strong>
+                <div class="aviso aviso-oro"><i class="bi bi-info-circle"></i><div><strong>No hay habitaciones disponibles para esas fechas (CU-05).</strong>
                     <span class="fs-sm">Ocupación del rango: <?php foreach ($resultado['ocupacion'] as $f => $o): ?><span class="me-2"><?= e(fecha($f, 'dia')) ?> <b><?= numero($o['porcentaje'], 0) ?> %</b></span><?php endforeach; ?></span></div></div>
             <?php else: ?>
                 <div class="fs-sm texto-suave mb-3"><strong class="texto-oro"><?= count($resultado['libres']) ?> habitación(es) libre(s)</strong> del <?= e(fecha($ingreso, 'larga')) ?> al <?= e(fecha($salida, 'larga')) ?> · <?= $resultado['noches'] ?> noche(s)</div>

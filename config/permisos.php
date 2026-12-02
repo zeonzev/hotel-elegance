@@ -31,7 +31,7 @@ return [
     'recepcion.operar'        => [$adm, $rec],
     'solicitudes.gestionar'   => [$adm, $rec],
 
-    // Gestión de pagos y facturas (CU-16)
+    // Gestión de pagos y facturas (CU-08)
     'pagos.ver'               => [$adm, $rec, $ger],
     'facturas.emitir'         => [$adm, $rec],
     'facturas.anular'         => [$adm],

@@ -1,8 +1,8 @@
 /* =====================================================================
-   Asistente de nueva reserva (CU-11)
-   1) Consulta de disponibilidad (CU-12)  2) Selección de habitaciones
-   3) Huésped: búsqueda o registro rápido (CU-05)  4) Confirmación
-   Muestra la alerta del modelo de sobreventa cuando corresponde (CU-19).
+   Asistente de nueva reserva (CU-05)
+   1) Consulta de disponibilidad (CU-05)  2) Selección de habitaciones
+   3) Huésped: búsqueda o registro rápido (CU-03)  4) Confirmación
+   Muestra la alerta del modelo de sobreventa cuando corresponde (CU-09).
    ===================================================================== */
 (function () {
   'use strict';
@@ -106,7 +106,7 @@
       <div class="veredicto ${aceptar ? 'veredicto-aceptar' : 'veredicto-rechazar'} mb-4">
         <span class="icono-chip"><i class="bi ${aceptar ? 'bi-shield-check' : 'bi-shield-x'}"></i></span>
         <div class="flex-grow-1">
-          <div class="sobretitulo" style="color:inherit">Alerta de sobreventa · CU-19</div>
+          <div class="sobretitulo" style="color:inherit">Alerta de sobreventa · CU-09</div>
           <h3>La ocupación del ${HE.escapar(a.fecha_texto)} llega al ${HE.numero(a.ocupacion, 0)} % (umbral ${HE.numero(a.umbral, 0)} %)</h3>
           <div class="fs-sm mt-1">${a.reservas} reservas para ${a.capacidad} habitaciones · no-show histórico ${HE.numero(a.p_no_show, 1)} % ·
             prob. de que se libere una habitación ${HE.numero(a.p_libera, 1)} %</div>

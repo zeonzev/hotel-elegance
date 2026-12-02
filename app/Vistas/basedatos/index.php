@@ -21,7 +21,7 @@ $uso = fn (array $o) => ($o['descripcion'] ? '<p class="mb-1">' . e($o['descripc
 
 <?php if ($pestana === 'programacion'): ?>
     <div class="tarjeta mb-3">
-        <div class="tarjeta-encabezado"><div><h2><i class="bi bi-play-circle"></i> Probar un procedimiento almacenado</h2><div class="subtitulo">Ejecuta <code>CALL sp_calcular_tasa_mensual(año, mes)</code> en MySQL y muestra lo que devuelve (CU-17).</div></div></div>
+        <div class="tarjeta-encabezado"><div><h2><i class="bi bi-play-circle"></i> Probar un procedimiento almacenado</h2><div class="subtitulo">Ejecuta <code>CALL sp_calcular_tasa_mensual(año, mes)</code> en MySQL y muestra lo que devuelve (CU-09).</div></div></div>
         <form class="tarjeta-cuerpo d-flex flex-wrap gap-2 align-items-end" method="post" action="<?= url('/panel/base-datos/tasa') ?>">
             <?= csrf_campo() ?>
             <div><label class="form-label" for="anio">Año</label><input class="form-control" type="number" id="anio" name="anio" min="2020" max="2100" value="<?= e(date('Y', strtotime('first day of last month'))) ?>" required></div>

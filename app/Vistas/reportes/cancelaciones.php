@@ -4,7 +4,7 @@ $r = $d['resumen'];
 if ($imprimir) { echo '<div class="documento" style="max-width:1100px">'; }
 if (!$imprimir) {
     echo $this->parcial('parciales/encabezado', [
-        'titulo' => 'Reporte de cancelaciones', 'cu' => 'CU-24',
+        'titulo' => 'Reporte de cancelaciones', 'cu' => 'CU-10',
         'descripcion' => 'Reservas canceladas en el periodo agrupadas por tipo de motivo (vista vw_reporte_cancelaciones), con su canal y anticipación.',
         'migas' => [['Reportes', '/panel/reportes'], ['Cancelaciones', null]],
     ]);
@@ -19,7 +19,7 @@ $motivos = array_filter($d['motivos'], fn ($m) => $m['cantidad'] > 0);
     <?php endforeach; ?>
 </div>
 <?php if (!$d['lista']): ?>
-    <div class="tarjeta"><?= $this->parcial('parciales/vacio', ['icono' => 'bi-emoji-smile', 'titulo' => 'No hubo cancelaciones', 'texto' => 'No se registraron cancelaciones en el periodo seleccionado (CU-24, flujo 1a).']) ?></div>
+    <div class="tarjeta"><?= $this->parcial('parciales/vacio', ['icono' => 'bi-emoji-smile', 'titulo' => 'No hubo cancelaciones', 'texto' => 'No se registraron cancelaciones en el periodo seleccionado (CU-10).']) ?></div>
 <?php else: ?>
 <div class="row g-4-5 mb-4">
     <div class="col-xl-7">

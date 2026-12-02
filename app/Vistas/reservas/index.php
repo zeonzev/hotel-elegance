@@ -7,7 +7,7 @@ if (puede('reservas.gestionar')) {
 }
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Reservas',
-    'cu' => 'CU-11 · CU-13 · CU-14',
+    'cu' => 'CU-05',
     'descripcion' => 'Todas las reservas del hotel con su estado, canal, habitaciones y saldo. Haga clic en una fila para ver el detalle.',
     'migas' => [['Reservas', null]],
     'acciones' => $acciones,

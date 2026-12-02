@@ -3,7 +3,7 @@
 $v = fn (string $c, $d = '') => anterior($c, $temporada[$c] ?? $d);
 echo $this->parcial('parciales/encabezado', [
     'titulo' => $titulo,
-    'cu' => 'CU-20',
+    'cu' => 'CU-09',
     'descripcion' => 'Defina el periodo y el precio por noche de cada categoría. Si ya existe una tarifa para la categoría en esta temporada, se actualiza.',
     'migas' => [['Tarifas', '/panel/tarifas'], [$temporada ? 'Editar' : 'Nueva temporada', null]],
 ]);

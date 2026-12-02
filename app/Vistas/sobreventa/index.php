@@ -2,11 +2,11 @@
 /** @var \App\Core\Vista $this */
 $acciones = '<a class="btn btn-claro" href="' . url('/panel/sobreventa/historial') . '"><i class="bi bi-clock-history"></i> Historial</a>';
 if (puede('sobreventa.calcular')) {
-    $acciones .= '<form method="post" action="' . url('/panel/sobreventa/tasas') . '">' . csrf_campo() . '<button class="btn btn-claro" type="submit"><i class="bi bi-arrow-repeat"></i> Recalcular tasas (CU-17)</button></form>';
+    $acciones .= '<form method="post" action="' . url('/panel/sobreventa/tasas') . '">' . csrf_campo() . '<button class="btn btn-claro" type="submit"><i class="bi bi-arrow-repeat"></i> Recalcular tasas (CU-09)</button></form>';
 }
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Política de sobreventa',
-    'cu' => 'CU-17 · CU-18 · CU-19',
+    'cu' => 'CU-09',
     'descripcion' => 'Teoría de Decisiones aplicada a la aceptación de reservas adicionales cuando el hotel está casi lleno, a partir de la tasa histórica de no-show.',
     'migas' => [['Inteligencia', null], ['Sobreventa', null]],
     'acciones' => $acciones,
@@ -25,7 +25,7 @@ $dist = array_values(array_filter($e['distribucion'], fn ($d) => $d['k'] >= max(
         <div class="col-md-6 col-xl-3"><label class="form-label" for="ingreso">Ingreso de la reserva adicional (Bs)</label><input type="number" step="0.01" min="1" class="form-control" id="ingreso" name="ingreso" value="<?= e(number_format($e['ingreso'], 2, '.', '')) ?>"></div>
         <div class="col-md-6 col-xl-3"><label class="form-label" for="fuente">Probabilidades de ausencia</label>
             <select class="form-select" id="fuente" name="fuente">
-                <option value="HISTORICO"<?= $e['fuente'] === 'HISTORICO' ? ' selected' : '' ?>>Tasa mensual histórica (CU-17)</option>
+                <option value="HISTORICO"<?= $e['fuente'] === 'HISTORICO' ? ' selected' : '' ?>>Tasa mensual histórica (CU-09)</option>
                 <option value="MARKOV"<?= $e['fuente'] === 'MARKOV' ? ' selected' : '' ?>>Cadena de Markov (absorción)</option>
             </select></div>
         <div class="col-md-3 col-xl-1"><label class="form-label" for="alfa" title="Coeficiente de optimismo de Hurwicz">α Hurwicz</label><input type="number" step="0.05" min="0" max="1" class="form-control" id="alfa" name="alfa" value="<?= e(number_format($e['criterios']['alfa'], 2, '.', '')) ?>"></div>
@@ -72,11 +72,11 @@ $dist = array_values(array_filter($e['distribucion'], fn ($d) => $d['k'] >= max(
 <div class="row g-4-5 mb-4">
     <div class="col-xl-6">
         <div class="tarjeta h-100">
-            <div class="tarjeta-encabezado"><div><h2>Cálculo paso a paso</h2><div class="subtitulo">CU-18 · distribución binomial sobre las reservas de la noche</div></div></div>
+            <div class="tarjeta-encabezado"><div><h2>Cálculo paso a paso</h2><div class="subtitulo">CU-09 · distribución binomial sobre las reservas de la noche</div></div></div>
             <div class="tarjeta-cuerpo">
                 <div class="formula mb-3">S ~ Binomial(<em>n</em> = <?= $n ?>, <em>q</em> = <?= numero($q, 4) ?>)</div>
                 <ol class="fs-sm ps-3" style="line-height:1.9">
-                    <li><?php if ($e['fuente'] === 'MARKOV'): ?>Probabilidad de absorción en «No presentada» de la Cadena de Markov (<a href="<?= url('/panel/markov') ?>">ver cadena</a>, últimos <?= (int) $e['meses_historial'] ?> meses)<?php else: ?>Tasa histórica de ausencia (CU-17, últimos <?= (int) $e['meses_historial'] ?> meses)<?php endif; ?>: <strong>p = <?= numero($p, 4) ?></strong> → probabilidad de presentarse <strong>q = 1 − p = <?= numero($q, 4) ?></strong>.</li>
+                    <li><?php if ($e['fuente'] === 'MARKOV'): ?>Probabilidad de absorción en «No presentada» de la Cadena de Markov (<a href="<?= url('/panel/markov') ?>">ver cadena</a>, últimos <?= (int) $e['meses_historial'] ?> meses)<?php else: ?>Tasa histórica de ausencia (CU-09, últimos <?= (int) $e['meses_historial'] ?> meses)<?php endif; ?>: <strong>p = <?= numero($p, 4) ?></strong> → probabilidad de presentarse <strong>q = 1 − p = <?= numero($q, 4) ?></strong>.</li>
                     <li>Probabilidad de que se libere al menos una habitación: <strong>P(S ≤ <?= $cap - 1 ?>) = <?= numero($e['p_libera'], 4) ?></strong><?= $n === $cap ? ' (= 1 − q<sup>' . $n . '</sup>)' : '' ?>.</li>
                     <li>Fórmula del informe: <strong>VE = p·I − (1 − p)·C</strong> = <?= numero($e['p_libera'], 3) ?> × <?= numero($e['ingreso'], 0) ?> − <?= numero(1 - $e['p_libera'], 3) ?> × <?= numero($e['costo'], 0) ?> = <strong><?= e(bs($e['ve_simple'])) ?></strong></li>
                     <li>Como el huésped adicional también puede no presentarse: <strong>VE(aceptar) = q · VE</strong> = <?= numero($q, 3) ?> × <?= numero($e['ve_simple'], 2) ?> = <strong class="<?= $aceptar ? 'text-success' : 'text-danger' ?>"><?= e(bs($e['ve_aceptar'])) ?></strong></li>
@@ -194,7 +194,7 @@ $etiquetaEstado = fn ($j) => 'E' . $j . ': ' . ($j === $K ? $j . ' o más' : $j)
 <div class="row g-4-5">
     <div class="col-xl-7">
         <div class="tarjeta h-100">
-            <div class="tarjeta-encabezado"><div><h2>Tasas históricas (CU-17)</h2><div class="subtitulo">Cancelaciones y no-show sobre reservas del mes · tabla <code>tasa_historica</code></div></div>
+            <div class="tarjeta-encabezado"><div><h2>Tasas históricas (CU-09)</h2><div class="subtitulo">Cancelaciones y no-show sobre reservas del mes · tabla <code>tasa_historica</code></div></div>
                 <span class="insignia insignia-violeta">No-show vigente <?= $pct($vigente['p_no_show']) ?></span></div>
             <div class="tarjeta-cuerpo"><div class="grafico grafico-sm"><canvas id="grafico-tasas"></canvas></div></div>
             <div class="tabla-contenedor" style="max-height: 260px">

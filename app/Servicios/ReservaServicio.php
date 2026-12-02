@@ -115,7 +115,7 @@ final class ReservaServicio
                 throw ExcepcionValidacion::campo('habitaciones', "La habitación {$h['numero']} está en mantenimiento.");
             }
             if (!DisponibilidadServicio::estaDisponible((int) $h['id_habitacion'], $ingreso, $salida, $excluir)) {
-                // CU-11 flujo 7a
+                // CU-05
                 throw ExcepcionValidacion::campo('habitaciones', "La habitación {$h['numero']} acaba de ser reservada para esas fechas. Elija otra.");
             }
             $lineas[] = [

@@ -2,7 +2,7 @@
 /** @var \App\Core\Vista $this */
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Tarifa referencial sugerida',
-    'cu' => 'CU-21',
+    'cu' => 'CU-09',
     'descripcion' => 'Estimación de demanda a partir de la ocupación histórica de fechas similares del año anterior.',
     'migas' => [['Tarifas', '/panel/tarifas'], ['Tarifa sugerida', null]],
 ]);
@@ -57,7 +57,7 @@ $p = $parametros;
                             </div>
                         </div>
                         <?php if (!$r['suficiente']): ?>
-                            <div class="aviso aviso-oro" style="max-width:300px"><i class="bi bi-exclamation-circle"></i><div><strong>Historial insuficiente</strong><span class="fs-sm">No hay datos de esas fechas del año anterior: se sugiere la tarifa base (CU-21, flujo 2a).</span></div></div>
+                            <div class="aviso aviso-oro" style="max-width:300px"><i class="bi bi-exclamation-circle"></i><div><strong>Historial insuficiente</strong><span class="fs-sm">No hay datos de esas fechas del año anterior: se sugiere la tarifa base (CU-09).</span></div></div>
                         <?php endif; ?>
                     </div>
                     <hr>

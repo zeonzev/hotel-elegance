@@ -74,7 +74,7 @@ final class RecepcionController extends Controlador
     public function checkin(string $id): Respuesta
     {
         if (!$this->solicitud->entrada('documento_verificado')) {
-            throw \App\Core\ExcepcionValidacion::campo('documento_verificado', 'Confirme que verificó el documento de identidad del huésped (CU-15 paso 2).');
+            throw \App\Core\ExcepcionValidacion::campo('documento_verificado', 'Confirme que verificó el documento de identidad del huésped (CU-07).');
         }
         ReservaServicio::checkin((int) $id, (array) $this->solicitud->entrada('asignacion', []), $this->solicitud->entrada('observaciones'));
         return $this->redirigir('/panel/reservas/' . $id, 'Check-in registrado: la habitación quedó como OCUPADA. ¡Bienvenido el huésped!');

@@ -2,7 +2,7 @@
 /** @var \App\Core\Vista $this */
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Historial de evaluaciones',
-    'cu' => 'CU-18 · CU-19',
+    'cu' => 'CU-09',
     'descripcion' => 'Cada evaluación del modelo de decisión, ya sea manual o generada al registrar una reserva con la ocupación sobre el umbral.',
     'migas' => [['Sobreventa', '/panel/sobreventa'], ['Historial', null]],
 ]);

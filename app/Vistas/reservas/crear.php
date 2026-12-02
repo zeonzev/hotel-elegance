@@ -16,7 +16,7 @@ $datosJs = [
 ];
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Nueva reserva',
-    'cu' => 'CU-11 · CU-12 · CU-05 · CU-19',
+    'cu' => 'CU-05 · CU-03 · CU-09',
     'descripcion' => 'Indique las fechas, elija habitaciones disponibles, identifique al huésped y confirme. La tarifa se calcula noche por noche según la temporada.',
     'migas' => [['Reservas', '/panel/reservas'], ['Nueva', null]],
 ]);
@@ -43,7 +43,7 @@ echo $this->parcial('parciales/encabezado', [
             </div>
 
             <div class="tarjeta mb-4">
-                <div class="tarjeta-encabezado"><div><h2>1 · Fechas y personas</h2><div class="subtitulo">CU-12: la salida debe ser posterior al ingreso</div></div></div>
+                <div class="tarjeta-encabezado"><div><h2>1 · Fechas y personas</h2><div class="subtitulo">CU-05: la salida debe ser posterior al ingreso</div></div></div>
                 <div class="tarjeta-cuerpo row g-3 align-items-end">
                     <div class="col-sm-6 col-lg-3"><label class="form-label" for="fecha_ingreso">Ingreso</label><input type="date" class="form-control<?= clase_error('fecha_ingreso') ?>" id="fecha_ingreso" name="fecha_ingreso" value="<?= e($ingreso) ?>" min="<?= hoy() ?>" required></div>
                     <div class="col-sm-6 col-lg-3"><label class="form-label" for="fecha_salida">Salida</label><input type="date" class="form-control<?= clase_error('fecha_salida') ?>" id="fecha_salida" name="fecha_salida" value="<?= e($salida) ?>" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" required></div>
@@ -64,7 +64,7 @@ echo $this->parcial('parciales/encabezado', [
             </div>
 
             <div class="tarjeta mb-4">
-                <div class="tarjeta-encabezado"><div><h2>3 · Huésped titular</h2><div class="subtitulo">Busque por documento o nombre; si es nuevo, regístrelo aquí mismo (CU-05)</div></div></div>
+                <div class="tarjeta-encabezado"><div><h2>3 · Huésped titular</h2><div class="subtitulo">Busque por documento o nombre; si es nuevo, regístrelo aquí mismo (CU-03)</div></div></div>
                 <div class="tarjeta-cuerpo">
                     <?php if ($e = error_campo('id_huesped')): ?><div class="aviso aviso-rojo mb-3"><i class="bi bi-person-x"></i><div><strong><?= e($e) ?></strong></div></div><?php endif; ?>
                     <div id="huesped-seleccionado" class="mb-3"></div>

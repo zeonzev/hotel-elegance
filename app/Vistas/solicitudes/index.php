@@ -2,7 +2,7 @@
 /** @var \App\Core\Vista $this */
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Solicitudes del sitio web',
-    'cu' => 'CU-11',
+    'cu' => 'CU-06 · CU-05',
     'descripcion' => 'Pedidos de reserva y mensajes enviados desde el sitio público del hotel. Al atender una solicitud se abre el registro de reserva con los datos precargados.',
     'migas' => [['Reservas', null], ['Solicitudes web', null]],
     'acciones' => '<a class="btn btn-claro" href="' . url('/') . '" target="_blank" rel="noopener"><i class="bi bi-globe2"></i> Ver sitio público</a>',

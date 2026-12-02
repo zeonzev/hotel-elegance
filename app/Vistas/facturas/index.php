@@ -2,7 +2,7 @@
 /** @var \App\Core\Vista $this */
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Facturas',
-    'cu' => 'CU-16',
+    'cu' => 'CU-08',
     'descripcion' => 'Facturas emitidas en el check-out con NIT/CI y razón social. Una factura no se elimina: si tiene un error se anula y se emite otra.',
     'migas' => [['Reservas', null], ['Facturas', null]],
 ]);

@@ -1,13 +1,13 @@
 <?php
 $sprints = [
-    '/panel/reservas'      => [4, 'Gestión de Reservas', 'CU-11 a CU-16'],
-    '/panel/recepcion'     => [4, 'Gestión de Reservas · Check-in y check-out', 'CU-15 · CU-16'],
-    '/panel/disponibilidad' => [4, 'Gestión de Reservas · Consultar disponibilidad', 'CU-12'],
-    '/panel/solicitudes'   => [4, 'Gestión de Reservas · Solicitudes del sitio web', 'CU-11'],
-    '/panel/sobreventa'    => [5, 'Política de Sobreventa', 'CU-17 · CU-18 · CU-19'],
-    '/panel/api/sobreventa' => [5, 'Política de Sobreventa', 'CU-19'],
-    '/panel/tarifas'       => [6, 'Estimación de Demanda y Tarifas', 'CU-20 · CU-21'],
-    '/panel/reportes'      => [7, 'Reportes', 'CU-22 · CU-23 · CU-24'],
+    '/panel/reservas'      => [4, 'Gestión de Reservas', 'CU-05 · CU-07'],
+    '/panel/recepcion'     => [4, 'Gestión de Reservas · Check-in y check-out', 'CU-07'],
+    '/panel/disponibilidad' => [4, 'Gestión de Reservas · Consultar disponibilidad', 'CU-05'],
+    '/panel/solicitudes'   => [4, 'Portal del cliente · Solicitudes del sitio web', 'CU-06'],
+    '/panel/sobreventa'    => [5, 'Política de Sobreventa', 'CU-09'],
+    '/panel/api/sobreventa' => [5, 'Política de Sobreventa', 'CU-09'],
+    '/panel/tarifas'       => [6, 'Estimación de Demanda y Tarifas', 'CU-09'],
+    '/panel/reportes'      => [7, 'Reportes', 'CU-10'],
     '/instalar'            => [0, 'Instalador web', 'Extra'],
 ];
 $info = [0, 'Sitio público del hotel', 'Extra'];

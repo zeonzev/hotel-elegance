@@ -4,7 +4,7 @@ $r = $d['resumen'];
 if ($imprimir) { echo '<div class="documento" style="max-width:1100px">'; }
 if (!$imprimir) {
     echo $this->parcial('parciales/encabezado', [
-        'titulo' => 'Reporte de ocupación', 'cu' => 'CU-22',
+        'titulo' => 'Reporte de ocupación', 'cu' => 'CU-10',
         'descripcion' => 'Noches ocupadas ÷ noches disponibles, por día y por categoría, del ' . fecha($desde, 'larga') . ' al ' . fecha($hasta, 'larga') . '.',
         'migas' => [['Reportes', '/panel/reportes'], ['Ocupación', null]],
     ]);
@@ -18,7 +18,7 @@ echo $this->parcial('reportes/filtros', ['ruta' => '/panel/reportes/ocupacion', 
     <?php endforeach; ?>
 </div>
 <?php if ($r['ocupadas'] === 0): ?>
-    <div class="tarjeta"><?= $this->parcial('parciales/vacio', ['icono' => 'bi-calendar-x', 'titulo' => 'Periodo sin datos', 'texto' => 'No hay reservas en el periodo seleccionado (CU-22, flujo 1a).']) ?></div>
+    <div class="tarjeta"><?= $this->parcial('parciales/vacio', ['icono' => 'bi-calendar-x', 'titulo' => 'Periodo sin datos', 'texto' => 'No hay reservas en el periodo seleccionado (CU-10).']) ?></div>
 <?php else: ?>
 <div class="tarjeta mb-4">
     <div class="tarjeta-encabezado"><div><h2>Ocupación diaria</h2><div class="subtitulo">Porcentaje de habitaciones ocupadas cada noche</div></div></div>

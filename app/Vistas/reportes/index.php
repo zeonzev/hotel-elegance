@@ -2,14 +2,14 @@
 /** @var \App\Core\Vista $this */
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Reportes',
-    'cu' => 'CU-22 · CU-23 · CU-24',
+    'cu' => 'CU-10',
     'descripcion' => 'Información consolidada para la toma de decisiones. Cada reporte permite elegir el periodo y exportar a CSV, Excel o PDF.',
     'migas' => [['Inteligencia', null], ['Reportes', null]],
 ]);
 $tarjetas = [
-    ['/panel/reportes/ocupacion', 'bi-buildings', 'chip-noche', 'CU-22', 'Reporte de ocupación', 'Noches ocupadas sobre noches disponibles, por día, por categoría y por día de la semana. Incluye ADR y RevPAR.', [['Ocupación del mes', numero($ocupacion['porcentaje'], 1) . ' %'], ['Noches vendidas', numero($ocupacion['ocupadas'])], ['ADR', bs($rendimiento['adr'], 0)]]],
-    ['/panel/reportes/ingresos', 'bi-cash-stack', 'chip-verde', 'CU-23', 'Reporte de ingresos', 'Ingresos estimados a partir de las reservas (excluye canceladas y no-show) y cobros por método de pago y canal.', [['Estimado del mes', bs($ingresos['estimado'], 0)], ['Cobrado', bs($ingresos['cobrado'], 0)], ['Por reserva', bs($ingresos['promedio'], 0)]]],
-    ['/panel/reportes/cancelaciones', 'bi-x-octagon', 'chip-rojo', 'CU-24', 'Reporte de cancelaciones', 'Reservas canceladas agrupadas por tipo de motivo, canal y anticipación, además de los no-show del periodo.', [['Cancelaciones', numero($cancel['cantidad'])], ['Tasa', numero($cancel['tasa'], 1) . ' %'], ['No-show', numero($cancel['no_show'])]]],
+    ['/panel/reportes/ocupacion', 'bi-buildings', 'chip-noche', 'CU-10', 'Reporte de ocupación', 'Noches ocupadas sobre noches disponibles, por día, por categoría y por día de la semana. Incluye ADR y RevPAR.', [['Ocupación del mes', numero($ocupacion['porcentaje'], 1) . ' %'], ['Noches vendidas', numero($ocupacion['ocupadas'])], ['ADR', bs($rendimiento['adr'], 0)]]],
+    ['/panel/reportes/ingresos', 'bi-cash-stack', 'chip-verde', 'CU-10', 'Reporte de ingresos', 'Ingresos estimados a partir de las reservas (excluye canceladas y no-show) y cobros por método de pago y canal.', [['Estimado del mes', bs($ingresos['estimado'], 0)], ['Cobrado', bs($ingresos['cobrado'], 0)], ['Por reserva', bs($ingresos['promedio'], 0)]]],
+    ['/panel/reportes/cancelaciones', 'bi-x-octagon', 'chip-rojo', 'CU-10', 'Reporte de cancelaciones', 'Reservas canceladas agrupadas por tipo de motivo, canal y anticipación, además de los no-show del periodo.', [['Cancelaciones', numero($cancel['cantidad'])], ['Tasa', numero($cancel['tasa'], 1) . ' %'], ['No-show', numero($cancel['no_show'])]]],
     ['/panel/reportes/procedencia', 'bi-globe-americas', 'chip-azul', 'Huéspedes', 'Procedencia de los huéspedes', 'De qué países y ciudades llegan las estadías: nacionales frente a extranjeros, estancia promedio e ingreso por origen.', [['Nacionales', numero($procedencia['origen']['nacional']['porcentaje'], 0) . ' %'], ['Extranjeros', numero($procedencia['origen']['extranjero']['porcentaje'], 0) . ' %'], ['Países', numero($procedencia['resumen']['paises'])]]],
 ];
 ?>

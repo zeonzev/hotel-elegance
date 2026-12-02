@@ -2,7 +2,7 @@
 /** @var \App\Core\Vista $this */
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Categorías de habitación',
-    'cu' => 'CU-09',
+    'cu' => 'CU-04',
     'descripcion' => 'Simple, Doble, Matrimonial y Suite: capacidad, tarifa base y comodidades que se muestran también en el sitio público.',
     'migas' => [['Hotel', null], ['Categorías', null]],
     'acciones' => '<a class="btn btn-claro" href="' . url('/panel/tarifas') . '"><i class="bi bi-tags"></i> Tarifas por temporada</a><a class="btn btn-primary" href="' . url('/panel/categorias/nueva') . '"><i class="bi bi-plus-lg"></i> Nueva categoría</a>',

@@ -5,7 +5,7 @@ $categorias = array_keys($d['categorias']);
 if ($imprimir) { echo '<div class="documento" style="max-width:1100px">'; }
 if (!$imprimir) {
     echo $this->parcial('parciales/encabezado', [
-        'titulo' => 'Reporte de ingresos', 'cu' => 'CU-23',
+        'titulo' => 'Reporte de ingresos', 'cu' => 'CU-10',
         'descripcion' => 'Ingresos estimados a partir de las reservas registradas (vista vw_ingresos_mensuales: excluye canceladas y no-show) y cobros efectivos del periodo.',
         'migas' => [['Reportes', '/panel/reportes'], ['Ingresos', null]],
     ]);
@@ -19,7 +19,7 @@ echo $this->parcial('reportes/filtros', ['ruta' => '/panel/reportes/ingresos', '
     <?php endforeach; ?>
 </div>
 <?php if (!$d['meses']): ?>
-    <div class="tarjeta"><?= $this->parcial('parciales/vacio', ['icono' => 'bi-cash', 'titulo' => 'Periodo sin datos', 'texto' => 'No hay reservas con ingreso en el periodo (CU-23, flujo 1a).']) ?></div>
+    <div class="tarjeta"><?= $this->parcial('parciales/vacio', ['icono' => 'bi-cash', 'titulo' => 'Periodo sin datos', 'texto' => 'No hay reservas con ingreso en el periodo (CU-10).']) ?></div>
 <?php else: ?>
 <div class="tarjeta mb-4">
     <div class="tarjeta-encabezado"><div><h2>Ingreso estimado por mes y categoría</h2></div></div>

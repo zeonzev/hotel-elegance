@@ -6,7 +6,7 @@ $anticipada = $r['fecha_ingreso'] > hoy();
 $ocupada = (bool) array_filter($detalle, fn ($d) => $d['estado_habitacion'] === 'OCUPADA');
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Check-in · ' . $r['codigo'],
-    'cu' => 'CU-15 «include» CU-10',
+    'cu' => 'CU-07 «include» CU-04',
     'descripcion' => 'Verifique la identidad del huésped y confirme su ingreso. La reserva pasará a EN CURSO y la habitación a OCUPADA.',
     'migas' => [['Recepción', '/panel/recepcion'], [$r['codigo'], '/panel/reservas/' . $id], ['Check-in', null]],
 ]);
@@ -15,7 +15,7 @@ echo $this->parcial('parciales/encabezado', [
     <?= csrf_campo() ?>
     <div class="row g-4-5">
         <div class="col-xl-7">
-            <?php if ($anticipada): ?><div class="aviso aviso-oro mb-4"><i class="bi bi-calendar-x"></i><div><strong>La fecha de ingreso es el <?= e(fecha($r['fecha_ingreso'], 'larga')) ?>.</strong><span class="fs-sm">El check-in sólo puede registrarse a partir de ese día (precondición de CU-15).</span></div></div><?php endif; ?>
+            <?php if ($anticipada): ?><div class="aviso aviso-oro mb-4"><i class="bi bi-calendar-x"></i><div><strong>La fecha de ingreso es el <?= e(fecha($r['fecha_ingreso'], 'larga')) ?>.</strong><span class="fs-sm">El check-in sólo puede registrarse a partir de ese día (precondición de CU-07).</span></div></div><?php endif; ?>
             <div class="tarjeta mb-4">
                 <div class="tarjeta-encabezado"><h2>1 · Verificar identidad</h2></div>
                 <div class="tarjeta-cuerpo">
