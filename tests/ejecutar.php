@@ -355,7 +355,9 @@ $idFinalizada = 0;
 prueba('Montos derivados: la vista vw_reserva suma el detalle y los consumos con las funciones', function () use ($idHuesped, &$idFinalizada) {
     $hoy = date('Y-m-d');
     $manana = date('Y-m-d', strtotime('+1 day'));
-    $libre = DisponibilidadServicio::habitacionesDisponibles($hoy, $manana)[0] ?? null;
+    // sin huésped alojado: si la base se importó hace días puede haber salidas vencidas sin check-out
+    $libres = array_filter(DisponibilidadServicio::habitacionesDisponibles($hoy, $manana), fn ($h) => $h['estado'] !== 'OCUPADA');
+    $libre = array_values($libres)[0] ?? null;
     afirmar($libre !== null, 'Se necesita una habitación libre hoy');
     $id = ReservaServicio::registrar(['fecha_ingreso' => $hoy, 'fecha_salida' => $manana, 'cantidad_personas' => 1, 'id_canal' => 1, 'id_huesped' => $idHuesped, 'habitaciones' => [(int) $libre['id_habitacion']]]);
     ReservaServicio::checkin($id);
