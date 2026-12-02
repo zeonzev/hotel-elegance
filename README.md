@@ -13,7 +13,7 @@ Caso de estudio: **Hotel Elegance** · Av. Saavedra Díaz Romero N.º 1845, Mira
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)
 ![Chart.js](https://img.shields.io/badge/Chart.js-4.4-FF6384?logo=chartdotjs&logoColor=white)
 ![Arquitectura](https://img.shields.io/badge/arquitectura-MVC%20propio-C6A15B)
-![Pruebas](https://img.shields.io/badge/pruebas-62%20aprobadas-2F7D5B)
+![Pruebas](https://img.shields.io/badge/pruebas-79%20aprobadas-2F7D5B)
 ![PHPUnit](https://img.shields.io/badge/PHPUnit-60%20aprobadas-366488)
 
 Plataforma web que centraliza huéspedes, habitaciones y reservas, **impide la doble reserva**
@@ -38,7 +38,7 @@ y aplica **Teoría de Decisiones** y **Cadenas de Markov** para apoyar la polít
 | **Universidad** | Universidad Privada Franz Tamayo (UNIFRANZ) — Facultad de Ingeniería |
 | **Carrera** | Ingeniería de Sistemas |
 | **Asignatura** | Análisis y Diseño II — Evaluación continua, gestión 2026 |
-| **Docentes** | Ing. Hilaria Adima Vasquez Duran · Ing. Juan Carlos Cuellar Sonco · Ing. Rubén Gonzalo Soria Soria |
+| **Docentes** | Ing. Hilaria Adima Vásquez Durán · Ing. Juan Carlos Cuéllar Sonco · Ing. Rubén Gonzalo Soria Soria |
 | **Integrantes** | Israel Javier Quispe Escobar · Ademar Rodríguez Mamani · Fernando Jhamil Quispe Ramos · Jonathan Ticona Pérez (Scrum Master) |
 | **Especificación** | [`docs/informe.pdf`](docs/informe.pdf) — historias de usuario, Product Backlog, Sprint Backlog, casos de uso CU-01 a CU-10, diagramas UML y UWE, PERT/CPM |
 | **Manual de usuario** | [`docs/manual-usuario.md`](docs/manual-usuario.md) |
@@ -207,6 +207,8 @@ instalador web, búsqueda global (Ctrl + K), bitácora de auditoría, notificaci
 | <img src="docs/capturas/reporte-ingresos.png" width="440"> | <img src="docs/capturas/recibo.png" width="440"> |
 | **Usuarios, roles y permisos (CU-02)** | **Modo oscuro** |
 | <img src="docs/capturas/usuarios.png" width="440"> | <img src="docs/capturas/dashboard-oscuro.png" width="440"> |
+| **Portal del cliente «Mi cuenta» (CU-06)** | **Factura con NIT/CI (CU-08)** |
+| <img src="docs/capturas/mi-cuenta.png" width="440"> | <img src="docs/capturas/factura.png" width="440"> |
 
 ---
 
