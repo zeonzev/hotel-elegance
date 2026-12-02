@@ -742,7 +742,7 @@ hr { border-color: var(--he-borde); opacity: 1; }
 .ocup-baja { color: var(--he-verde); }
 
 /* Mapa de calor de demanda */
-.mapa-calor { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.mapa-calor { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .mapa-calor .dia-cab { font-size: .66rem; text-align: center; color: var(--he-texto-tenue); text-transform: uppercase; letter-spacing: .08em; padding-bottom: .2rem; }
 .mapa-calor .dia {
   aspect-ratio: 1.15; border-radius: 10px; padding: .35rem .45rem; font-size: .7rem; position: relative;
@@ -865,7 +865,11 @@ a.item-lista:hover { background: var(--he-superficie-2); color: var(--he-texto);
   .tabla thead th:last-child, .tabla tbody td:last-child { padding-right: 1.15rem; }
   .piso { grid-template-columns: 1fr; padding: 1rem 1.15rem; }
   .piso-etiqueta { padding-top: 0; display: flex; align-items: baseline; gap: .5rem; }
-  .piso-habitaciones { grid-template-columns: repeat(2, 1fr); }
+  .piso-habitaciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .piso > * { min-width: 0; }
+  .mapa-calor { gap: 3px; }
+  .mapa-calor .dia { aspect-ratio: auto; min-height: 54px; padding: .2rem .25rem; font-size: .58rem; overflow: hidden; }
+  .mapa-calor .dia-cab { font-size: .55rem; letter-spacing: 0; }
   .kpi-valor { font-size: 1.55rem; }
   .datos { grid-template-columns: 1fr; gap: .1rem; }
   .datos dd { margin-bottom: .55rem; }

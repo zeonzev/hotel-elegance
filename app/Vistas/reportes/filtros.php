@@ -12,7 +12,7 @@ $params = ['desde' => $desde, 'hasta' => $hasta];
                     <a class="<?= $desde === $d && $hasta === $h ? 'active' : '' ?>" href="<?= url($ruta, ['rango' => $clave]) ?>"><?= e($texto) ?></a>
                 <?php endforeach; ?>
             </div>
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
                 <input type="date" class="form-control w-auto<?= clase_error('desde') ?>" name="desde" value="<?= e($desde) ?>" aria-label="Desde">
                 <span class="texto-tenue">→</span>
                 <input type="date" class="form-control w-auto<?= clase_error('hasta') ?>" name="hasta" value="<?= e($hasta) ?>" aria-label="Hasta">

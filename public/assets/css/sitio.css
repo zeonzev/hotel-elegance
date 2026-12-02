@@ -123,6 +123,7 @@
 }
 @media (max-width: 575.98px) {
   .hero-indicadores { gap: 1.5rem; }
+  .row.g-5 { --bs-gutter-x: 1.5rem; }
   .hero-indicadores strong { font-size: 1.7rem; }
   .galeria { grid-template-columns: 1fr; grid-template-rows: none; height: auto; }
   .galeria img { height: 220px; }
