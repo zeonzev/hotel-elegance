@@ -175,8 +175,7 @@ Las 30 historias de usuario se agrupan en **10 casos de uso** (CU-01 a CU-10), c
 | **Tablero de limpieza**: habitaciones por limpiar (primero las que reciben huéspedes hoy), salidas del día y habitaciones listas | Operación → Limpieza (`/panel/limpieza`) |
 | **Lista de espera**: huéspedes que esperan fechas sin disponibilidad; una cancelación los marca «Avisar» y se reserva con un clic | Reservas → Lista de espera (`/panel/lista-espera`) |
 | **Pronóstico de ocupación** de 14, 30 o 60 noches por el método de pickup (reservas en libros + lo que llegó el año anterior con la misma anticipación) | Inteligencia → Pronóstico (`/panel/pronostico`) |
-| **Respaldo de la base de datos**: descarga un `.sql` con tablas, datos, vistas, funciones, procedimientos y disparadores | Administración → Base de datos → «Descargar respaldo» |
-| **Base de datos**: procedimientos almacenados, funciones, disparadores y vistas con su código, dónde se usan, su actividad y la normalización | Administración → Base de datos (`/panel/base-datos`) |
+| **Respaldo de la base de datos**: descarga un `.sql` con tablas, datos, vistas, funciones, procedimientos y disparadores | Administración → Configuración → «Descargar respaldo de la base de datos» |
 
 **Sugerencias del docente (revisión de noviembre 2026):**
 
@@ -315,7 +314,7 @@ Otras tablas: `tasa_historica`, `configuracion_sobreventa`, `mensaje_contacto`, 
 | 3FN | `tasa_historica` guardaba las tasas, que dependen de los conteos de la misma fila | Vista `vw_tasa_historica` |
 | 3FN | `recibo.total` repetía el monto de la reserva | Tablas `factura` y `detalle_factura`; el total lo calcula `fn_total_factura()` |
 
-La pantalla **Administración → Base de datos** muestra esta tabla y todos los objetos leídos en vivo desde `information_schema`.
+Estos objetos trabajan dentro de MySQL: el sistema los usa por detrás, pero no muestra código SQL en ninguna pantalla.
 
 ### Procedimientos, funciones, vistas y disparadores
 
@@ -356,8 +355,8 @@ Decisión: ACEPTAR si VE(aceptar) > 0 y no se superó el máximo de reservas ext
 ```
 
 La fórmula del informe, `VE = p·I − (1 − p)·C`, es el mismo cálculo cuando `p` es la probabilidad de que se libere una habitación.
-Además, la **matriz de decisión** muestra las alternativas (aceptar / rechazar) frente a los estados de la naturaleza, y se calcula
-la **ganancia esperada para cada nivel de sobreventa** (`cap + x` reservas) para elegir el **nivel óptimo** `x*`.
+Además, se calcula la **ganancia esperada para cada nivel de sobreventa** (`cap + x` reservas) para elegir el **nivel óptimo** `x*`:
+si la noche ya tiene `cap + x*` reservas o más, se recomienda rechazar una más.
 
 **Ejemplo numérico** (hotel lleno: `n = cap = 23`, `p = 5,5 %`, `I = Bs 520`, `C = Bs 650`):
 
@@ -390,7 +389,9 @@ hasta el máximo configurado) frente a los estados de la naturaleza *E0, E1, E2�
 | Riesgo | **Valor esperado** | Usa las probabilidades binomiales de cada estado |
 | Riesgo | **VEIP** | Valor esperado de la información perfecta: cuánto valdría saber de antemano quién no llega |
 
-La probabilidad de no-show que usa el modelo puede venir de la **tasa mensual histórica** (CU-09) o de la **Cadena de Markov** (selector en la misma pantalla).
+La pantalla **Inteligencia → Política de sobreventa** está ordenada para explicarla en tres pasos: **1. Matriz de pagos**, **2. Criterios de decisión** y
+**3. Nivel óptimo**, con la recomendación arriba. La probabilidad de no-show puede venir de la **tasa mensual histórica** o de la **Cadena de Markov**
+(selector en la misma pantalla).
 
 ---
 
@@ -415,8 +416,9 @@ P = | Q  R |   →   N = (I − Q)^-1      (matriz fundamental)
                    t = N · 1           (días esperados hasta que la reserva termina)
 ```
 
-La pantalla **Inteligencia → Cadenas de Markov** muestra la matriz de conteos y la matriz `P`, la evolución `V_n`, la matriz fundamental,
-las probabilidades de absorción, una validación (cada fila suma 1) y la probabilidad de no-show que se entrega al modelo de sobreventa.
+La pantalla **Inteligencia → Cadenas de Markov** está ordenada en seis pasos: **1.** diagrama de la cadena, **2.** matriz `P` con sus conteos,
+**3.** probabilidades de absorción (`Q`, `R`, `N`, `B` y `t`), **4.** probabilidades de n pasos `V_n`, **5.** validación con datos reales y
+**6.** la probabilidad de no-show que se entrega al modelo de sobreventa.
 
 ---
 
