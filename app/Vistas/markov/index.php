@@ -81,26 +81,23 @@ $lazo = function (string $i) use ($nodos, $radio, $P): string {
 
 <?php if ($a['demostrativo']): ?>
     <div class="aviso aviso-oro mb-4"><i class="bi bi-exclamation-triangle"></i><div><strong>Modo demostrativo (datos simulados)</strong>En el periodo elegido hay menos de 30 transiciones desde «Confirmada», así que se muestra la matriz simulada del Segundo Aporte. Amplíe el rango de fechas para usar el historial real.</div></div>
-<?php else: ?>
-    <div class="aviso aviso-azul mb-4"><i class="bi bi-database-check"></i><div><strong>Matriz generada con el historial real del hotel</strong><?= number_format($a['reservas'], 0, ',', '.') ?> reservas y <?= number_format($a['transiciones'], 0, ',', '.') ?> transiciones día a día entre el <?= e(fecha($a['desde'])) ?> y el <?= e(fecha(min($a['hasta'], date('Y-m-d')))) ?>. Un paso de la cadena = un día.</div></div>
 <?php endif; ?>
 
 <div class="row g-4-5 mb-4">
     <?php foreach ([
-        ['Reservas analizadas', number_format($a['reservas'], 0, ',', '.'), number_format($a['transiciones'], 0, ',', '.') . ' transiciones observadas', 'bi-journal-bookmark', 'chip-azul'],
         ['Terminará Finalizada', $pct($B[$ini]['F']), 'probabilidad de absorción desde ' . $ini, 'bi-check2-circle', 'chip-verde'],
         ['Terminará Cancelada', $pct($B[$ini]['X']), 'probabilidad de absorción desde ' . $ini, 'bi-x-circle', 'chip-rojo'],
-        ['Terminará No presentada', $pct($B[$ini]['N']), 'se envía a Teoría de Decisiones', 'bi-person-x', 'chip-violeta'],
-        ['Días hasta resolverse', numero($t[$ini] ?? 0, 1), 'tiempo esperado de absorción t = N·1', 'bi-hourglass-split', 'chip-oro'],
+        ['Terminará No presentada', $pct($B[$ini]['N']), 'es la p que usa la sobreventa', 'bi-person-x', 'chip-violeta'],
+        ['Días hasta resolverse', numero($t[$ini] ?? 0, 1), 'tiempo esperado de absorción', 'bi-hourglass-split', 'chip-oro'],
     ] as [$tt, $v, $s, $i, $c]): ?>
-        <div class="col-sm-6 col-xxl"><div class="tarjeta kpi"><div class="kpi-cabecera"><span class="kpi-titulo"><?= e($tt) ?></span><span class="icono-chip <?= $c ?>"><i class="bi <?= $i ?>"></i></span></div><div class="kpi-valor"><?= e($v) ?></div><div class="kpi-pie"><?= e($s) ?></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="tarjeta kpi"><div class="kpi-cabecera"><span class="kpi-titulo"><?= e($tt) ?></span><span class="icono-chip <?= $c ?>"><i class="bi <?= $i ?>"></i></span></div><div class="kpi-valor"><?= e($v) ?></div><div class="kpi-pie"><?= e($s) ?></div></div></div>
     <?php endforeach; ?>
 </div>
 
 <div class="row g-4-5 mb-4">
     <div class="col-xl-5">
         <div class="tarjeta h-100">
-            <div class="tarjeta-encabezado"><div><h2>Diagrama de la cadena</h2><div class="subtitulo">Azul: transitorios · dorado: absorbentes · flechas con p<sub>ij</sub></div></div></div>
+            <div class="tarjeta-encabezado"><div><h2>1. Diagrama de la cadena</h2><div class="subtitulo">Azul: transitorios · dorado: absorbentes · flechas con p<sub>ij</sub></div></div></div>
             <div class="tarjeta-cuerpo">
                 <svg viewBox="0 0 525 345" width="100%" role="img" aria-label="Diagrama de estados de la cadena de Markov">
                     <defs><marker id="mk-punta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-punta"/></marker></defs>
@@ -117,7 +114,7 @@ $lazo = function (string $i) use ($nodos, $radio, $P): string {
     </div>
     <div class="col-xl-7">
         <div class="tarjeta h-100">
-            <div class="tarjeta-encabezado"><div><h2>Matriz de transición P</h2><div class="subtitulo">p<sub>ij</sub> = n<sub>ij</sub> / Σ<sub>k</sub> n<sub>ik</sub> · debajo, el conteo n<sub>ij</sub> de días observados</div></div>
+            <div class="tarjeta-encabezado"><div><h2>2. Matriz de transición P</h2><div class="subtitulo"><?= $a['demostrativo'] ? 'Matriz simulada' : 'Con el historial real: ' . number_format($a['reservas'], 0, ',', '.') . ' reservas' ?> · p<sub>ij</sub> = n<sub>ij</sub> / Σ<sub>k</sub> n<sub>ik</sub> · un paso = un día</div></div>
                 <span class="insignia <?= $a['valida'] ? 'insignia-verde' : 'insignia-rojo' ?>"><i class="bi <?= $a['valida'] ? 'bi-check2' : 'bi-x' ?>"></i>Cada fila suma 1</span></div>
             <div class="tabla-contenedor">
                 <table class="matriz">
@@ -143,32 +140,7 @@ $lazo = function (string $i) use ($nodos, $radio, $P): string {
 <div class="row g-4-5 mb-4">
     <div class="col-xl-7">
         <div class="tarjeta h-100">
-            <div class="tarjeta-encabezado"><div><h2>Evolución V<sub>n</sub> = V<sub>0</sub> · P<sup>n</sup></h2><div class="subtitulo">Probabilidad de estar en cada estado después de n días, partiendo de <?= e($E[$ini]) ?></div></div></div>
-            <div class="tarjeta-cuerpo"><div class="grafico grafico-md"><canvas id="grafico-evolucion"></canvas></div></div>
-        </div>
-    </div>
-    <div class="col-xl-5">
-        <div class="tarjeta h-100">
-            <div class="tarjeta-encabezado"><div><h2>Probabilidades de n pasos</h2><div class="subtitulo">V<sub>0</sub> = [<?= implode(', ', array_map(fn ($v) => (int) $v, CadenaMarkov::vectorInicial($ini))) ?>] · horizonte n = <?= (int) $a['pasos'] ?></div></div></div>
-            <div class="tabla-contenedor">
-                <table class="matriz">
-                    <thead><tr><th>Periodo</th><?php foreach ($E as $j => $_): ?><th><?= $j ?></th><?php endforeach; ?></tr></thead>
-                    <tbody>
-                    <?php foreach ($filasV as $k): ?>
-                        <tr class="<?= $k === $a['pasos'] ? 'optima' : '' ?>"><td>V<sub><?= $k ?></sub></td><?php foreach ($a['evolucion'][$k] as $v): ?><td class="tabular"><?= numero($v, 4) ?></td><?php endforeach; ?></tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-            <div class="tarjeta-cuerpo pt-3 fs-sm">Después de <strong><?= (int) $a['pasos'] ?> días</strong>, una reserva que hoy está <?= e($E[$ini]) ?> tiene <strong><?= $pct($Vn['F']) ?></strong> de haber finalizado, <?= $pct($Vn['X']) ?> de estar cancelada, <?= $pct($Vn['N']) ?> de ser no-show y <?= $pct($Vn['C'] + $Vn['H']) ?> de seguir activa.</div>
-        </div>
-    </div>
-</div>
-
-<div class="row g-4-5 mb-4">
-    <div class="col-xl-7">
-        <div class="tarjeta h-100">
-            <div class="tarjeta-encabezado"><div><h2>Probabilidades de absorción</h2><div class="subtitulo">Forma canónica: Q (transitorios), R (hacia absorbentes) · N = (I − Q)<sup>−1</sup> · B = N·R · t = N·1</div></div></div>
+            <div class="tarjeta-encabezado"><div><h2>3. Probabilidades de absorción</h2><div class="subtitulo">Q (entre transitorios), R (hacia absorbentes) · N = (I − Q)<sup>−1</sup> · B = N·R · t = N·1</div></div></div>
             <div class="tarjeta-cuerpo">
                 <div class="row g-3">
                     <?php
@@ -190,17 +162,35 @@ $lazo = function (string $i) use ($nodos, $radio, $P): string {
                     ?>
                     <div class="col-md-6"><?= $mini('Q', $a['absorcion']['Q']) ?></div>
                     <div class="col-md-6"><?= $mini('R', $a['absorcion']['R']) ?></div>
-                    <div class="col-md-6"><?= $mini('I − Q', $a['absorcion']['I_Q']) ?></div>
                     <div class="col-md-6"><?= $mini('N = (I − Q)<sup>−1</sup> (días esperados en cada estado)', $N) ?></div>
-                    <div class="col-md-8"><?= $mini('B = N · R (probabilidad de terminar en cada absorbente)', $B) ?></div>
-                    <div class="col-md-4"><?= $mini('t = N · 1 (días)', $t === null ? null : array_map(fn ($v) => ['días' => $v], $t), 2) ?></div>
+                    <div class="col-md-6"><?= $mini('t = N · 1 (días hasta terminar)', $t === null ? null : array_map(fn ($v) => ['días' => $v], $t), 2) ?></div>
+                    <div class="col-12"><?= $mini('B = N · R (probabilidad de terminar en cada estado absorbente)', $B) ?></div>
                 </div>
             </div>
         </div>
     </div>
     <div class="col-xl-5">
-        <div class="tarjeta mb-4">
-            <div class="tarjeta-encabezado"><div><h2>Validación con datos reales</h2><div class="subtitulo">Modelo (fila C de B) frente a cómo terminaron las <?= number_format($a['observado']['total'], 0, ',', '.') ?> reservas ya cerradas</div></div></div>
+        <div class="tarjeta h-100">
+            <div class="tarjeta-encabezado"><div><h2>4. Probabilidades de n pasos</h2><div class="subtitulo">V<sub>0</sub> = [<?= implode(', ', array_map(fn ($v) => (int) $v, CadenaMarkov::vectorInicial($ini))) ?>] · horizonte n = <?= (int) $a['pasos'] ?></div></div></div>
+            <div class="tabla-contenedor">
+                <table class="matriz">
+                    <thead><tr><th>Periodo</th><?php foreach ($E as $j => $_): ?><th><?= $j ?></th><?php endforeach; ?></tr></thead>
+                    <tbody>
+                    <?php foreach ($filasV as $k): ?>
+                        <tr class="<?= $k === $a['pasos'] ? 'optima' : '' ?>"><td>V<sub><?= $k ?></sub></td><?php foreach ($a['evolucion'][$k] as $v): ?><td class="tabular"><?= numero($v, 4) ?></td><?php endforeach; ?></tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <div class="tarjeta-cuerpo pt-3 fs-sm">Después de <strong><?= (int) $a['pasos'] ?> días</strong>, una reserva que hoy está <?= e($E[$ini]) ?> tiene <strong><?= $pct($Vn['F']) ?></strong> de haber finalizado, <?= $pct($Vn['X']) ?> de estar cancelada, <?= $pct($Vn['N']) ?> de ser no-show y <?= $pct($Vn['C'] + $Vn['H']) ?> de seguir activa.</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4-5">
+    <div class="col-xl-5">
+        <div class="tarjeta h-100">
+            <div class="tarjeta-encabezado"><div><h2>5. Validación con datos reales</h2><div class="subtitulo">Modelo (fila C de B) frente a cómo terminaron las <?= number_format($a['observado']['total'], 0, ',', '.') ?> reservas ya cerradas</div></div></div>
             <div class="tabla-contenedor">
                 <table class="matriz">
                     <thead><tr><th>Resultado final</th><th>Markov</th><th>Real</th><th>Diferencia</th></tr></thead>
@@ -212,49 +202,23 @@ $lazo = function (string $i) use ($nodos, $radio, $P): string {
                 </table>
             </div>
         </div>
-        <div class="tarjeta">
-            <div class="tarjeta-encabezado"><div><h2>Clasificación de estados</h2></div></div>
-            <?php foreach ($a['clases'] as $s => $clase): ?>
-                <div class="item-lista py-2"><span class="insignia <?= $clase === 'Transitorio' ? 'insignia-azul' : 'insignia-oro' ?>"><?= $s ?></span><div class="flex-grow-1 fs-sm"><strong><?= e($E[$s]) ?></strong> · <?= e($clase) ?></div></div>
-            <?php endforeach; ?>
+    </div>
+    <div class="col-xl-7">
+        <div class="tarjeta h-100">
+            <div class="tarjeta-encabezado"><div><h2>6. Conexión con Teoría de Decisiones</h2><div class="subtitulo">Historial → Markov → P(no-show) → Teoría de Decisiones → recomendación de sobreventa</div></div></div>
+            <div class="tarjeta-cuerpo row g-4 align-items-center">
+                <div class="col-12 fs-sm">
+                    La política de sobreventa necesita la probabilidad <em>p</em> de que un huésped con reserva no llegue. Antes se usaba sólo la tasa mensual (no-show ÷ reservas del mes).
+                    Con la cadena, <em>p</em> es la probabilidad de que una reserva Confirmada termine absorbida en «No presentada»:
+                    <div class="formula my-2">p<sub>Markov</sub> = B<sub>C,N</sub> = <?= numero($B['C']['N'], 4) ?> &nbsp;·&nbsp; p<sub>tasa mensual</sub> = <?= numero($historica['p_no_show'], 4) ?></div>
+                    La tasa mensual sólo cambia cuando alguien pulsa «Recalcular tasas». La cadena se arma en el momento con todo el historial, así que siempre está al día. Proporción real de no-show en las reservas ya cerradas: <?= $pct($a['observado']['proporcion']['N'], 2) ?>.
+                </div>
+                <div class="col-12">
+                    <?php if (puede('sobreventa.ver')): ?>
+                        <a class="btn btn-primary" href="<?= url('/panel/sobreventa', ['fuente' => 'MARKOV']) ?>"><i class="bi bi-shield-check"></i> Evaluar sobreventa con Markov</a>
+                    <?php endif; ?>
+                </div>
+            </div>
         </div>
     </div>
 </div>
-
-<div class="tarjeta">
-    <div class="tarjeta-encabezado"><div><h2>Conexión con Teoría de Decisiones</h2><div class="subtitulo">Historial → Markov → P(no-show) → Teoría de Decisiones → recomendación de sobreventa</div></div></div>
-    <div class="tarjeta-cuerpo row g-4 align-items-center">
-        <div class="col-lg-8 fs-sm">
-            La política de sobreventa necesita la probabilidad <em>p</em> de que un huésped con reserva no llegue. Antes se usaba sólo la tasa mensual (no-show ÷ reservas del mes, CU-09).
-            Con la cadena, <em>p</em> es la probabilidad de que una reserva Confirmada termine absorbida en «No presentada»:
-            <div class="formula my-2">p<sub>Markov</sub> = B<sub>C,N</sub> = <?= numero($B['C']['N'], 4) ?> &nbsp;·&nbsp; p<sub>tasa mensual</sub> = <?= numero($historica['p_no_show'], 4) ?></div>
-            La tasa mensual sale de la tabla <code>tasa_historica</code> y sólo cambia cuando alguien pulsa «Recalcular tasas». La cadena se arma en el momento con todo el historial, así que siempre está al día. Proporción real de no-show en las reservas ya cerradas: <?= $pct($a['observado']['proporcion']['N'], 2) ?>.
-        </div>
-        <div class="col-lg-4 text-lg-end">
-            <?php if (puede('sobreventa.ver')): ?>
-                <a class="btn btn-primary" href="<?= url('/panel/sobreventa', ['fuente' => 'MARKOV']) ?>"><i class="bi bi-shield-check"></i> Evaluar sobreventa con Markov</a>
-            <?php endif; ?>
-        </div>
-    </div>
-</div>
-
-<?php $this->seccion('scripts') ?>
-<script src="<?= vendor('chartjs/chart.umd.min.js') ?>"></script>
-<script>
-(function () {
-    var V = <?= json_encode(array_map(fn ($v) => array_map(fn ($x) => round($x * 100, 2), $v), $a['evolucion'])) ?>;
-    var nombres = <?= json_encode($E) ?>;
-    HE.grafico(document.getElementById('grafico-evolucion'), function (c) {
-        var colores = { C: c.noche, H: c.azul, X: c.rojo, N: c.violeta, F: c.verde };
-        return {
-            type: 'line',
-            data: { labels: V.map(function (_, k) { return k; }), datasets: Object.keys(nombres).map(function (s) {
-                return { label: s + ' · ' + nombres[s], data: V.map(function (v) { return v[s]; }), borderColor: colores[s], backgroundColor: colores[s], tension: .25, pointRadius: 0, borderWidth: 2.2 };
-            }) },
-            options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { title: function (x) { return 'Día ' + x[0].label; }, label: function (x) { return x.dataset.label + ': ' + x.parsed.y.toFixed(2) + ' %'; } } } },
-                scales: { y: { min: 0, max: 100, ticks: { callback: function (v) { return v + ' %'; } }, grid: { color: c.rejilla } }, x: { title: { display: true, text: 'Días (n)' }, grid: { display: false } } } }
-        };
-    });
-})();
-</script>
-<?php $this->fin() ?>

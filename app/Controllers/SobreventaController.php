@@ -22,9 +22,8 @@ final class SobreventaController extends Controlador
         $alfa = $this->alfa($this->solicitud->consulta('alfa'));
         $evaluacion = SobreventaServicio::evaluar($fecha, is_numeric($ingreso) && $ingreso > 0 ? (float) $ingreso : null, $config, 0, $fuente, $alfa);
         return $this->vista('sobreventa/index', [
-            'titulo' => 'Política de sobreventa', 'config' => $config, 'tasas' => SobreventaServicio::tasas(12),
+            'titulo' => 'Política de sobreventa', 'config' => $config,
             'vigente' => SobreventaServicio::tasaVigente($config), 'alertas' => $alertas, 'e' => $evaluacion,
-            'historial' => SobreventaServicio::historial(6),
         ]);
     }
 
@@ -33,7 +32,7 @@ final class SobreventaController extends Controlador
         $config = SobreventaServicio::configuracion();
         $meses = SobreventaServicio::recalcularTasas(max(12, (int) $config['meses_historial']));
         $this->bitacora('Sobreventa', 'Calcular tasas', "Tasas de cancelación y no-show recalculadas ($meses meses)");
-        return $this->volver($meses ? "Tasas históricas recalculadas para $meses mes(es)." : 'No hay reservas en el periodo: no se calcularon tasas (CU-09).', $meses ? 'exito' : 'aviso');
+        return $this->volver($meses ? "Tasas históricas recalculadas para $meses mes(es)." : 'No hay reservas en el periodo: no se calcularon tasas.', $meses ? 'exito' : 'aviso');
     }
 
     public function guardarConfiguracion(): Respuesta
