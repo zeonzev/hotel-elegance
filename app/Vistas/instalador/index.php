@@ -1,7 +1,7 @@
 <?php /** @var \App\Core\Vista $this */ ?>
 <span class="sobretitulo">Instalador web</span>
 <h1>Instalar la base de datos</h1>
-<p class="intro">Crea la base <code><?= e($conexion['nombre']) ?></code> e importa estructura, disparadores y datos de prueba desde <code>database/hotel_elegance.sql</code>.</p>
+<p class="intro">Crea la base <code><?= e($conexion['nombre']) ?></code> e importa la estructura y los datos de prueba desde <code>database/hotel_elegance.sql</code>.</p>
 
 <?php if ($resultado): ?>
     <div class="aviso aviso-verde mb-3"><i class="bi bi-check-circle"></i><div><strong>Instalación completada</strong><span class="fs-sm"><?= (int) $resultado['sentencias'] ?> sentencias ejecutadas en <?= e((string) $resultado['segundos']) ?> s.<?= $resultado['env'] ? '' : ' No se pudo escribir .env; créelo a mano.' ?></span></div></div>

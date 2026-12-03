@@ -4,6 +4,7 @@ echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Configuración del hotel',
     'descripcion' => 'Datos que aparecen en las facturas, los reportes impresos y el sitio público.',
     'migas' => [['Administración', null], ['Configuración', null]],
+    'acciones' => puede('respaldo.descargar') ? '<a class="btn btn-claro" href="' . url('/panel/configuracion/respaldo') . '"><i class="bi bi-download"></i> Descargar respaldo de la base de datos</a>' : '',
 ]);
 $v = fn ($c) => e(anterior($c, $valores[$c]['valor'] ?? ''));
 $campo = function (string $clave, string $etiqueta, string $tipo = 'text', string $col = 'col-md-6', string $ayuda = '') use ($v) {
@@ -73,7 +74,7 @@ $campo = function (string $clave, string $etiqueta, string $tipo = 'text', strin
                     <dl class="datos mt-3">
                         <dt>Versión</dt><dd>1.0.0</dd>
                         <dt>PHP</dt><dd><?= e(PHP_VERSION) ?></dd>
-                        <dt>Base de datos</dt><dd><?= e(\App\Core\BaseDatos::valor('SELECT VERSION()')) ?></dd>
+                        <dt>Base de datos</dt><dd><?= e($versionBd) ?></dd>
                         <dt>Zona horaria</dt><dd>America/La_Paz (UTC−4)</dd>
                     </dl>
                 </div>

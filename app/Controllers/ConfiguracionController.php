@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\BaseDatos;
 use App\Core\Respuesta;
+use App\Servicios\RespaldoServicio;
 use App\Servicios\TipoCambioServicio;
 
 final class ConfiguracionController extends Controlador
@@ -27,6 +28,7 @@ final class ConfiguracionController extends Controlador
         return $this->vista('configuracion/index', [
             'titulo' => 'Configuración', 'valores' => $valores,
             'tc' => TipoCambioServicio::actual(), 'historialTc' => TipoCambioServicio::historial(7),
+            'versionBd' => (string) BaseDatos::valor('SELECT VERSION()'),
         ]);
     }
 
@@ -47,5 +49,13 @@ final class ConfiguracionController extends Controlador
         $tc = TipoCambioServicio::actualizarAhora();
         $this->bitacora('Configuración', 'Actualizar tipo de cambio', 'Bs ' . number_format($tc['valor'], 2, ',', '.') . ' por USD · ' . $tc['fuente']);
         return $this->redirigir('/panel/configuracion', 'Tipo de cambio actualizado: Bs ' . number_format($tc['valor'], 2, ',', '.') . ' por 1 USD.');
+    }
+
+    public function respaldo(): Respuesta
+    {
+        $archivo = RespaldoServicio::archivo();
+        $contenido = RespaldoServicio::generar();
+        $this->bitacora('Configuración', 'Descargar respaldo', $archivo . ' (' . number_format(strlen($contenido) / 1048576, 1) . ' MB)');
+        return Respuesta::descarga($contenido, $archivo, 'application/sql; charset=UTF-8');
     }
 }

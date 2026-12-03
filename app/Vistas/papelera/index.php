@@ -9,7 +9,7 @@ $total = array_sum($conteos);
 ?>
 <div class="aviso aviso-azul mb-4">
     <i class="bi bi-database-lock"></i>
-    <div><strong>Nada se pierde</strong><span class="fs-sm">Cada tabla tiene la columna <code>eliminado</code>. Los disparadores <code>trg_*_sin_borrado</code> impiden un DELETE aunque se intente desde phpMyAdmin, y el procedimiento <code>sp_borrado_logico</code> elimina o restaura.</span></div>
+    <div><strong>Nada se pierde</strong><span class="fs-sm">Lo que se elimina en el sistema no se borra definitivamente: queda aquí y se puede restaurar con un clic.</span></div>
 </div>
 <div class="tarjeta">
     <form class="filtros" method="get">

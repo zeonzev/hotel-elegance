@@ -30,7 +30,7 @@ $avance = [1 => 'Sesiones', 2 => 'Gestión de Huéspedes', 3 => 'Gestión de Hab
                     <h1 class="h2 mb-0"><?= e($modulo) ?></h1>
                 </div>
             </div>
-            <p class="texto-suave">Esta sección forma parte del Product Backlog y se encuentra <strong>en desarrollo</strong>. El modelo de datos, los disparadores y la lógica de negocio del módulo ya están implementados; la interfaz se entrega en el sprint correspondiente.</p>
+            <p class="texto-suave">Esta sección forma parte del Product Backlog y se encuentra <strong>en desarrollo</strong>. El modelo de datos y la lógica de negocio del módulo ya están implementados; la interfaz se entrega en el sprint correspondiente.</p>
             <h2 class="h6 fw-semibold mt-4 mb-3" style="font-family:var(--he-sans)">Avance del proyecto por sprint</h2>
             <ul class="lista-limpia">
                 <?php foreach ($avance as $n => $nombre): $estado = 'listo'; ?>

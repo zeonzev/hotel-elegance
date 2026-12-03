@@ -68,7 +68,7 @@ echo $this->parcial('parciales/encabezado', [
             </div>
         <?php endif; ?>
         <div class="tarjeta">
-            <div class="tarjeta-encabezado"><div><h2>Historial de estadías</h2><div class="subtitulo">Fuente: vista <code>vw_historial_huesped</code></div></div><span class="insignia insignia-gris"><?= count($historial) ?> reservas</span></div>
+            <div class="tarjeta-encabezado"><div><h2>Historial de estadías</h2><div class="subtitulo">Reservas y estadías del huésped en el hotel</div></div><span class="insignia insignia-gris"><?= count($historial) ?> reservas</span></div>
             <?php if ($historial): ?>
                 <div class="tabla-contenedor">
                     <table class="tabla">

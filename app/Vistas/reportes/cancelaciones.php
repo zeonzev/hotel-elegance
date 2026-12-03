@@ -5,7 +5,7 @@ if ($imprimir) { echo '<div class="documento" style="max-width:1100px">'; }
 if (!$imprimir) {
     echo $this->parcial('parciales/encabezado', [
         'titulo' => 'Reporte de cancelaciones', 'cu' => 'CU-10',
-        'descripcion' => 'Reservas canceladas en el periodo agrupadas por tipo de motivo (vista vw_reporte_cancelaciones), con su canal y anticipación.',
+        'descripcion' => 'Reservas canceladas en el periodo agrupadas por tipo de motivo, con su canal y anticipación.',
         'migas' => [['Reportes', '/panel/reportes'], ['Cancelaciones', null]],
     ]);
 }

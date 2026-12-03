@@ -87,7 +87,7 @@ $p = $parametros;
             <div class="tarjeta mb-4"><?= $this->parcial('parciales/vacio', ['icono' => 'bi-magic', 'titulo' => 'Elija una fecha objetivo', 'texto' => 'El sistema calculará la ocupación histórica de fechas similares y propondrá una tarifa referencial.']) ?></div>
         <?php endif; ?>
         <div class="tarjeta">
-            <div class="tarjeta-encabezado"><div><h2>Sugerencias recientes</h2><div class="subtitulo">Tabla sugerencia_tarifa (aplicadas o no)</div></div></div>
+            <div class="tarjeta-encabezado"><div><h2>Sugerencias recientes</h2><div class="subtitulo">Aplicadas o no</div></div></div>
             <?php if ($recientes): ?>
                 <div class="tabla-contenedor"><table class="tabla tabla-compacta">
                     <thead><tr><th>Fechas</th><th>Categoría</th><th class="text-end">Ō</th><th class="text-end">Factor</th><th class="text-end">Base</th><th class="text-end">Sugerida</th><th>Estado</th></tr></thead>

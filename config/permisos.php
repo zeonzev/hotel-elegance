@@ -11,7 +11,6 @@ return [
     'usuarios.gestionar'      => [$adm],
     'bitacora.ver'            => [$adm],
     'configuracion.gestionar' => [$adm],
-    'basedatos.ver'           => [$adm, $ger],
     'respaldo.descargar'      => [$adm],
     'papelera.gestionar'      => [$adm],
 

@@ -52,7 +52,7 @@ echo $this->parcial('parciales/encabezado', [
             <?php else: ?><div class="tarjeta-cuerpo texto-suave fs-sm">Sin reservas activas para esta habitación.</div><?php endif; ?>
         </div>
         <div class="tarjeta">
-            <div class="tarjeta-encabezado"><div><h2>Historial de estados</h2><div class="subtitulo">Tabla <code>historial_estado_habitacion</code></div></div></div>
+            <div class="tarjeta-encabezado"><div><h2>Historial de estados</h2><div class="subtitulo">Cada cambio con su fecha, usuario y motivo</div></div></div>
             <div class="tarjeta-cuerpo">
                 <?php if ($historial): ?>
                     <ul class="linea-tiempo">

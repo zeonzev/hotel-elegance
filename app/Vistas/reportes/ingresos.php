@@ -6,7 +6,7 @@ if ($imprimir) { echo '<div class="documento" style="max-width:1100px">'; }
 if (!$imprimir) {
     echo $this->parcial('parciales/encabezado', [
         'titulo' => 'Reporte de ingresos', 'cu' => 'CU-10',
-        'descripcion' => 'Ingresos estimados a partir de las reservas registradas (vista vw_ingresos_mensuales: excluye canceladas y no-show) y cobros efectivos del periodo.',
+        'descripcion' => 'Ingresos estimados a partir de las reservas registradas (sin contar canceladas ni no-show) y cobros efectivos del periodo.',
         'migas' => [['Reportes', '/panel/reportes'], ['Ingresos', null]],
     ]);
 }

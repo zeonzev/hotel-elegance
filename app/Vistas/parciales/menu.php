@@ -32,7 +32,6 @@ $grupos = [
         ['/panel/usuarios', 'bi-shield-lock', 'Usuarios y roles', 'usuarios.gestionar'],
         ['/panel/bitacora', 'bi-clock-history', 'Bitácora', 'bitacora.ver'],
         ['/panel/papelera', 'bi-trash3', 'Papelera', 'papelera.gestionar'],
-        ['/panel/base-datos', 'bi-database', 'Base de datos', 'basedatos.ver'],
         ['/panel/configuracion', 'bi-sliders', 'Configuración', 'configuracion.gestionar'],
     ],
 ];

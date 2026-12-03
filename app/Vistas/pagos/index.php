@@ -4,7 +4,7 @@ use App\Servicios\FacturaServicio;
 
 echo $this->parcial('parciales/encabezado', [
     'titulo' => 'Pagos',
-    'descripcion' => 'Todos los cobros registrados en las reservas: anticipos, hospedaje, consumos y penalidades. Cada pago lo valida el procedimiento sp_registrar_pago.',
+    'descripcion' => 'Todos los cobros registrados en las reservas: anticipos, hospedaje, consumos y penalidades. Cada pago se valida antes de guardarse.',
     'migas' => [['Reservas', null], ['Pagos', null]],
     'acciones' => '<a class="btn btn-claro" href="' . url('/panel/pagos', ['formato' => 'csv'] + array_filter($filtros)) . '"><i class="bi bi-filetype-csv"></i> Exportar CSV</a>',
 ]);

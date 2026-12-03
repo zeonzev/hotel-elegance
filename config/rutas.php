@@ -1,7 +1,6 @@
 <?php
 
 use App\Controllers\AutenticacionController;
-use App\Controllers\BaseDatosController;
 use App\Controllers\BitacoraController;
 use App\Controllers\BusquedaController;
 use App\Controllers\CategoriaController;
@@ -97,13 +96,11 @@ return static function (Enrutador $r): void {
             $r->post('/usuarios/{id}/eliminar', [UsuarioController::class, 'eliminar']);
         });
         $r->get('/bitacora', [BitacoraController::class, 'index'], ['permiso:bitacora.ver']);
-        $r->get('/base-datos', [BaseDatosController::class, 'index'], ['permiso:basedatos.ver']);
-        $r->get('/base-datos/respaldo', [BaseDatosController::class, 'respaldo'], ['permiso:respaldo.descargar']);
-        $r->post('/base-datos/tasa', [BaseDatosController::class, 'probarTasa'], ['permiso:sobreventa.calcular']);
         $r->get('/papelera', [PapeleraController::class, 'index'], ['permiso:papelera.gestionar']);
         $r->post('/papelera/{tabla}/{id}/restaurar', [PapeleraController::class, 'restaurar'], ['permiso:papelera.gestionar']);
         $r->get('/configuracion', [ConfiguracionController::class, 'index'], ['permiso:configuracion.gestionar']);
         $r->post('/configuracion', [ConfiguracionController::class, 'guardar'], ['permiso:configuracion.gestionar']);
+        $r->get('/configuracion/respaldo', [ConfiguracionController::class, 'respaldo'], ['permiso:respaldo.descargar']);
         $r->post('/configuracion/tipo-cambio', [ConfiguracionController::class, 'actualizarTipoCambio'], ['permiso:configuracion.gestionar']);
 
         // Sprint 2 · Gestión de huéspedes (CU-03)
